@@ -82,7 +82,7 @@ const HORDE=(()=>{
     else if(k>4.5&&k<5.5){ float t=uT*2.1+iB.y*40.,d=uv.y; P+=N*d*(.10*sin(t+position.x*3.)+.05*sin(t*1.9+d*4.)); }
     else if(k>5.5){ float d=uv.x,t=uT*4.2+iB.y*40.; vec3 W=normalize(wind+vec3(.25*sin(uT*.37+iB.y*9.),0.,.25*cos(uT*.31))),S=vec3(-W.z,0.,W.x); float a=aM.w*iB.z,f=sin(t-d*6.)*.13*d+sin(t*.6-d*3.)*.1*d; P+=W*d*a*.93+S*f*a+vec3(0.,-.16*d*d*a+.03*sin(t-d*5.)*d,0.); N=normalize(S+W*cos(t-d*6.)*.55); } }`;
   function dress(m,depth){ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,HU); s.vertexShader=PLACE+`\n varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear;
-   void hue(){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,0.);
+   void hue(){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,aM.z>4.5?.25:0.);
      if(m>11.5&&m<13.5){ k*=.84+.3*s; k*=.98; if(aM.z>3.5&&aM.z<4.5) hM.w=1.; else k*=textureLod(tGear,uv,5.).rgb; ro=.7; }
      else if(m>6.5&&m<9.5){ float l=textureLod(tCloth,uv,6.).b; k*=(m>8.5?.5+.7*l:.34+.95*l*l)*.98*mix(1.,dt.r,.25)*(.84+.32*s); ro=.85; }
      else if(m>10.5){ float tn=fract(s*3.7); k*=textureLod(tSkin,uv,5.).rgb*mix(vec3(1.04,1.,.97),vec3(.78,.68,.6),tn*tn)*.97; ro=.58; }
@@ -93,6 +93,10 @@ const HORDE=(()=>{
      if(c<.5||m>11.5&&m<12.5){ vec3 f=aM.z>4.5?vec3(.5,.7,.5):fract(s*vec3(5.3,9.1,23.7)); k=mix(k,dot(k,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.18+.36*f.x*f.x)*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
      float mud=aM.z>4.5?0.:smoothstep(.75,0.,y+.07); k=mix(k,vec3(.13,.095,.06)*.95,mud*.72); ro=mix(ro,.95,mud*.7); me*=1.-mud*.9; hC=k; hM.x=ro; hM.y=me; hM.z=iB.w; }\n`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 hP,objectNormal; place(hP,objectNormal); hue();').replace('#include <begin_vertex>','vec3 transformed=hP;');
     s.fragmentShader='varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tGear;\n'+s.fragmentShader.replace('#include <color_fragment>',`{ float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(hM.z<.999&&(hM.z>=0.?d>=hM.z:d<-hM.z)) discard; } diffuseColor.rgb=hC; if(hM.w>.5) diffuseColor.rgb=gl_FrontFacing?hC*texture2D(tGear,hT).rgb:vec3(.085,.055,.032);`)
+     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      if(hM.w>.1&&hM.w<.4) reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*max(0.,-dot(normal,directionalLights[0].direction))*.3; // the sun shines through the cloth of a flag
+      #endif`)
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=hM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=hM.y;'); }; m.customProgramCacheKey=()=>'horde'; return m; }
   const mat=dress(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,envMapIntensity:.8}));
 
