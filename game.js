@@ -69,6 +69,7 @@ function stepMan(s,i,dt){
   const d=s.d;
   if(s.st==='gone'||s.st==='wait') return; if(s.st==='hurt'){ stepHurt(s,dt); return; }
   if(s.st==='dead'){ if(s.done) return; s.dt+=dt;
+    if(d.bed){ s.air=false; s.roll=.06*Math.min(1,s.dt*2)*(s.spin>0?1:-1); s.y=H(s.x,s.z)-.05; s.done=s.dt>.5; return; } // a gun bedded in timber settles, it does not fall over
     if(s.air){ s.vy-=15*dt; s.x+=s.vx*dt; s.z+=s.vz*dt; s.y+=s.vy*dt; s.pitch+=s.spin*dt; const g=H(s.x,s.z); if(s.y<g+.1&&s.vy<0){ s.air=false; s.y=g; s.dt=.5; s.pitch=(Math.round(s.pitch/Math.PI-.5)+.5)*Math.PI; if(Math.random()<.5) puff(s.x,g+.2,s.z,0,.5,0,{c:DUST(),s:.8,gr:1.4,l:.9,a:.35}); s.done=true; } }
     else { const k=clamp(s.dt/(d.h>4?1.5:.62),0,1),e=k*k*(3-2*k); if(d.h>2.3){ s.roll=e*1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+e*d.r*.25; } else { const f=Math.cos(s.fall-s.yaw)>=0?1:-1; s.pitch=f*1.5*e; s.roll=s.twist*e; s.y=H(s.x,s.z)+e*.14; s.x+=Math.sin(s.yaw)*-f*-.9*dt*(1-k); } if(k>=1) s.done=true; }
     return; }
