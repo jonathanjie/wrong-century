@@ -14,9 +14,9 @@ const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248;
 const spaceOf=d=>d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
-  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.15,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||e.u==='cannon';
+  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:.72,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||e.u==='cannon';
   let q=b.custom?1:SHARE(),sum=0; for(const[e,side]of all) sum+=e.n*(beast(e)?1:q*(side?big:1)); if(sum>HOST()) q*=HOST()/sum;
-  const out=[],waves=[],used={},more=b.custom?0:{marine:.12,gunner:.25,tank:.3,apache:.9}[kitId]*(b.terrain==='pass'||b.terrain==='woods'?1.3:1);
+  const out=[],waves=[],used={},more=b.custom?0:{marine:.12,gunner:.25,tank:.05,apache:.9}[kitId]*(b.whip&&kitId==='gunner'?1.5:1)*(b.terrain==='pass'||b.terrain==='woods'?1.3:1);
   // Battles from the builder only say how many. They are drawn up in companies of about 130, in as many lines as it takes, each group behind the last.
   const plain=(e,side,n,d,gap,W)=>{ const a=(e.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),room=b.terrain==='pass'?44:b.terrain==='woods'?96:210,key=side+':'+Math.round((e.a||0)/15),back=side?1:-1,w=Math.min(e.w||34,Math.floor(room/gap)-1,Math.max(6,Math.round(Math.sqrt(n*4)))),per=Math.min(n,Math.max(w*4,130)),fit=Math.max(1,Math.floor((room+5)/((w-1)*gap+5)));
     let D=e.d??(b.terrain==='hill'?-6:b.advance?2:6),left=n; if(used[key]!==undefined) D=side?Math.max(D,used[key]):Math.min(D,used[key]); while(left>0){ const c=Math.min(fit,Math.max(1,Math.round(left/per))),m=Math.min(left,c*per*1.35); let k=Math.round(m); left-=k; if(left<w*2){ k+=left; left=0; } const rows=Math.ceil(k/c/w); for(let i=0;i<c;i++){ const o=Math.round(k/(c-i)); k-=o; const l=(i-(c-1)/2)*((w-1)*gap+5); out.push({u:e.u,side,n:o,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!side&&out.some(q=>!q.side)&&D<(e.d??6)-8}); } D+=back*(rows*gap*1.15+9); } used[key]=D; };
@@ -119,9 +119,10 @@ const pace=(g,near)=>{ const s=g.d.spd,slow=battle.stakes?.72:1; return g.ride?n
 // Men fight while their company holds. It holds on numbers, nerve, steady neighbours and a safe back; when it goes, all of it goes.
 function waver(g,dt,near,cx,cz){
   let flank=0; for(const f of HOT[1-g.side]) if(f!==g.foe&&f.con&&boxGap(g,f.x,f.z)<4){ const a=Math.cos(f.hd-g.hd); flank=Math.max(flank,a>.5?.16:a>-.5?.1:.03); }
-  const A=army[g.side],lead=g.side&&boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0;
+  // the commander near them, or you (a tank most of all), keeps men steady
+  const A=army[g.side],lead=g.side?boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0:P.alive&&Math.hypot(P.x-cx,P.z-cz)<(kitId==='tank'?70:45)?(kitId==='tank'?.18:.06):0;
   g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+lead-g.run*.3-flank-g.scare+(g.elan>0?.1:0)-.14*(1-A.mor),0,1);
-  if(g.nerve<.52-.25*(g.d.disc||.4)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
+  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.9,apache:2.2}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
 function rout(g){
   for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=s.boss?s.nv:rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
   const x=g.x,z=g.z; disband(g); g.ran=time; g.routs=(g.routs||0)+1;
