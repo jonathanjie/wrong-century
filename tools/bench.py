@@ -131,7 +131,7 @@ SCENE = """async ([battle,kit,q,secs,what])=>{
   let gpuMs=null; try{ if(G?.timing){ const g=[]; await G.timing(); for(let i=0;i<20;i++){ update(1/60); draw(); await sync(); g.push(await G.timing()); } gpuMs=s(g,.5); } }catch(e){ G.errors.push('timing: '+e.message); }
   update(1/60); draw(); const pic=await new Promise(r=>requestAnimationFrame(()=>{ draw(); r(renderer.domElement.toDataURL('image/jpeg',.88)); })); const im=new Image(); im.src=pic; await im.decode(); const c=document.createElement('canvas'); c.width=64; c.height=36; const g=c.getContext('2d'); g.drawImage(im,0,0,64,36); const d=g.getImageData(0,0,64,36).data; let lum=0; for(let i=0;i<d.length;i+=4) lum+=d[i]+d[i+1]+d[i+2];
   const I=renderer.info,tr=I.render.triangles;
-  return {frames:n,fps:Math.round(1000/s(all,.5)),median_ms:s(all,.5),p95_ms:s(all,.95),worst_ms:s(all,1),game_ms:s(js,.5),draw_code_ms:s(cpu,.5),gpu_ms:gpuMs,start_ms:Math.round(start),ragdolls:most,soldiers:men.length,calls:I.render.drawCalls??I.render.calls,mtris:+(tr/1e6).toFixed(1),lum:Math.round(lum/6912),backend:G?G.backend:'webgl2',lost:G?G.lost:null,errors:G?G.errors.slice(0,5):[],times:all.map(v=>+v.toFixed(2)),pic}; }"""
+  return {frames:n,fps:Math.round(1000/s(all,.5)),median_ms:s(all,.5),p95_ms:s(all,.95),worst_ms:s(all,1),game_ms:s(js,.5),draw_code_ms:s(cpu,.5),gpu_ms:gpuMs||null,start_ms:Math.round(start),ragdolls:most,soldiers:men.length,calls:I.render.drawCalls??I.render.calls,mtris:+(tr/1e6).toFixed(1),lum:Math.round(lum/6912),backend:G?G.backend:'webgl2',lost:G?G.lost:null,errors:G?G.errors.slice(0,5):[],times:all.map(v=>+v.toFixed(2)),pic}; }"""
 
 
 def main():

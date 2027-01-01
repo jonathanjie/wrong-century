@@ -109,7 +109,7 @@ THREE.ShaderMaterial=class extends THREE.NodeMaterial{
   constructor(p={}){ super(); this.uniforms={}; this.vertexShader=this.fragmentShader=''; this.lights=false; this.fog=false; this.toneMapped=true; for(const k in p) this[k]=p[k]; this.slOn=TSL.float(1); this.fragmentNode=TSL.Fn(b=>this.slFrag(b))(); }
   customProgramCacheKey(){ return 'sm'+(KEYS.get(this)||(KEYS.set(this,++keyN),keyN))+(GPU.direct&&!this.pass?'d':''); }
   slDefs(){ const D={}; if(GPU.direct&&!this.pass){ D.DIRECT=''; if(this.toneMapped) D.TONE_MAPPING=''; } return D; }
-  setupVertex(b){ const ast=SL.read(VPARS+this.vertexShader,colors(this.slDefs(),this,b.geometry),CH),T=TSL,o=b.object,pos=T.vec4(0).toVar(),ps=T.float(1).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'vertex',{gl_Position:pos,gl_PointSize:ps})); r.main(); b.addStack(); b.context.position=b.removeStack();
+  setupVertex(b){ const ast=SL.read(VPARS+this.vertexShader,colors(this.slDefs(),this,b.geometry),CH),T=TSL,o=b.object,pos=T.vec4(0).toVar(),ps=T.float(1).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'vertex',{gl_Position:pos,gl_PointSize:ps,...o.slBind?.(b)})); r.main(); b.addStack(); b.context.position=b.removeStack();
     if(o.slPoints){ const c=T.attribute('corner','vec2'); T.varyingProperty('vec2','v_pc').assign(T.vec2(c.x.add(.5),T.float(.5).sub(c.y))); pos.xy.assign(pos.xy.add(c.mul(ps).mul(2).div(T.screenSize).mul(pos.w))); } return pos; }
   slFrag(b){ const ast=SL.read(FPARS+this.fragmentShader,this.slDefs(),CH),T=TSL,out=T.vec4(0).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'fragment',{gl_FragColor:out,gl_PointCoord:T.varyingProperty('vec2','v_pc')})); r.main(); return out; }
 };
@@ -138,7 +138,7 @@ renderer.outputColorSpace=LIN; renderer.toneMapping=THREE.NoToneMapping; // the 
 // Writes n rows of numbers into a picture already on the graphics processor.
 function texRows(tex,data,row,n){ const b=renderer.backend,W=tex.image.width; renderer.initTexture(tex); const g=b.get(tex);
   if(GPU.webgpu) b.device.queue.writeTexture({texture:g.texture,origin:{x:0,y:row}},data.buffer,{offset:data.byteOffset,bytesPerRow:W*16,rowsPerImage:n},{width:W,height:n});
-  else{ const gl=b.gl; b.state.bindTexture(gl.TEXTURE_2D,g.textureGPU); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.pixelStorei(gl.UNPACK_ALIGNMENT,4); gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,W,n,gl.RGBA,gl.FLOAT,data); } }
+  else{ const gl=b.gl; b.state.bindTexture(gl.TEXTURE_2D,g.textureGPU); b.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); b.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); b.state.pixelStorei(gl.UNPACK_ALIGNMENT,4); gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,W,n,gl.RGBA,gl.FLOAT,data); } } // through three's own record of these settings, or the next picture would be loaded upside down
 GPU.texRows=texRows;
 { const c=renderer.copyTextureToTexture; renderer.copyTextureToTexture=function(at,src,dst,...q){ if(at.isTexture) return c.call(this,at,src,dst,...q); texRows(dst,src.image.data,at.y,src.image.height); }; }
 renderer.capabilities={getMaxAnisotropy:()=>renderer.getMaxAnisotropy(),isWebGL2:true};
@@ -147,7 +147,7 @@ renderer.frameAutoUpdate=false; // draw() in game.js says when a picture begins,
 // Everything drawn straight to the screen has to be finished by its own shader; changing between the two ways rebuilds the shaders.
 GPU.setDirect=(v,scene)=>{ if(GPU.direct===v) return; GPU.direct=v; scene.traverse(q=>{ if(q.material) (Array.isArray(q.material)?q.material:[q.material]).forEach(m=>{ m.needsUpdate=true; }); }); };
 // Milliseconds the graphics processor spent on the last picture (needs GPU0.trackTimestamp).
-GPU.timing=async()=>{ const Q=THREE.TimestampQuery; await renderer.resolveTimestampsAsync(Q.RENDER); if(GPU.compute) await renderer.resolveTimestampsAsync(Q.COMPUTE); return +(renderer.info.render.timestamp+(renderer.info.compute?.timestamp||0)).toFixed(2); };
+GPU.timing=async()=>{ const Q=THREE.TimestampQuery; await renderer.resolveTimestampsAsync(Q.RENDER); if(GPU.compute) await renderer.resolveTimestampsAsync(Q.COMPUTE); return +((renderer.info.render.timestamp||0)+(renderer.info.compute?.timestamp||0)).toFixed(2); };
 document.documentElement.dataset.gpu=GPU.backend;
 
 /* ---------- the game ---------- */
