@@ -12,7 +12,7 @@ window.makeSL=(THREE,TSL)=>{
     for(let n=0;n<9&&/#include/.test(src);n++) src=src.replace(/^[ \t]*#include +<([\w]+)>|#include +<([\w]+)>/gm,(m,a,b)=>'\n'+(chunks[a||b]??'')+'\n');
     src=src.replace(/\/\*[\s\S]*?\*\//g,' ').replace(/\/\/.*$/gm,''); defs={...defs}; const on=[],out=[];
     for(const l of src.split('\n')){ const m=/^\s*#\s*(\w+)\s*(.*)$/.exec(l); if(!m){ if(on.every(Boolean)) out.push(l); continue; } const a=m[2].trim();
-      if(m[1]==='ifdef') on.push(a in defs); else if(m[1]==='ifndef') on.push(!(a in defs)); else if(m[1]==='if') on.push(a.split('||').some(o=>o.split('&&').every(t=>{ const q=/^(!?)\s*defined\s*\(?\s*(\w+)\s*\)?$/.exec(t.trim()); return q?(q[2] in defs)!==!!q[1]:!!+t; })));
+      if(m[1]==='ifdef') on.push(a in defs); else if(m[1]==='ifndef') on.push(!(a in defs)); else if(m[1]==='if') on.push(a.split('||').some(o=>o.split('&&').every(t=>{ const q=/^(!?)\s*defined\s*\(?\s*(\w+)\s*\)?$/.exec(t.trim()); if(q) return (q[2] in defs)!==!!q[1]; const c=/^(\w+)\s*(>=|<=|==|!=|>|<)\s*(\w+)$/.exec(t.trim()); if(!c) return !!+t; const[x,y]=[c[1],c[3]].map(v=>+(defs[v]??v)||0); return {'>':x>y,'<':x<y,'>=':x>=y,'<=':x<=y,'==':x===y,'!=':x!==y}[c[2]]; })));
       else if(m[1]==='else') on.push(!on.pop()); else if(m[1]==='endif') on.pop(); else if(m[1]==='define'&&on.every(Boolean)){ const d=/^(\w+)\s*(.*)$/.exec(a); defs[d[1]]=d[2]; } }
     return out.join('\n'); }
   function lex(s,defs){ const r=/\s+|(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)f?|([A-Za-z_]\w*)|(\+\+|--|[-+*\/]=|[<>=!]=|&&|\|\||[-+*\/%<>=!?:;,.(){}\[\]])/gy,o=[]; let m,at=0; r.lastIndex=0;

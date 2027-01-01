@@ -5,7 +5,7 @@
 //    0  x            4  yaw  (turn about the upright, radians)     8  phase of the walk (radians)   12  fear 0..1 (arms raised)
 //    1  y (feet)     5  pitch (falls forward)                      9  length of stride              13  pose row, or -1
 //    2  z            6  roll                                      10  blow 0..1                     14  kind of soldier: CROWD.id(name)
-//    3  size         7  looks: seed (0..0.999) + dye (whole)      11  crouch 0..1                   15  0 not drawn, 1 drawn, 2 lying down
+//    3  size         7  looks: seed (0..0.999) + dye (whole)      11  crouch 0..1                   15  0 not drawn, 1 drawn, 2 lying down, 3 dead
 // A pose row is a line of bone matrices in RAG.tex: below 48 a body falling now, to 1024 a fallen one, then posed men, then the distant
 // poses of each kind. With row -1 the body is posed from 8..12 by the shader. A fallen body (row < 1024) stands at yaw, pitch, roll 0, size 1.
 // A standard carried in battle is a record of its own after the last man, with the numbers of the man who carries it.
@@ -18,7 +18,7 @@
 const CROWD=(()=>{
   const ST=16,MAX=16896,LV=5,SLOTS=LV+1,MAXK=64,TW=1024,BAND=.06,SUN=47,gpu=GPU.compute,T=TSL; // SUN: how far from its middle the sun's shadow map is used
   let D=new Float32Array(MAX*ST),kinds=[],ids={},draws=[],blob=null,total=0,nLast=0;
-  const V3=()=>new THREE.Vector3(),V4=()=>new THREE.Vector4(),eye=T.uniform(V3()),ring=T.uniform(V4()),sun=T.uniform(V3()),nMen=T.uniform(0,'uint'),PL=Array.from({length:5},V4),KA=Array.from({length:MAXK},V4),KB=Array.from({length:MAXK},V4);
+  const V3=()=>new THREE.Vector3(),V4=()=>new THREE.Vector4(),eye=T.uniform(V3()),ring=T.uniform(V4()),rest=T.uniform(1),sun=T.uniform(V3()),nMen=T.uniform(0,'uint'),PL=Array.from({length:5},V4),KA=Array.from({length:MAXK},V4),KB=Array.from({length:MAXK},V4);
   const ka=T.uniformArray(KA,'vec4'),kb=T.uniformArray(KB,'vec4'),pl=T.uniformArray(PL,'vec4');
   const each=(v,ty,f)=>T.uniform(v,ty).onObjectUpdate(({object})=>f(object)),uBase=each(0,'uint',o=>o.userData.base||0),uLv=each(0,'float',o=>o.userData.lv||0),uF=each(1,'float',o=>o.userData.f||1);
 
@@ -47,15 +47,15 @@ const CROWD=(()=>{
     return T.Fn(()=>{ const i=T.instanceIndex; T.If(i.greaterThanEqual(nMen),()=>{ T.Return(); }); const r3=src.element(i.mul(4).add(3)).toVar(); T.If(r3.w.lessThan(.5),()=>{ T.Return(); });
       const r0=src.element(i.mul(4)).toVar(),u=T.uint(r3.z.add(.5)).toVar(),A=ka.element(u).toVar(),B=kb.element(u).toVar(),c=r0.xyz.add(T.vec3(0,A.y.mul(r0.w),0)).toVar(),rad=A.z.mul(r0.w).toVar(),d=T.distance(r0.xyz.add(T.vec3(0,1,0)),eye).div(A.x).toVar(),k0=u.mul(SLOTS).toVar(),b0=T.uint(B.x).toVar(),n=T.uint(A.w).toVar(),last=T.uint(B.y).toVar(),seen=T.bool(true).toVar(),p=T.vec4(c,1).toVar();
       for(let j=0;j<5;j++) seen.assign(seen.and(T.dot(pl.element(j),p).greaterThan(rad.negate())));
-      const lv=T.select(d.lessThan(ring.x),T.uint(0),T.select(d.lessThan(ring.y),T.uint(1),T.select(d.lessThan(ring.z),T.uint(2),T.select(d.lessThan(ring.w),T.uint(3),T.uint(4))))).min(last).toVar(),q=r0.xz.sub(sun.xy).abs().toVar(),shade=sun.z.greaterThan(.5).and(lv.lessThan(3)).and(q.x.lessThan(SUN)).and(q.y.lessThan(SUN)).toVar(); // true: he throws a real shadow
+      const near=T.select(r3.w.greaterThan(2.5),rest,T.float(1)).toVar(),lv=T.select(d.lessThan(ring.x.mul(near)),T.uint(0),T.select(d.lessThan(ring.y.mul(near)),T.uint(1),T.select(d.lessThan(ring.z),T.uint(2),T.select(d.lessThan(ring.w),T.uint(3),T.uint(4))))).min(last).toVar(),q=r0.xz.sub(sun.xy).abs().toVar(),shade=sun.z.greaterThan(.5).and(lv.lessThan(3)).and(q.x.lessThan(SUN)).and(q.y.lessThan(SUN)).toVar(); // true: he throws a real shadow
       T.If(seen,()=>{ put(k0.add(lv),b0.add(lv.mul(n)),i);
         T.If(last.equal(4).and(lv.equal(3).and(d.lessThan(ring.z.mul(1+BAND))).or(lv.equal(4).and(d.lessThan(ring.w.mul(1+BAND))))),()=>{ put(k0.add(lv).sub(1),b0.add(lv.sub(1).mul(n)),i); });
         T.If(B.z.greaterThan(.5).and(shade.not()),()=>{ put(T.uint(MAXK*SLOTS),uBlob,i); }); });
       T.If(B.z.greaterThan(.5).and(shade),()=>{ put(k0.add(LV),b0.add(n.mul(LV)),i); }); })().compute(MAX); }
 
   /* ---- who is drawn where: WebGL 2 ---- */
-  let sh=false,sx=0,sz=0,ex=0,ey=0,ez=0,R=[0,0,0,0]; const add=(q,i)=>{ if(q){ if(q.n>=q.list.length){ const b=new Float32Array(q.n*2); b.set(q.list); q.list=b; } q.list[q.n++]=i; } };
-  function place(i,k,hidden){ if(gpu) return; const K=kinds[k],o=i*ST,x=D[o],y=D[o+1],z=D[o+2],d=Math.sqrt((x-ex)**2+(y+1-ey)**2+(z-ez)**2)/K.f,lv=Math.min(K.last,d<R[0]?0:d<R[1]?1:d<R[2]?2:d<R[3]?3:4),shade=sh&&lv<3&&Math.abs(x-sx)<SUN&&Math.abs(z-sz)<SUN;
+  let sh=false,sx=0,sz=0,ex=0,ey=0,ez=0,R=[0,0,0,0],still=1; const add=(q,i)=>{ if(q){ if(q.n>=q.list.length){ const b=new Float32Array(q.n*2); b.set(q.list); q.list=b; } q.list[q.n++]=i; } };
+  function place(i,k,hidden){ if(gpu) return; const K=kinds[k],o=i*ST,x=D[o],y=D[o+1],z=D[o+2],d=Math.sqrt((x-ex)**2+(y+1-ey)**2+(z-ez)**2)/K.f,e=D[o+15]>2.5?still:1,lv=Math.min(K.last,d<R[0]*e?0:d<R[1]*e?1:d<R[2]?2:d<R[3]?3:4),shade=sh&&lv<3&&Math.abs(x-sx)<SUN&&Math.abs(z-sz)<SUN;
     if(!hidden){ add(K.m[lv],i); if(K.last===4&&(lv===3&&d<R[2]*(1+BAND)||lv===4&&d<R[3]*(1+BAND))) add(K.m[lv-1],i); if(K.blob&&!shade) add(blob,i); } if(K.blob&&shade) add(K.m[LV],i); }
 
   /* ---- kinds of soldier ---- */
@@ -73,7 +73,8 @@ const CROWD=(()=>{
   /* ---- every picture ---- */
   const pm=new THREE.Matrix4(),fr=new THREE.Frustum();
   // R1..R4: where each body gives way to the next plainer one.
-  function view(R1,R2,R3,R4){ R=[R1,R2,R3,R4]; fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem); [0,1,2,3,5].forEach((p,i)=>{ const q=fr.planes[p]; PL[i].set(q.normal.x,q.normal.y,q.normal.z,q.constant); }); // the far plane (4) is left out
+  // near: how much of the first two distances the dead get.
+  function view(R1,R2,R3,R4,near=1){ R=[R1,R2,R3,R4]; rest.value=still=near; fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem); [0,1,2,3,5].forEach((p,i)=>{ const q=fr.planes[p]; PL[i].set(q.normal.x,q.normal.y,q.normal.z,q.constant); }); // the far plane (4) is left out
     eye.value.copy(camera.position); ({x:ex,y:ey,z:ez}=camera.position); ring.value.set(R1,R2,R3,R4); sh=renderer.shadowMap.enabled; sx=sunL.target.position.x; sz=sunL.target.position.z; sun.value.set(sx,sz,sh?1:0); for(const q of draws) q.n=0; }
   const room=n=>{ if(n>MAX) GPU.errors.push('more men than there is room for'); return D; };
   // Makes n records visible to the graphics processor and, on WebGPU, sorts them into their lists there.

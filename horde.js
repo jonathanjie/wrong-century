@@ -51,6 +51,9 @@ const HORDE=(()=>{
     for(const g of[1,-1]){ const[A,E,W]=ARMS[two?'rifle':'shield'][g].map(up),b=g>0?3:5,G=by(f=>f.b===b||f.b===b+1),H=W.map((v,i)=>v+(W[i]-E[i])*.4); if(!G.length) continue; if(q) L.tube(G,[A,E,H],[b,b+1,b+1],3,{turn:g>0?.25:-.25,take:.7,most:.1}); else{ L.ribbon(A,E,.13,.1,b,any(G,f=>f.b===b?1:.001)); L.ribbon(E,H,.1,.075,b+1,any(G,f=>f.b!==b+1?.001:f.p.reduce((a,v,i)=>a+(v-E[i])*(W[i]-E[i]),0)>.8*W.reduce((a,v,i)=>a+(v-E[i])**2,0)?.1:1)); } }
     /* head and helmet, and what stands on it */
     { const G=by(f=>(f.b===2||f.b===13)&&!f.crest),ys=G.flatMap(f=>f.v.map(v=>v.p[1]-oy)).sort((a,b)=>a-b),top=ys[ys.length*.985|0]||1.8,hc=y=>up([0,y,.055]); if(G.length){ if(q) L.tube(G,[hc(1.52),hc(1.67),hc((1.72+top)/2),hc(top-.01)],[2,13,13,13],5,{turn:.5,cap:[1],take:.8,most:.27,shade:i=>i?1:.7}); else L.tube(G,[hc(1.53),hc(1.69),hc(top-.03)],[2,13,13],4,{turn:.5,cap:[1],shade:i=>i?1:.62,tip:{1:hc(top+.01)},take:.75,most:.25}); }
+      // a hat with a brim all the way round is known by it
+      { const E=Array(8).fill(null); let hat=true; for(const f of G) if(f.b===13) for(const v of f.v){ const x=v.p[0],z=v.p[2]-up([0,0,.055])[2],l=Math.hypot(x,z),j=(Math.round(Math.atan2(x,z)/PI*4)+8)%8; if(!E[j]||l>E[j].l) E[j]={l,p:v.p}; } const ys=E.map(e=>e?e.p[1]:9); if(E.some(e=>!e||e.l<.148||e.l>.27)||Math.max(...ys)-Math.min(...ys)>.06) hat=false;
+        if(hat){ const y=Math.max(...ys),c=any(G,f=>Math.abs(f.p[1]-y)<.05&&Math.hypot(f.p[0],f.p[2]-.055)>.13&&f.n[1]>.2?1:.001),rim=E.filter((_,i)=>q||!(i&1)).map(e=>({p:e.p,n:[e.p[0]*3,.85,(e.p[2]-.055)*3]})).reverse(); L.fan({p:hc(y-oy+.05)},rim,[0,1,0],()=>c,13); } }
       const C=by(f=>f.crest),V=C.flatMap(f=>f.v.map(v=>v.p)); if(V.length){ const K=q?7:5,mz=V.reduce((a,p)=>a+p[2],0)/V.length,my=V.reduce((a,p)=>a+p[1],0)/V.length,rim=[]; for(let i=0;i<K;i++){ const a=i/K*2*PI,c=Math.cos(a),e=Math.sin(a); rim.push({p:[0,...V.reduce((m,p)=>(p[1]-my)*c+(p[2]-mz)*e>(m[1]-my)*c+(m[2]-mz)*e?p:m,V[0]).slice(1)]}); } const c=any(C); L.fan({p:[0,my,mz]},rim,[1,0,0],()=>c,13); } }
     /* shield: the painted face is kept as a picture */
     { const G=by(f=>f.b===12&&f.n[2]>.25); if(s.shield&&G.length){ const V=G.flatMap(f=>f.v),m=[0,1].map(i=>{ const a=V.map(v=>v.p[i]); return(Math.min(...a)+Math.max(...a))/2; }),box=s.shield==='scutum'||s.shield==='wicker',K=q?8:box?4:6,c=any(G),pic=c.m===12,same=V.filter(v=>v.m===c.m&&(!pic||Math.abs(v.t[0]-c.t[0])<.14&&Math.abs(v.t[1]-c.t[1])<.14)),far=a=>{ let b=null,e=-1; for(const v of V){ const x=v.p[0]-m[0],y=v.p[1]-m[1],r=Math.hypot(x,y); let o=Math.atan2(x,y)-a; o-=Math.round(o/2/PI)*2*PI; const k=r*Math.pow(Math.max(0,Math.cos(o)),box?1.2:3); if(k>e){ e=k; b=v; } } return b; },near=p=>same.reduce((m,v)=>{ const e=Math.hypot(v.p[0]-p[0],v.p[1]-p[1]); return e<m[0]?[e,v]:m; },[9,same[0]])[1],W=box?Math.atan2(.36,.55):0;
@@ -79,17 +82,21 @@ const HORDE=(()=>{
     else if(k>4.5&&k<5.5){ float t=uT*2.1+iB.y*40.,d=uv.y; P+=N*d*(.10*sin(t+position.x*3.)+.05*sin(t*1.9+d*4.)); }
     else if(k>5.5){ float d=uv.x,t=uT*4.2+iB.y*40.; vec3 W=normalize(wind+vec3(.25*sin(uT*.37+iB.y*9.),0.,.25*cos(uT*.31))),S=vec3(-W.z,0.,W.x); float a=aM.w*iB.z,f=sin(t-d*6.)*.13*d+sin(t*.6-d*3.)*.1*d; P+=W*d*a*.93+S*f*a+vec3(0.,-.16*d*d*a+.03*sin(t-d*5.)*d,0.); N=normalize(S+W*cos(t-d*6.)*.55); } }`;
   function dress(m,depth){ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,HU); s.vertexShader=PLACE+`\n varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear;
-   void hue(){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,0.);
+   void hue(){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,aM.z>4.5?.25:0.);
      if(m>11.5&&m<13.5){ k*=.84+.3*s; k*=.98; if(aM.z>3.5&&aM.z<4.5) hM.w=1.; else k*=textureLod(tGear,uv,5.).rgb; ro=.7; }
      else if(m>6.5&&m<9.5){ float l=textureLod(tCloth,uv,6.).b; k*=(m>8.5?.5+.7*l:.34+.95*l*l)*.98*mix(1.,dt.r,.25)*(.84+.32*s); ro=.85; }
      else if(m>10.5){ float tn=fract(s*3.7); k*=textureLod(tSkin,uv,5.).rgb*mix(vec3(1.04,1.,.97),vec3(.78,.68,.6),tn*tn)*.97; ro=.58; }
      else if(c<.5){ k*=.82*mix(1.,dt.r,.3)*(.82+.36*s); ro=.95; } else if(c<1.5){ k*=.965*(.74+.36*s)*mix(1.,dt.g,.22); ro=.58; } else if(c<2.5){ k*=.825*mix(1.,dt.b,.75)*(1.+.4*uv.x)*(1.-.75*uv.y); ro=clamp(.37+.25*(dt.b-.8)-.12*uv.x+.3*uv.y,.3,.95); me=.72; }
      else if(c<3.5){ k*=.86*mix(1.,dt.g,.8); ro=.6; } else if(m>4.5&&m<5.5) k*=textureLod(tHorse,uv,4.).rgb*1.5; else { k*=.46; ro=.48; me=.6; }
      if(c<1.5&&m<9.5){ float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,c<.5?.74:.86)*(c<.5?.78:.9); }
-     if(dye>.5&&(c<.5||m>11.5&&m<12.5&&uv.x>.25&&uv.x<.5&&uv.y<.25)){ float a=(fract(s*31.7)-.5)*dye*.5,e=cos(a),q=sin(a)*.57735,g=dot(k,vec3(.33333))*(1.-e); k=max(vec3(.01),k*e+g+q*(k.gbr-k.brg)); }
-     if(c<.5||m>11.5&&m<12.5){ vec3 f=fract(s*vec3(5.3,9.1,23.7)); k=mix(k,dot(k,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.18+.36*f.x*f.x)*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
+     if(dye>.5&&aM.z<4.5&&(c<.5||m>11.5&&m<12.5&&uv.x>.25&&uv.x<.5&&uv.y<.25)){ float a=(fract(s*31.7)-.5)*dye*.5,e=cos(a),q=sin(a)*.57735,g=dot(k,vec3(.33333))*(1.-e); k=max(vec3(.01),k*e+g+q*(k.gbr-k.brg)); }
+     if(c<.5||m>11.5&&m<12.5){ vec3 f=aM.z>4.5?vec3(.5,.7,.5):fract(s*vec3(5.3,9.1,23.7)); k=mix(k,dot(k,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.18+.36*f.x*f.x)*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
      float mud=aM.z>4.5?0.:smoothstep(.75,0.,y+.07); k=mix(k,vec3(.13,.095,.06)*.95,mud*.72); ro=mix(ro,.95,mud*.7); me*=1.-mud*.9; hC=k; hM.x=ro; hM.y=me; hM.z=iB.w; }\n`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 hP,objectNormal; place(hP,objectNormal); hue();').replace('#include <begin_vertex>','vec3 transformed=hP;');
     s.fragmentShader='varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tGear;\n'+s.fragmentShader.replace('#include <color_fragment>',`{ float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(hM.z<.999&&(hM.z>=0.?d>=hM.z:d<-hM.z)) discard; } diffuseColor.rgb=hC; if(hM.w>.5) diffuseColor.rgb=gl_FrontFacing?hC*texture2D(tGear,hT).rgb:vec3(.085,.055,.032);`)
+     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      if(hM.w>.1&&hM.w<.4) reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*max(0.,-dot(normal,directionalLights[0].direction))*.3; // the sun shines through the cloth of a flag
+      #endif`)
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=hM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=hM.y;'); }; m.customProgramCacheKey=()=>'horde'; return m; }
   const mat=dress(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,envMapIntensity:.8}));
 
@@ -115,14 +122,17 @@ const HORDE=(()=>{
   /* ---- standards ---- */
   const C=(...h)=>h.map(v=>new THREE.Color(v)),box=(u,v,e)=>u<e||u>1-e||v<e||v>1-e;
   // How each army's colours look: hung from a bar, or flying from the pole. u runs across, v down.
-  const FLAG=(()=>{ const[red,gold,wht,blu,grn,pur,blk,tan]=C(0x9c1f1a,0xd2a23a,0xe9e2d0,0x23408a,0x2e5c3c,0x5a2a72,0x1c1a1a,0xb9924f),hung=(f,w=.82,h=.9)=>({f,w,h}),fly=(f,w=1.5,h=1.1,tails)=>({f,w,h,fly:1,tails}); const sun=(a,b)=>(u,v)=>Math.hypot(u-.5,v-.45)<.24?b:box(u,v,.09)?b:a,X=(a,b)=>(u,v)=>Math.abs(u-.5)>Math.abs(v-.5)?a:b;
+  const FLAG=(()=>{ const[red,gold,wht,blu,grn,pur,blk,tan]=C(0x9c1f1a,0xd2a23a,0xe9e2d0,0x23408a,0x2e5c3c,0x5a2a72,0x1c1a1a,0xb9924f),hung=(f,w=.82,h=.9)=>({f,w,h}),fly=(f,w=1.5,h=1.1,tails)=>({f,w,h,fly:1,tails}); const sun=(a,b)=>(u,v)=>Math.hypot(u-.5,v-.45)<.24?b:box(u,v,.09)?b:a,X=(a,b)=>Object.assign((u,v)=>Math.abs(u-.5)>Math.abs(v-.5)?a:b,{slant:1});
     const norm=(a,b)=>fly((u,v)=>Math.abs(u-.3)<.07||Math.abs(v-.5)<.11?b:a,1.35,.72,1),tri=fly((u,v)=>u<.34?blu:u<.67?wht:red,1.35,1.35),geo=fly((u,v)=>Math.abs(u-.4)<.09||Math.abs(v-.5)<.11?red:wht,1.5,1.1);
     return {hoplite:hung((u,v)=>box(u,v,.08)?gold:red,.7,.7),persian:hung(X(gold,red)),parcher:hung(X(gold,grn)),immortal:hung(X(gold,pur)),legionary:hung((u,v)=>v>.84?gold:box(u,v,.07)||v>.42&&v<.52?gold:red),phalangite:hung(sun(blu,gold)),celt:hung((u,v)=>(v*5|0)%2?grn:wht,.6,.9),african:hung(sun(pur,wht)),cavalry:hung(sun(pur,gold),.6,.6),huscarl:norm(gold,red),norman:norm(wht,blu),narcher:norm(wht,red),knight:norm(red,gold),
-      manatarms:fly((u,v)=>Math.hypot((u*4+((v*4|0)%2)*.5)%1-.5,v*4%1-.5)<.3?gold:blu,1.5,1.2),english:geo,longbow:geo,russian:fly((u,v)=>Math.abs(u-.5)<.16||Math.abs(v-.5)<.16?wht:Math.hypot(u-.5,v-.5)<.25?gold:grn,1.5,1.4),french:tri,guard:tri,cuirassier:fly(tri.f,.8,.8)}; })();
+      manatarms:{...fly(()=>blu,1.3,1.25),lily:gold},english:geo,longbow:geo,russian:fly((u,v)=>Math.abs(u-.5)<.16||Math.abs(v-.5)<.16?wht:Math.hypot(u-.5,v-.5)<.25?gold:grn,1.5,1.4),french:tri,guard:tri,cuirassier:fly(tri.f,.8,.8)}; })();
   const poles={}; function standard(u){ if(poles[u]) return poles[u]; const f=FLAG[u]||FLAG.legionary,L=new Light(),oy=UNITS[u].horse?HORSE.back-.86:0,x=.15,z=-.17,Y=3.45+oy,y0=.8+oy,wood={c:[.13,.075,.04],t:[0,0],m:3},br={c:[.5,.3,.08],t:[.3,.1],m:2},col=q=>({c:[q.r,q.g,q.b],t:[0,0],m:0});
     const rod=(A,B,r,q,K=5)=>{ const d=B.map((v,i)=>v-A[i]),l=Math.hypot(...d),e=d.map(v=>v/l),s=Math.abs(e[1])>.5?[1,0,0]:[0,1,0],t=[e[1]*s[2]-e[2]*s[1],e[2]*s[0]-e[0]*s[2],e[0]*s[1]-e[1]*s[0]]; const R=[];for(let j=0;j<K;j++){ const a=j/K*2*PI,n=s.map((v,i)=>v*Math.cos(a)+t[i]*Math.sin(a)); R.push([L.v(A.map((v,i)=>v+n[i]*r),n,q,1),L.v(B.map((v,i)=>v+n[i]*r),n,q,1)]); } for(let j=0;j<K;j++){ const[a,b]=R[j],[c,d]=R[(j+1)%K]; L.I.push(a,c,d,a,d,b); } };
-    rod([x,y0,z],[x,Y,z],.018,wood); rod([x,Y,z],[x,Y+.2,z],.03,br,4); const W=f.w,Hh=f.h,nx=f.fly?14:12,ny=10,top=Y-(f.fly?.04:.16); if(!f.fly) rod([x-W/2-.05,top+.015,z],[x+W/2+.05,top+.015,z],.014,wood,4);
-    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const u=(i+.5)/nx,v=(j+.5)/ny; if(f.tails&&u>.5&&(v*6|0)%2) continue; const q=col(f.f(u,v)),P=(a,b)=>{ const s=a/nx,t=b/ny; return f.fly?L.v([x,top-t*Hh,z],[0,0,1],q,1,6,W,[s,t]):L.v([x+(s-.5)*W,top-t*Hh,z],[0,0,1],q,1,5,0,[s,t]); }; const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1); L.I.push(a,c,b,a,d,c); }
+    rod([x,y0,z],[x,Y,z],.018,wood); rod([x,Y,z],[x,Y+.2,z],.03,br,4); const W=f.w,Hh=f.h,nx=f.fly?14:12,ny=f.fly?10:12,top=Y-(f.fly?.04:.16); if(!f.fly) rod([x-W/2-.05,top+.015,z],[x+W/2+.05,top+.015,z],.014,wood,4);
+    const at=(s,t,q,o=0)=>f.fly?L.v([x,top-t*Hh,z+o],[0,0,1],q,1,6,W,[s,t]):L.v([x+(s-.5)*W,top-t*Hh,z],[0,0,1],q,1,5,0,[s,t]);
+    // every cell is cut along the diagonal that points at the middle, so that slanting edges come out straight
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ if(f.tails&&i+.5>nx/2&&((j+.5)/ny*6|0)%2) continue; const a=[i,j],b=[i+1,j],c=[i+1,j+1],d=[i,j+1],T=(i+.5-nx/2)*(j+.5-ny/2)>0?[[a,c,b],[a,d,c]]:[[a,d,b],[d,c,b]]; for(const t of T){ const q=col(f.f.slant?f.f((t[0][0]+t[1][0]+t[2][0])/3/nx,(t[0][1]+t[1][1]+t[2][1])/3/ny):f.f((i+.5)/nx,(j+.5)/ny)); L.I.push(...t.map(p=>at(p[0]/nx,p[1]/ny,q))); } }
+    if(f.lily) for(const[u,v]of[[.3,.3],[.72,.3],[.51,.7]]) for(const o of[-.02,.02]) for(const[du,dv,w,h]of[[0,-.02,.05,.17],[-.085,-.01,.035,.1],[.085,-.01,.035,.1],[0,.045,.1,.02],[0,.11,.035,.06]]){ const q=col(f.lily),k=[[du,dv-h],[du-w,dv],[du,dv+h],[du+w,dv]].map(p=>at(u+p[0],v+p[1],q,o)); L.I.push(k[0],k[1],k[2],k[0],k[2],k[3]); }
     return poles[u]=L.done(); }
   // One man in about seventy carries one.
   let counted=0,tally={}; function bearers(){ if(men.length<counted){ counted=0; tally={}; } for(;counted<men.length;counted++){ const s=men[counted]; if(s.boss||!s.d.s||s.u==='cannon') continue; const k=s.u+(s.w?waves.indexOf(s.w):'a'),n=tally[k]=(tally[k]||0)+1; if(n%70===12) s.std=1; } }
@@ -133,19 +143,20 @@ const HORDE=(()=>{
   function enlist(u,n=32){ if(crew[u]) return crew[u]; const d=UNITS[u],boss=d.boss,lone=!d.s||u==='cannon'||boss,big=d.h>2,near=[2,1,0].map(q=>share(weld(u,boss?q||1:q)));
     const c=crew[u]={lone,f:big?1.4:1,n:[0,0,0,0,0],near,light:lone?null:[light(u,1),light(u,0)],k:CROWD.kind(u,{n,near,light:lone?null:[light(u,1),light(u,0)],lightMat:mat,caster:lone?null:caster(u),f:big?1.4:1,up:big?1.3:d.h>4?d.h/2:1,r:d.s?big?2.7:3.2:Math.max(3,d.h*1.5),blob:1}),std:lone||!FLAG[u]?-1:CROWD.kind('standard of '+u,{n:8,light:[standard(u)],lightMat:mat,f:1,up:2.6,r:3})}; if(!lone) for(const g of c.light) g.tri=g.index.count/3;
     types[u]=near.map(g=>({count:0,geometry:g})); return c; }
-  function load(us){ crew={}; counted=0; tally={}; farK=midK=1; ground(); const n={}; for(const s of men) n[s.u]=(n[s.u]||0)+1; CROWD.clear(); CROWD.blobs(blobG,blobM); for(const u of us) enlist(u,Math.max(8,n[u]||0)); }
+  function load(us){ crew={}; counted=0; tally={}; farK=midK=1; ground(); const n={}; for(const s of men) n[s.u]=(n[s.u]||0)+1; CROWD.clear(); CROWD.blobs(blobG,blobM); for(const u of us) enlist(u,Math.max(8,n[u]||0)); fresh=true; }
 
   const PL=new Float32Array(16); let pn=0;
-  function planes(){ const e=camera.projectionMatrix.elements,a=1/Math.hypot(e[0],1),b=1/Math.hypot(e[5],1),w=camera.matrixWorld.elements,f=e[8],g=e[9]; pn=0; const put=(x,y,z)=>{ const l=1/Math.hypot(x,y,z); x*=l; y*=l; z*=l; PL[pn++]=w[0]*x+w[4]*y+w[8]*z; PL[pn++]=w[1]*x+w[5]*y+w[9]*z; PL[pn++]=w[2]*x+w[6]*y+w[10]*z; pn++; }; put(e[0],0,f-1); put(-e[0],0,-f-1); put(0,e[5],g-1); put(0,-e[5],-g-1); }
+  function planes(){ camera.updateMatrixWorld(); /* it has moved since the last picture */ const e=camera.projectionMatrix.elements,a=1/Math.hypot(e[0],1),b=1/Math.hypot(e[5],1),w=camera.matrixWorld.elements,f=e[8],g=e[9]; pn=0; const put=(x,y,z)=>{ const l=1/Math.hypot(x,y,z); x*=l; y*=l; z*=l; PL[pn++]=w[0]*x+w[4]*y+w[8]*z; PL[pn++]=w[1]*x+w[5]*y+w[9]*z; PL[pn++]=w[2]*x+w[6]*y+w[10]*z; pn++; }; put(e[0],0,f-1); put(-e[0],0,-f-1); put(0,e[5],g-1); put(0,-e[5],-g-1); }
   // Goes through the men once a picture: finds each one's pose and writes his record (crowd.js says what is in it).
-  function draw(){
+  let fresh=false; function draw(){ if(fresh&&men.length){ fresh=false; for(let i=0;i<16;i++) pass(true); turn+=3; } pass(); } // the rings find their budget before the first picture of a battle
+  function pass(dry){
     ANIM.begin(); if(typeof KEY!=='undefined') KEY.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes(); for(const k in crew) crew[k].n.fill(0);
-    const rim=RIM(),ZM=typeof SNIPER==='undefined'?1:SNIPER.zoom(),zoom=ZM>1?1/ZM:Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k*ZM,R2=rim[1]*PERF.mid.k*ZM,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,hidden=sh?CROWD.gpu?2500:676:0,T=time,N=men.length; let u0=null,Q=null,a3=1,a4=1,flags=0;
-    px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio()); CROWD.view(R1,R2,R3,R4); const D=CROWD.room(N+64);
+    const rim=RIM(),ZM=typeof SNIPER==='undefined'?1:SNIPER.zoom(),zoom=ZM>1?1/ZM:Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k*ZM,R2=rim[1]*PERF.mid.k*ZM,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,hidden=sh?CROWD.gpu?2500:676:0,T=time,N=men.length,still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1); /* in a crush the living keep the detail and the dead give it up */ let u0=null,Q=null,a3=1,a4=1,flags=0;
+    px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio()); CROWD.view(R1,R2,R3,R4,still); const D=CROWD.room(N+64);
     for(let i=0,o=0;i<N;i++,o+=16){ const s=men[i],st=s.st; if(st==='gone'||st==='wait'){ D[o+15]=0; continue; } const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
       // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
       const r=d2>8100?-3.2:-6,off=ex*PL[0]+ey*PL[1]+ez*PL[2]<r||ex*PL[4]+ey*PL[5]+ez*PL[6]<r||ex*PL[8]+ey*PL[9]+ez*PL[10]<r||ex*PL[12]+ey*PL[13]+ez*PL[14]<r; if(off&&d2>hidden){ D[o+15]=0; continue; }
-      if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); } const d=Math.sqrt(d2),f=Q.f,lv=d<R1*f?0:d<R2*f?1:Q.lone||d<R3*f?2:d<R4*f?3:4; if(!off) Q.n[lv]++;
+      if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); } const d=Math.sqrt(d2),f=Q.f,f2=st==='dead'?f*still:f,lv=d<R1*f2?0:d<R2*f2?1:Q.lone||d<R3*f?2:d<R4*f?3:4; if(!off) Q.n[lv]++;
       const row=s.rag>=0?s.dRow=-1:lv>2&&s.dLv>2&&s.dSeen===turn-1&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,off?99:s.key?Math.min(d/ZM,6):d/ZM); s.dSeen=turn; s.dLv=lv; // far poses change every other frame
       man(D,o,s,row,s.y,Q.k); CROWD.place(i,Q.k,off); if(s.key&&!off&&!(s.rag>=0)&&typeof KEY!=='undefined') KEY.dress(s,row,CROWD.matrix(o),0); // what marks out officers, standard bearers and the rest of company.js
       if(s.std&&Q.std>=0&&!off){ const j=(N+flags++)*16; if(j+16>D.length) continue; if(st==='dead'){ s.stdT??=T; const e=Math.min(1,(T-s.stdT)*1.4); man(D,j,s,-1,s.y,Q.std); D[j]=s.x; D[j+1]=H(s.x,s.z)+.2*e; D[j+2]=s.z; D[j+3]=s.sc; D[j+4]=s.yaw; D[j+5]=1.52*e*e; D[j+6]=0; D[j+13]=-1; } else { s.stdT=undefined; man(D,j,s,row,s.y,Q.std); } CROWD.place(j/16,Q.std,false); } }
@@ -153,8 +164,8 @@ const HORDE=(()=>{
     // the last of the detailed bodies have a budget too
     drawn=[0,0,0,0,0]; for(const k in crew){ const q=crew[k]; for(let i=0;i<5;i++) drawn[i]+=q.n[i]; for(let i=0;i<3;i++) types[k][i].count=q.n[i]; a3+=q.n[2]*q.near[2].tri; if(q.light) a4+=q.n[3]*q.light[0].tri; }
     const most=gfx==='high'?[360e3,220e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3],pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
-    PERF.rings(types); if(typeof KEY!=='undefined') KEY.end(); ANIM.end(); CROWD.send(N+flags); }
-  function man(D,o,s,row,y,k){ D[o+7]=s.seed*.999+(s.d.dye||0); D[o+12]=0; D[o+14]=k; D[o+15]=s.st==='dead'||s.st==='hurt'?2:1;
+    PERF.rings(types); if(typeof KEY!=='undefined') KEY.end(); ANIM.end(); if(!dry) CROWD.send(N+flags); }
+  function man(D,o,s,row,y,k){ D[o+7]=s.seed*.999+(s.d.dye||0); D[o+12]=0; D[o+14]=k; D[o+15]=s.st==='dead'?3:s.st==='hurt'?2:1;
     if(s.rag>=0){ D[o]=s.ax; D[o+1]=s.ay; D[o+2]=s.az; D[o+3]=1; D[o+4]=D[o+5]=D[o+6]=0; D[o+13]=s.rag; return; }
     if(row<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     D[o]=s.x; D[o+1]=y; D[o+2]=s.z; D[o+3]=s.sc; D[o+4]=s.yaw; D[o+5]=s.pitch; D[o+6]=s.roll; D[o+13]=row; if(row>=0) return;
