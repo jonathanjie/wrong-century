@@ -40,6 +40,20 @@ const BATTLES = [
   barks:['“We have them surrounded.” “Do we?”','“Hannibal says hold. Hannibal is also running.”','“Jupiter has chosen a side and he has poor manners.”'],
   win:['Hannibal reconsiders','Military academies now teach Cannae as the classic example of surrounding the wrong man. Rome named a month after you. Nobody can pronounce it.'],
   lose:['The ring closes','Hannibal got his masterpiece, with one extra helmet in the trophy pile that no scholar has ever been able to explain.'] },
+// A march, not a line: column.js reads column, once, amb, vol, at, ruse and block. z moves a wave along the road.
+{ id:'teutoburg', name:'Teutoburg Forest', year:'AD 9', place:'Between hill and bog, Germania', side:'the Romans', foe:'Arminius and the tribes',
+  terrain:'narrows', sky:'forest', once:1, brk:.3, yaw:.95,
+  fact:'Arminius, a Cheruscan prince and Roman officer, lured Varus and three legions into an ambush that lasted days. Strung out among wagons, trees, bog and rain, almost all were killed or captured. The legions’ numbers were never used again.',
+  goal:'There is no front. Keep the column moving and the eagles upright.',
+  allies:[],
+  column:{from:58,speed:.6,lull:1.15,exit:135,share:.6,seg:[{u:'auxarcher',n:20,w:4},{u:'auxcav',n:16,w:4},{u:'legionary9',n:70,w:5,eagle:'XIX'},{u:'wagon',n:2,w:1},{u:'varusstaff',n:12,w:4},{u:'legionary9',n:80,w:5,eagle:'XVIII'},{u:'mule',n:12,w:2},{u:'wagon',n:3,w:1},{u:'follower',n:36,w:4},{u:'legionary9',n:80,w:5,eagle:'XVII'},{u:'auxfoot',n:30,w:5}]},
+  waves:[{t:0,u:'gskirmish',n:130,a:90,d:40,w:55,z:15,amb:1,vol:14},{t:14,u:'cherusci',n:190,a:90,d:42,w:50,z:-35,amb:1,msg:'They are in among the wagons'},{t:34,u:'bructeri',n:170,a:90,d:42,w:44,z:40,amb:1,msg:'More from the trees, further up'},
+    {t:52,u:'gskirmish',n:80,a:-90,d:46,w:24,z:-8,amb:1,vol:20,msg:'They know the paths through the bog'},{t:68,u:'turncoat',n:95,a:180,d:52,w:10,at:'tail',ruse:1,msg:'Our allies are back. Oh'},{t:90,u:'bructeri',n:135,a:90,d:44,w:30,z:100,amb:1,block:1,msg:'The road ahead is shut'},
+    {t:112,u:'gcav',n:48,a:180,d:62,w:7,at:'tail',msg:'Horsemen behind the column'},{t:132,u:'cherusci',n:220,a:90,d:46,w:60,z:0,amb:1,msg:'Every tribe that was waiting to see who would win'}],
+  boss:{name:'Arminius',t:132,a:90,d:75,z:20,u:'arminius'},
+  barks:['“The allies have come to help.” “Whose allies?”','“He had such lovely Latin.”','“Which way is the front?” “Yes.”','“Segestes did mention this. At dinner.”','“Why is there a bell on the wagon pole?” “The pole broke. We had a bell.”','“Is that thunder?” “That one is ours.”'],
+  win:['Varus returns the legions','Augustus got all three back, slightly damp, and never had to raise his voice to a door. Germany grew up speaking Latin and kept the verb at the end of the sentence, so hardly anyone noticed.'],
+  lose:['The forest closes','The Rhine became the border again. Six years later a Roman army came back and buried everyone it found, kin and stranger alike, because there was no way to tell. They left one small brass case where it lay.'] },
 { id:'hastings', name:'Hastings', year:'1066', place:'Senlac Hill, England', side:'the English', foe:'the Normans',
   terrain:'hill', sky:'overcast',
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',
@@ -118,21 +132,7 @@ const BATTLES = [
   boss:{name:'General Yamagata',t:104,a:0,d:116,u:'yamagata'},
   barks:['“Three guns. That is the signal.” “Then what was that?”','“Is it modern?” “Very.” “I thought we were against that.”','“Eighty to one.” “Then there is plenty for everyone.”'],
   win:['The hill keeps its garrison','Saigo went home to his dogs and his hunting, which was all he had asked for. The government sent a very polite letter. Hollywood still made the film and still got the armour wrong.'],
-  lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] },
-// A march, not a line: column.js reads column, once, amb, vol, at, ruse and block. z moves a wave along the road.
-{ id:'teutoburg', name:'Teutoburg Forest', year:'AD 9', place:'Between hill and bog, Germania', side:'the Romans', foe:'Arminius and the tribes',
-  terrain:'narrows', sky:'forest', once:1, brk:.3, yaw:.95,
-  fact:'Arminius, a Cheruscan prince and Roman officer, lured Varus and three legions into an ambush that lasted days. Strung out among wagons, trees, bog and rain, almost all were killed or captured. The legions’ numbers were never used again.',
-  goal:'There is no front. Keep the column moving and the eagles upright.',
-  allies:[],
-  column:{from:58,speed:.6,lull:1.15,exit:135,share:.6,seg:[{u:'auxarcher',n:20,w:4},{u:'auxcav',n:16,w:4},{u:'legionary9',n:70,w:5,eagle:'XIX'},{u:'wagon',n:2,w:1},{u:'varusstaff',n:12,w:4},{u:'legionary9',n:80,w:5,eagle:'XVIII'},{u:'mule',n:12,w:2},{u:'wagon',n:3,w:1},{u:'follower',n:36,w:4},{u:'legionary9',n:80,w:5,eagle:'XVII'},{u:'auxfoot',n:30,w:5}]},
-  waves:[{t:0,u:'gskirmish',n:130,a:90,d:40,w:55,z:15,amb:1,vol:14},{t:14,u:'cherusci',n:190,a:90,d:42,w:50,z:-35,amb:1,msg:'They are in among the wagons'},{t:34,u:'bructeri',n:170,a:90,d:42,w:44,z:40,amb:1,msg:'More from the trees, further up'},
-    {t:52,u:'gskirmish',n:80,a:-90,d:46,w:24,z:-8,amb:1,vol:20,msg:'They know the paths through the bog'},{t:68,u:'turncoat',n:95,a:180,d:52,w:10,at:'tail',ruse:1,msg:'Our allies are back. Oh'},{t:90,u:'bructeri',n:135,a:90,d:44,w:30,z:100,amb:1,block:1,msg:'The road ahead is shut'},
-    {t:112,u:'gcav',n:48,a:180,d:62,w:7,at:'tail',msg:'Horsemen behind the column'},{t:132,u:'cherusci',n:220,a:90,d:46,w:60,z:0,amb:1,msg:'Every tribe that was waiting to see who would win'}],
-  boss:{name:'Arminius',t:132,a:90,d:75,z:20,u:'arminius'},
-  barks:['“The allies have come to help.” “Whose allies?”','“He had such lovely Latin.”','“Which way is the front?” “Yes.”','“Segestes did mention this. At dinner.”','“Why is there a bell on the wagon pole?” “The pole broke. We had a bell.”','“Is that thunder?” “That one is ours.”'],
-  win:['Varus returns the legions','Augustus got all three back, slightly damp, and never had to raise his voice to a door. Germany grew up speaking Latin and kept the verb at the end of the sentence, so hardly anyone noticed.'],
-  lose:['The forest closes','The Rhine became the border again. Six years later a Roman army came back and buried everyone it found, kin and stranger alike, because there was no way to tell. They left one small brass case where it lay.'] }
+  lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] }
 ];
 const SKIES = {
   dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},

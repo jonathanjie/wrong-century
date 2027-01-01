@@ -53,7 +53,7 @@ LANDS.narrows=(()=>{
   /* ---------- wind ---------- */
   let gustT=12,gust=0,bm=null,rm=null;
   function tick(dt){ sort(dt); if(mode!=='play'){ gust=0; } else if((gustT-=dt)<-6) gustT=rnd(20,34); gust=lerp(gust,mode==='play'&&gustT<0?1:0,1-Math.exp(-dt*1.3)); rain.material.opacity=SKIES[battle.sky].rain?.13+.11*gust:.13; rain.rotation.z=.05+.3*gust; if(mode==='play') Snd.set(Snd.wind,.05+.16*gust,260+190*gust); }
-  return {lane:120,lo:-58,hi:120,bare:.82,sz:1.75,dense:1,at:{ally:0,eye:[-9.5,8],tank:[-15,-18],apache:[-20,-34,17],hero:[-4.5,24],crate:[-9,-9]},
+  return {lane:120,lo:-58,hi:120,bare:.82,sz:1.75,dense:1,at:{ally:0,eye:[-9.5,8],tank:[-15,-18],apache:[-20,-34,17],hero:[-7.5,20,-1.55],crate:[-9,-9]},
     tex:['grass','mud','dirt'],rock:0x8f8878,rk:1.5,dirt:0x4c4234,rocks:40,wet:1,gx:[[-58,-34,1.9],[-7,8,.5],[24,38,.62],[38,84,1.9]],gz:[[-121,-115,.8],[-112,-64,1.6],[-64,-60,.7],[-60,-10,1.6],[-10,-6,.7],[-6,50,1.6],[50,54,.7],[54,109,1.6],[109,115,.8]],
     h,track,open,wall,GAPS,PATHS,exit:EDGE,tick,get gust(){ return gust; },get woods(){ return grow(); },
     green:(x,z)=>x<-34?(h(x,z)>-.8?1:0):Math.abs(x-track(z))<2.5?0:x>24&&x<34.5&&Math.abs(x-wall(z))<4.4&&open(z)>.3?0:x>40?(Math.sin(x*.31+1)*Math.sin(z*.27)+.5*Math.sin(x*.9+z*.7)>-.1?1:0):1,
