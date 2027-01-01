@@ -185,15 +185,16 @@ fn steer(s: usize, t: Option<(f64, f64, i32)>, dd: f64, dt: f64, mut face: f64, 
             let (ex, ez) = (px - m.x.at(s), pz - m.z.at(s));
             let e = hyp(ex, ez);
             let (hs, hc, gv) = (sin(g.hd.get()), cos(g.hd.get()), g.v.get());
-            let (vx, vz) = (hs * gv + ex * 1.3, hc * gv + ez * 1.3);
+            let (vx, vz) = (hs * gv + g.bx.get() + ex * 1.3, hc * gv + g.bz.get() + ez * 1.3);
+            let home = g.home.get() != 0.0;
             let w = hyp(vx, vz);
             let fwd = vx * hs + vz * hc;
             let still = e < if m.set.on(s) { 0.5 } else { 0.25 };
             m.set.set(s, 0);
-            if gv == 0.0 && still || w < 0.25 { m.set.set(s, 1); v = 0.0; face = watch(s, g, t) }
+            if gv == 0.0 && !home && still || w < 0.25 { m.set.set(s, 1); m.shf.set(s, 1); v = 0.0; face = watch(s, g, t) }
             else {
                 let was = m.shf.on(s);
-                let shf = e < if was { 2.8 } else { 2.2 } && (gv == 0.0 || w < if was { 1.3 } else { 0.9 } || fwd < if was { 0.8 } else { 0.3 });
+                let shf = !home && e < if was { 2.8 } else { 1.1 } && (gv == 0.0 || w < if was { 1.3 } else { 0.9 } || fwd < if was { 0.8 } else { 0.3 });
                 m.shf.put(s, shf);
                 if shf {
                     face = watch(s, g, t);
@@ -504,16 +505,17 @@ fn far(s: usize) {
         let (a, b) = (px - x, pz - z);
         let l = hyp(a, b);
         let (fx, fz, gv) = (sin(g.hd.get()), cos(g.hd.get()), g.v.get());
-        vx = fx * gv + a * 1.1;
-        vz = fz * gv + b * 1.1;
+        vx = fx * gv + g.bx.get() + a * 1.1;
+        vz = fz * gv + g.bz.get() + b * 1.1;
+        let home = g.home.get() != 0.0;
         let mut v = hyp(vx, vz);
         let top = d.spd.get() * 1.35;
-        if l < if m.set.on(s) { 0.55 } else { 0.25 } && gv.abs() < 0.05 || v < 0.2 { m.set.set(s, 1); vx = 0.0; vz = 0.0; face = watch(s, g, t) }
+        if l < if m.set.on(s) { 0.55 } else { 0.25 } && gv.abs() < 0.05 && !home || v < 0.2 { m.set.set(s, 1); vx = 0.0; vz = 0.0; face = watch(s, g, t) }
         else {
             m.set.set(s, 0);
             if v > top { vx *= top / v; vz *= top / v; v = top }
             let fwd = vx * fx + vz * fz;
-            if v < 1.1 || gv < 0.0 || fwd < 0.3 && l < 2.8 { face = watch(s, g, t); if v > 1.2 && l < 2.8 { vx *= 1.2 / v; vz *= 1.2 / v } } else { face = atan2(vx, vz) }
+            if !home && (v < 1.1 || gv < 0.0 || fwd < 0.3 && l < 2.8) { face = watch(s, g, t); if v > 1.2 && l < 2.8 { vx *= 1.2 / v; vz *= 1.2 / v } } else { face = atan2(vx, vz) }
         }
     } else if t.is_some() && (st == ADV || rk.is_some()) {
         face = atan2(dx, dz);
@@ -647,6 +649,9 @@ pub fn step(dt: f64) {
                     m.level.set(i, 0);
                     m.pitch.set(i, 0.0);
                     m.roll.set(i, 0.0);
+                    m.x.add(i, m.mx.at(i) * dt);
+                    m.z.add(i, m.mz.at(i) * dt);
+                    m.y.set(i, ground_at(i));
                     continue;
                 }
             }

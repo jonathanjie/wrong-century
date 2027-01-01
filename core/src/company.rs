@@ -128,6 +128,9 @@ fn command(g: usize, dt: f64) {
         if let Some(f) = foe(g) { add_to(&f.on2, 1.0) }
         c.sw.set(0.0);
     }
+    c.bx.set(0.0);
+    c.bz.set(0.0);
+    c.home.set(0.0);
     let q = foe(g);
     let (mut eng, mut lag, mut ms, mut pr, mut fd) = (0, 0.0, 0, 0.0, 99.0);
     for l in &ROLLS.borrow()[g].files {
@@ -159,7 +162,12 @@ fn command(g: usize, dt: f64) {
     let mut v = 0.0f64;
     let paused = c.pause.get() > 0.0;
     let mut go = if paused && near > 20.0 { false } else if side != 0 { free && !hold && q.is_some() } else {
-        q.is_some() && (advance && now() > 4.0 && c.res.get() == 0.0 || w.charge(side) || c.elan.get() > 0.0 && hyp(c.x.get() - c.hx.get(), c.z.get() - c.hz.get()) < 32.0 || advance && free && near < 60.0 || near < 9.0) };
+        q.is_some() && (advance && now() > 4.0 && c.res.get() == 0.0 || w.charge(side) || c.elan.get() > 0.0 && c.back.get() == 0.0 || advance && free && near < 60.0 || near < 9.0) };
+    if side == 0 {
+        let e = hyp(c.x.get() - c.hx.get(), c.z.get() - c.hz.get());
+        if e > 32.0 { c.back.set(1.0) } else if e < 12.0 || near < 12.0 { c.back.set(0.0) } // far enough after a beaten enemy, it goes all the way back
+        if go || near < 24.0 { c.idle.set(0.0) } else { add_to(&c.idle, dt) }
+    }
     c.go.set(go as u8 as f64);
     if side != 0 && q.is_none() && !paused { go = true; c.go.set(1.0) }
     if c.away.get() > 0.0 { // horsemen ride off to charge again
@@ -185,7 +193,12 @@ fn command(g: usize, dt: f64) {
         if side == 0 { // back to its place in the line
             let (ex, ez) = (c.hx.get() - c.x.get(), c.hz.get() - c.z.get());
             let l = hyp(ex, ez);
-            if l > 0.4 { let k = (if c.res.get() == 2.0 { 2.6 } else { 1.3 } * dt / l).min(1.0); add_to(&c.x, ex * k); add_to(&c.z, ez * k) }
+            if l > 0.4 && (c.idle.get() > 1.2 || c.res.get() == 2.0) {
+                let w = if l > 5.0 { if c.res.get() == 2.0 { 2.6 } else { 1.7 } } else if l > 0.9 { 0.85 } else { 0.4 };
+                c.home.set((l > 5.0) as u8 as f64);
+                c.bx.set(ex / l * w);
+                c.bz.set(ez / l * w);
+            }
             add_to(&c.hd, clamp(turn_by(c.hh.get(), c.hd.get()), -0.05, 0.05));
         }
     }
@@ -380,13 +393,21 @@ fn impact(g: usize, f: usize) {
 pub fn step(dt: f64) {
     map_fallen(dt);
     census(dt);
+    let lane = wo().lane.get() - 0.4;
     sort_sides(); // the page may have sent for fresh companies
     for g in 0..companies() {
         let c = &COS[g];
         if c.on.get() == 0.0 { add_to(&c.t, -dt); if c.t.get() < 0.0 { rally(g) } continue }
         if c.pause.get() > 0.0 { add_to(&c.pause, -dt) }
-        add_to(&c.x, sin(c.hd.get()) * c.v.get() * dt);
-        add_to(&c.z, cos(c.hd.get()) * c.v.get() * dt);
+        let fx = sin(c.hd.get());
+        add_to(&c.x, (fx * c.v.get() + c.bx.get()) * dt);
+        add_to(&c.z, (cos(c.hd.get()) * c.v.get() + c.bz.get()) * dt);
+        if lane < 100.0 { // between cliffs or woods a company keeps all its files on open ground
+            let e = lane.min(cos(c.hd.get()).abs() * c.hw.get() + fx.abs() * c.dep.get() / 2.0);
+            let m = c.x.get() - fx * c.dep.get() / 2.0;
+            let o = m - clamp(m, e - lane, lane - e);
+            add_to(&c.x, -clamp(o, -1.4 * dt, 1.4 * dt));
+        }
         add_to(&c.t, -dt);
         if c.t.get() > 0.0 { continue }
         let e = 0.25 - c.t.get();

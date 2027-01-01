@@ -83,7 +83,7 @@ pub const SHELL: f64 = 3.0;
 /* ---------- companies ---------- */
 pub const CO: usize = 512;
 numbers! { Company, COS, CO; side, kind, n, left, w, whold, res, gap, cg, rg, x, z, hd, hx, hz, hh, v, t, on, free, go,
-    foe, near, inC, con, wind, rest, away, halt, firing, run, heave, scare, elan, stuck, nerve, hw, dep, on2, fh, lost, ride,
+    foe, near, inC, con, wind, rest, away, halt, firing, run, heave, scare, elan, stuck, nerve, bx, bz, home, back, idle, hw, dep, on2, fh, lost, ride,
     sw, sink, open, was, ran, routs, pause, nv, cols }
 
 impl Company {
