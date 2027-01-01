@@ -179,8 +179,8 @@ const UNITS = {
 // Discipline: how well each kind of soldier copes with seeing the impossible.
 const DISC={hoplite:.85,immortal:.7,legionary:.62,phalangite:.58,huscarl:.68,guard:.82,knight:.6,cuirassier:.66,manatarms:.6,english:.62,russian:.72,french:.58,norman:.5,african:.58,celt:.45,cannon:.75,cavalry:.45,elephant:.3,pcommander:.95,ncommander:.95,fcommander:.95};
 const DYE={persian:2,parcher:2,celt:2,narcher:2,norman:2,knight:2,huscarl:1,english:1,longbow:1,manatarms:1,african:1,cavalry:1,immortal:1}; // how freely an army's cloth strays from its main colour
-function enlist(k){ const u=UNITS[k]; u.dye=DYE[k]||0; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
-for(const k in UNITS) enlist(k);
+function signOn(k){ const u=UNITS[k]; u.dye=DYE[k]||0; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
+for(const k in UNITS) signOn(k);
 const geoCache={};
 // The same shape for another mesh, without a second copy of it in memory. Only what is set on it afterwards is its own.
 const lend=g=>{ const o=new THREE.BufferGeometry(); for(const k in g.attributes) o.setAttribute(k,g.attributes[k]); o.boundingSphere=g.boundingSphere; return o; };

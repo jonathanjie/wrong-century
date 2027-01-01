@@ -7,6 +7,7 @@
 //   msg = worth a warning when they set off, till = the second at which those who hold come on after all.
 // allies only: res = reserve, which steps in where the line breaks, go = the second at which the line sets off (with advance),
 //   least = never fewer than this, however small the machine.
+// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27].
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
@@ -118,15 +119,15 @@ const BATTLES = [
   win:['The wall comes down','The war ended early and so did slavery. The men who had crossed the field sat on what was left of the wall and wrote home. General Burnside is remembered for his judgement as well as his whiskers, which surprised everyone, him most of all.'],
   lose:['The wall holds','Darkness ended it, as it did the first time. They went forward because they were asked to. They deserved a better plan.'] },
 { id:'shiroyama', name:'Shiroyama', year:'1877', place:'Kagoshima, Japan', side:'the last samurai', foe:'the Imperial Army',
-  terrain:'valley', sky:'mist',
+  terrain:'valley', sky:'mist', nerve:[.1,.45], // they had chosen to end here, and the other side had not
   fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
   goal:'Hold the mouth of the valley. Watch the hill behind you.',
   // 372 men: that is how many he had left. `least`: even a small telephone shows this many of them
   allies:[{u:'satsuma',n:200,least:84,c:2,w:14},{u:'satsumar',n:52,least:20,c:2,w:13,d:11.6},{u:'satsuma',n:60,least:24,c:1,w:12,x:14,d:-9},{u:'satsuma',n:60,least:24,c:1,w:12,x:-11,d:-12}],
   waves:[{t:0,u:'mcannon',n:4,a:0,d:118,w:4,hold:1,gap:9},{t:0,u:'krupp',n:3,a:19,d:116,w:3,hold:1,gap:9},{t:0,u:'mortar',n:3,a:-15,d:112,w:3,hold:1,gap:6},
-    {t:0,u:'imperial',n:640,ring:1,d:126,w:26,hold:1,till:118},{t:0,u:'imperial',n:660,c:3,w:22,d:84},{t:24,u:'imperial',n:340,c:2,w:20,a:62,d:84,msg:'Over the ridge on your left'},{t:46,u:'imperial',n:360,c:2,w:20,a:-122,d:84,msg:'They are on the hill behind you'},
-    {t:70,u:'police',n:380,c:3,w:14,d:86,msg:'Swords'},{t:88,u:'imperial',n:240,c:2,w:14,a:180,d:86,msg:'The ring closes'},{t:104,u:'imperial',n:760,c:3,w:28,d:108}],
-  boss:{name:'General Yamagata',t:104,a:0,d:116,u:'yamagata'},
+    {t:0,u:'imperial',n:440,ring:1,d:126,w:26,hold:1,till:150},{t:0,u:'imperial',n:500,c:3,w:21,d:84},{t:30,u:'imperial',n:280,c:2,w:20,a:62,d:84,msg:'Over the ridge on your left'},{t:60,u:'imperial',n:280,c:2,w:20,a:-122,d:84,msg:'They are on the hill behind you'},
+    {t:88,u:'police',n:280,c:3,w:14,d:86,msg:'Swords'},{t:108,u:'imperial',n:200,c:2,w:14,a:180,d:86,msg:'The ring closes'},{t:130,u:'imperial',n:480,c:3,w:25,d:108}],
+  boss:{name:'General Yamagata',t:130,a:0,d:116,u:'yamagata'},
   barks:['“Three guns. That is the signal.” “Then what was that?”','“Is it modern?” “Very.” “I thought we were against that.”','“Eighty to one.” “Then there is plenty for everyone.”'],
   win:['The hill keeps its garrison','Saigo went home to his dogs and his hunting, which was all he had asked for. The government sent a very polite letter. Hollywood still made the film and still got the armour wrong.'],
   lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] }
