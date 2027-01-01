@@ -28,6 +28,8 @@ Three.js, no build step. Serve the folder and open it:
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
+The coat in `horse.jpg` is nearly all red. Carrhae corrects each channel (`tint` in `carrhae.js`), so its horses are bay, dun and grey; the other battles still use the plain picture.
+
 Carrhae has no new pictures: its sky is `sky_june` with its own light and haze. No source gives the colours of either army, the look of the camels or the exact field, so the dyes, badges and the lie of the ground are guesses. The crossed jackets, scale armour and proportions follow what is known of Parthian and late Republican dress.
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.

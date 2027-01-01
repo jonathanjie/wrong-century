@@ -72,10 +72,10 @@ function watch(s,q){ const g=s.g; if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) re
 let SF=0,SV=0; const slot={x:0,z:0};
 // Takes what he wants (facing SF, speed SV) and bends it to his place in the line, the wall ahead, and the bodies underfoot.
 function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
-  s.ls=0; if(s.rear>0) s.rear-=dt; if((s.pt||d.meek)&&!s.veer&&s.st!=='flee'&&RIDERS.ride(s,T2,dt)) return;
+  s.ls=0; if(s.rear>0) s.rear-=dt; if((s.pt||d.meek||d.lead)&&!s.veer&&s.st!=='flee'&&RIDERS.ride(s,T2,dt)) return;
   if(s.veer){ SF=s.veer.a; SV=s.rear>.25?0:d.spd*.95; if((s.veer.t-=dt)<0) s.veer=null; }
   else if(s.rally>0){ s.rally-=dt; const e=s.look; if(e&&e.st==='flee') SF=Math.atan2(e.x-s.x,e.z-s.z); SV=0; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); if(s.rally<=0&&g.run>.45) s.nv=0; }
-  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=d.charger?g.cm==='back'?-1:6.5:ride?30:s.row<2?(g.inC>6?15:5):(g.inC>15?9:2.7);
+  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=d.charger?g.cm==='back'||g.cm==='off'?-1:6.5:ride?30:s.row<2?(g.inC>6?15:5):(g.inC>15?9:2.7);
     if(hold||s.st==='stand'||dd>(s.tp?12:brk)||g.firing&&dd>7){ place(s,slot); const ex=slot.x-s.x,ez=slot.z-s.z,e=Math.hypot(ex,ez),vx=Math.sin(g.hd)*g.v+ex*1.3,vz=Math.cos(g.hd)*g.v+ez*1.3,v=Math.hypot(vx,vz),fwd=vx*Math.sin(g.hd)+vz*Math.cos(g.hd);
       const still=s.set?e<.5:e<.25; s.set=false; if(!g.v&&still||v<.25){ s.set=true; SV=0; SF=watch(s,T2); } else if(s.shf=e<(s.shf?2.8:2.2)&&(!g.v||v<(s.shf?1.3:.9)||fwd<(s.shf?.8:.3))){ SF=watch(s,T2); const lx=vx-Math.sin(g.hd)*fwd,lz=vz-Math.cos(g.hd)*fwd,l=Math.hypot(lx,lz)||1,m=Math.min(l,1.1)/l; SV=clamp(fwd,-1,1.5); s.x+=lx*m*dt; s.z+=lz*m*dt; s.ls=l*m; } else { SF=Math.atan2(vx,vz); SV=Math.min(v,d.spd*1.35); } } }
   if(d.charger&&T2) RIDERS.lancer(s,T2,dd);
