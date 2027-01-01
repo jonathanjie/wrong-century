@@ -1,7 +1,7 @@
 // The sniper: a long rifle, a spotting scope and a smoke grenade. His guns reach further and matter more than they shout.
 // This file holds his kit as data, the rifle in his hands, the optics, the flight of the bullet, and how the enemy looks for him.
 // What the loss of an officer or a flag does to a company is in company.js.
-KITS.sniper={n:'Sniper',s:'On foot, alone. Forty rounds. Make them matter.',mult:3.4,hp:90,hush:1,arm:{get melee(){ return P&&P.hurtT<.35?.5:.9; },shot:1,ball:1},eye:1.7,
+KITS.sniper={n:'Sniper',s:'On foot, alone. Forty rounds. Make them matter.',mult:3.4,hp:90,hush:1,arm:{get melee(){ return P&&P.hurtT<.45?.35:.85; },shot:1,ball:1},eye:1.7,
   p:{n:'.338 bolt-action rifle',rpm:44,mag:5,res:40,dmg:4,spread:0,pen:3,rel:2.9,crate:10}, q:{n:'Spotting scope',max:Infinity,cd:.3}, f:{n:'Smoke',cd:22}};
 const SNIPER=(()=>{
   const V0=520,VQ=455,G=9.8,ZERO=50,HIPF=Math.tan(Math.PI/5),ZMIN=4,ZMAX=18; // muzzle speed, the same with a suppressor, gravity, zero distance, bare-eye view, zoom
@@ -54,7 +54,7 @@ const SNIPER=(()=>{
 
   /* ---------- every step ---------- */
   const lens=()=>S&&on()&&mode==='play'&&S.lens>0, zoom=()=>S&&on()&&mode==='play'&&S.lens>0?S.mag:1;
-  function spawn(){ S=fresh(); const a=rnd(6.28),w=rnd(.6,4); S.wind=[Math.sin(a)*w,Math.cos(a)*w]; P.quiet=false; P.zk=undefined; if(!on()) return; const A=battle.allies[0],k=battle.terrain; if(A&&k!=='redoubt'&&!battle.waves.some(w=>w.ring)){ const n=Math.min(A.w||20,A.n*SCALE()); P.x=(k==='woods'?-1:1)*Math.min(LANE()-3.5,n*.625+4.5); P.y=H(P.x,P.z); } S.eye=K.eye; if(!C2) ui(); ui2(); }
+  function spawn(){ S=fresh(); const a=rnd(6.28),w=rnd(.6,4); S.wind=[Math.sin(a)*w,Math.cos(a)*w]; P.quiet=false; P.zk=undefined; if(!on()) return; const A=battle.allies[0],k=battle.terrain; if(A&&k!=='redoubt'&&!battle.waves.some(w=>w.ring)){ const n=Math.min(A.w||20,A.n*SCALE()),ride=battle.waves.reduce((t,w)=>t+(UNITS[w.u].horse?Math.sin((w.a||0)*Math.PI/180)*w.n:0),0); P.x=(k==='woods'||ride>1?-1:1)*Math.min(LANE()-3.5,n*.625+4.5); if(k!=='hill') P.z-=6; P.y=H(P.x,P.z); } S.eye=K.eye; if(!C2) ui(); ui2(); }
   const braced=()=>{ const c=OB.get(oKey(P.x,P.z)); if(c) for(const q of c){ const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r,h=q.top-P.y; if(l<1&&h>.5&&h<1.6) return true; } for(let i=0;i<4;i++){ const x=P.x+[1,-1,0,0][i],z=P.z+[0,0,1,-1][i],c=OB.get(oKey(x,z)); if(c) for(const q of c){ const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r,h=q.top-P.y; if(l<1&&h>.5&&h<1.6) return true; } } return false; };
   function stance(n){ if(!P.alive||!on()) return; S.st=S.st===n?0:n; Snd.noise(0,.16,500,140,.12); }
   function glass(){ S.glass=!S.glass; if(S.glass) keys.aim=false; Snd.noise(0,.05,1400,500,.1,'bandpass',2); P.qcd=K.q.cd; }

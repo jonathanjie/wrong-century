@@ -27,11 +27,11 @@ const KEY=(()=>{
   /* ---------- what their loss does ---------- */
   // Called once for every soldier who falls. byP: you did it. quiet: and nobody knows from where.
   function fell(s,byP,quiet){ const c=s.com; if(c&&s.side&&byP&&K.hush) c.cap-=(quiet?.027:.015)*(1.45-s.disc)*clamp(80/c.n,.6,1.6); if(s.key) lose(s,byP); }
-  function lose(s,byP){ const c=s.com,k=s.key,m=byP&&K.hush?1.3:1; // a single aimed shot tells them it was meant
+  function lose(s,byP){ const c=s.com,k=s.key,m=!K.hush?.3:byP?1.3:1; // a single aimed shot tells them it was meant; in a hail of fire it is one loss among many
     s.key=null; s.was_=k; if(byP&&s.side&&k!=='gun') stats.keys=(stats.keys||0)+1; if(byP&&s.side&&(K.hush||time-told>7)){ told=time; HUD.note('k_'+(k==='mus'?c.look.mus:k)); }
     if(k==='gun'){ const g=s.gun,all=!g.crew.some(q=>q!==s&&fit(q)); g.nt=Math.max(g.nt,all?rnd(48,64):rnd(20,28)); for(const q of g.crew) if(q!==s&&live(q)){ q.nv-=.16; q.flinch=.9; } if(s.side&&byP) for(const c of C) if(c.side){ const q=c.std||c.all.find(live); if(q&&(q.x-g.x)**2+(q.z-g.z)**2<8100) c.cap-=(all?.13:.045)*m; } return; } // the line leans on its guns, and sees them fall silent
     if(!c) return; c[k]=null; if(s.mark) s.mark=0;
-    if(c.side&&byP) for(const q of men) if(!q.side&&live(q)) q.nv=Math.min(1,q.nv+.1*clamp(1.3-Math.hypot(q.x-s.x,q.z-s.z)/110,0,1)); // your own side sees it too
+    if(c.side&&byP) for(const q of men) if(!q.side&&live(q)) q.nv=Math.min(1,q.nv+(K.hush?.14:.1)*clamp(1.3-Math.hypot(q.x-s.x,q.z-s.z)/110,0,1)); // your own side sees it too
     if(k==='std'){ c.flag={x:s.x,z:s.z,t:0,yaw:s.yaw,side:Math.random()<.5?1:-1,c}; down.push(c.flag); c.wait=rnd(4,6)+c.picks*3.5; c.picks++; }
     else down.push({x:s.x+rnd(-.3,.3),z:s.z+rnd(-.3,.3),t:0,yaw:s.yaw+rnd(-1,1),kind:k==='mus'?c.look.mus:null,c});
     if(k==='off'){ c.perm+=.17*m; c.cap-=.19*m; c.offT=34; for(const q of c.all) if(q.jx!==undefined){ q.jx+=rnd(-.55,.55); q.jz+=rnd(-.6,.6); } }
@@ -42,7 +42,7 @@ const KEY=(()=>{
       for(const k of['std','off','mus']){ const s=c[k]; if(s&&s.st==='flee') lose(s,false); } // he threw it away and ran
       if(c.flag&&!c.std){ c.wait-=h; const f=c.flag; if(f.by&&!(fit(f.by)&&f.by.fetch===f)) f.by=null; if(!f.by&&c.wait<0&&c.picks<5){ let b=null,bd=c.side?16:30; for(const s of c.all) if(inRank(s)&&!s.key&&!s.fetch){ const d=Math.hypot(s.x-f.x,s.z-f.z); if(d<bd){ bd=d; b=s; } } if(b){ f.by=b; b.fetch=f; } else c.wait=3; } }
       if(!c.side) continue;
-      const cap=c.cap-(c.flag?.34:0); c.cap=Math.min(1-c.perm,c.cap+.0022*h); c.pace=c.mus||!c.musT?1:(time-c.musT)%14<(time-c.musT<50?7:3.5)?0:.8; if(!c.off&&c.offT>0&&(c.offT-=h)<=0){ for(const q of c.all) if(q.jx!==undefined){ q.jx*=.35; q.jz*=.35; } }
+      const cap=c.cap-(c.flag?(K.hush?.34:.1):0); c.cap=Math.min(1-c.perm,c.cap+.0022*h); c.pace=c.mus||!c.musT?1:(time-c.musT)%14<(time-c.musT<50?7:3.5)?0:.8; if(!c.off&&c.offT>0&&(c.offT-=h)<=0){ for(const q of c.all) if(q.jx!==undefined){ q.jx*=.35; q.jz*=.35; } }
       const slack=!c.off&&c.offT>0; if(cap>.95&&!slack&&c.pace===1) continue;
       for(const s of c.all){ if(!live(s)) continue; if(cap<.95) s.nv=Math.min(s.nv,Math.max(0,cap+(s.seed-.5)*.3)); if(slack){ s.rcd+=h*.5; s.th+=h*.3; } if(!c.mus&&c.musT&&(s.st==='flee'||s.st==='cower')) s.nv-=.018; } }
     for(const g of men){ if(g.u!=='cannon'||!g.crew||g.st==='wait'||!live(g)) continue; const on=g.crew.filter(s=>fit(s)&&s.st!=='cower'&&(s.x-g.x)**2+(s.z-g.z)**2<9).length; g.served=on; if(!on) g.rcd=Math.max(g.rcd,2.5); else if(on<3) g.rcd+=h*(3-on)*.3;
