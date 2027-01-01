@@ -13,7 +13,8 @@ const RAG=(()=>{
   const owner=new Map(); // collider handle to [ragdoll, body]
   const STAT=1<<15,LOOSE=1<<14,PROP=1<<13,BITS=13,grp=(m,f)=>((m<<16)|f)>>>0;
   const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),v0=V(0,0,0),v1=V(0,0,0),UP=V(0,1,0),s0=V(1,1,1);
-  import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs').then(async m=>{ m=m.World?m:m.default; await m.init(); if(document.readyState!=='complete') await new Promise(r=>addEventListener('load',r)); R=m; if(battle&&land) reset(); }).catch(e=>console.info('Ragdolls off: '+e.message));
+  // core.js has the same engine built in, and calls this only when it cannot run.
+  const load=()=>import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs').then(async m=>{ m=m.World?m:m.default; await m.init(); if(document.readyState!=='complete') await new Promise(r=>addEventListener('load',r)); R=m; if(battle&&land) reset(); }).catch(e=>console.info('Ragdolls off: '+e.message));
 
   /* ---- the ground ---- */
   // Same grid as the ground you see, so bodies lie on it rather than in it.
@@ -140,5 +141,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {load,parts:{W,LIVE,EACH,MOST,FAR,near,boxed,fallen,liveT,mkT,at,clodM,CL},rehearse,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();

@@ -24,11 +24,13 @@ const bond=s=>s.row>=0&&s.g&&s.g.on?.5:1; // shoulder to shoulder, men bear more
 function shock(x,z,r,amt,kind,who){ startle(x,z,Math.min(34,r*.6),kind); for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72*bond(s); s.nv-=k; if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) Snd.cry(Math.hypot(s.x-P.x,s.z-P.z),false,s.x,s.z); } } }
 function kill(s,o={}){
   if(s.st==='dead') return; s.was=s.st; s.st='dead'; s.dt=0; const byP=o.p; s.fall=o.v?0:(o.dir!==undefined?o.dir:rnd(6.28)); s.spin=rnd(-7,7); s.twist=rnd(-.5,.5); s.pose=[rnd(6.28),rnd(.3,1.1),rnd(0,.8),rnd(0,.5),rnd(0,.9)]; if(o.v){ [s.vx,s.vy,s.vz]=o.v; s.air=true; }
-  const y0=s.y; const d=Math.hypot(s.x-P.x,s.z-P.z); if((byP||o.v||d<30)&&RAG.take(s,o)){ s.air=false; s.done=true; }
-  const big=s.d.h>2.2; if(opts.blood&&d<110) { const yy=y0+(o.hy||s.d.h*.62); for(let i=0;i<(big?9:5);i++) puff(s.x,yy,s.z,rnd(-1.4,1.4)+(o.bx||0)*2.4,rnd(-.2,1.6),rnd(-1.4,1.4)+(o.bz||0)*2.4,{c:[.2,.012,.01],s:rnd(.12,.34),gr:.7,l:rnd(.25,.55),a:.75,g:5}); timers.push({t:.9,f:()=>mark(s.x+rnd(-.3,.3),s.z+rnd(-.3,.3),rnd(1,1.9)*(big?2.4:1),0x2a0303)}); }
-  if(Math.random()<(byP?.35:.14)) Snd.cry(d,big,s.x,s.z);
+  fallSeen(s,o);
+  if(Math.random()<(byP?.35:.14)) Snd.cry(Math.hypot(s.x-P.x,s.z-P.z),s.d.h>2.2,s.x,s.z);
   const gx=gi(s.x),gz=gi(s.z); for(let a=Math.max(0,gz-3);a<=Math.min(GN-1,gz+3);a++) for(let b=Math.max(0,gx-3);b<=Math.min(GN-1,gx+3);b++) for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ const q=men[j]; if(q.side===s.side&&live(q)&&(q.x-s.x)**2+(q.z-s.z)**2<25) q.nv-=.075*(1.3-q.disc)*(byP?1.5:.4)*bond(q); }
   if(!s.out) tally(s,o); }
+// What is seen of a death: physics takes the body if it can, and blood.
+function fallSeen(s,o){ const y0=s.y,d=Math.hypot(s.x-P.x,s.z-P.z),big=s.d.h>2.2; if((o.p||o.v||d<30)&&RAG.take(s,o)){ s.air=false; s.done=true; }
+  if(opts.blood&&d<110) { const yy=y0+(o.hy||s.d.h*.62); for(let i=0;i<(big?9:5);i++) puff(s.x,yy,s.z,rnd(-1.4,1.4)+(o.bx||0)*2.4,rnd(-.2,1.6),rnd(-1.4,1.4)+(o.bz||0)*2.4,{c:[.2,.012,.01],s:rnd(.12,.34),gr:.7,l:rnd(.25,.55),a:.75,g:5}); timers.push({t:.9,f:()=>mark(s.x+rnd(-.3,.3),s.z+rnd(-.3,.3),rnd(1,1.9)*(big?2.4:1),0x2a0303)}); } }
 function tally(s,o){ const byP=o.p;
   if(s.side){ if(byP){ stats.kills++; P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s.boss){ stats.boss=byP||stats.boss; HUD.note('boss'); shock(s.x,s.z,400,.75,'boss',1); Snd.horn(74); } }
 }
@@ -104,25 +106,30 @@ const TR=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.05,1),new THREE.Mesh
 const q4=new THREE.Quaternion(),zA=V(0,0,1),tmpD=V(0,0,0),tv=V(0,0,0),ts=V(1,1,1);
 function loose(s,T,dd){ const k=s.d.rng.k,pl=T===P,ty=pl?P.y+(kitId==='apache'?0:1):T.y+1,sy=s.y+1.45,g=k==='ball'?2:9.8; let vel=k==='ball'?115:k==='shell'?70:38,t=Math.max(.15,Math.hypot(dd,ty-sy)/vel); const er=dd*(k==='shell'?.05:k==='ball'?.045:.04);
   const ax=T.x+rnd(-er,er),az=T.z+rnd(-er,er); if(shots.length>650) return; const sx=s.x+Math.sin(s.yaw)*(k==='shell'?1.6:1.3),sz=s.z+Math.cos(s.yaw)*(k==='shell'?1.6:1.3); shots.push({k,side:s.side,you:pl||Math.random()<.3,x:sx,y:sy,z:sz,vx:(ax-sx)/t,vy:(ty+rnd(-.5,.5)-sy)/t+g*t/2,vz:(az-sz)/t,g,l:t+3});
-  const e=Math.hypot(s.x-P.x,s.z-P.z); s.shotAt=time; s.atk=0; if(k!=='arrow'){ const n=k==='shell'?9:2; for(let i=0;i<n;i++) puff(sx,sy,sz,Math.sin(s.yaw)*rnd(1,7),rnd(.1,.9),Math.cos(s.yaw)*rnd(1,7),{c:[.62,.6,.56],s:rnd(.4,.9)*(k==='shell'?1.8:1),gr:k==='shell'?1.5:.9,l:rnd(1.6,3.4),a:.42,k:2.4}); puff(sx,sy,sz,0,0,0,{c:[6,3,.8],s:k==='shell'?2:.5,l:.07,a:1}); k==='shell'?(Snd.boom(e,.55,sx,sz),flashAt(sx,sy,sz,2.6,.08,5)):Snd.musket(e,sx,sz); } else if(e<50&&Math.random()<.2) Snd.noise(0,.16,2600,900,.05,'bandpass',3); }
-function stepShots(dt){ let n=0; for(let i=shots.length-1;i>=0;i--){ const a=shots[i]; if(a.stuck){ a.l-=dt; if(a.l<0) shots.splice(i,1); continue; } a.vy-=a.g*dt; a.x+=a.vx*dt; a.y+=a.vy*dt; a.z+=a.vz*dt; a.l-=dt; let dead=a.l<0; const g=H(a.x,a.z);
+  s.shotAt=time; s.atk=0; looseSeen(s,k,sx,sy,sz,k==='arrow'&&Math.hypot(s.x-P.x,s.z-P.z)<50&&Math.random()<.2); }
+function looseSeen(s,k,sx,sy,sz,twang){ const e=Math.hypot(s.x-P.x,s.z-P.z); if(k!=='arrow'){ const n=k==='shell'?9:2; for(let i=0;i<n;i++) puff(sx,sy,sz,Math.sin(s.yaw)*rnd(1,7),rnd(.1,.9),Math.cos(s.yaw)*rnd(1,7),{c:[.62,.6,.56],s:rnd(.4,.9)*(k==='shell'?1.8:1),gr:k==='shell'?1.5:.9,l:rnd(1.6,3.4),a:.42,k:2.4}); puff(sx,sy,sz,0,0,0,{c:[6,3,.8],s:k==='shell'?2:.5,l:.07,a:1}); k==='shell'?(Snd.boom(e,.55,sx,sz),flashAt(sx,sy,sz,2.6,.08,5)):Snd.musket(e,sx,sz); } else if(twang) Snd.noise(0,.16,2600,900,.05,'bandpass',3); }
+function stepShots(dt){ for(let i=shots.length-1;i>=0;i--){ const a=shots[i]; if(a.stuck){ a.l-=dt; if(a.l<0) shots.splice(i,1); continue; } a.vy-=a.g*dt; a.x+=a.vx*dt; a.y+=a.vy*dt; a.z+=a.vz*dt; a.l-=dt; let dead=a.l<0; const g=H(a.x,a.z);
     if(a.side&&a.you&&P.alive){ const R=kitId==='apache'?2.6:kitId==='tank'?2.6:.55+dt*Math.hypot(a.vx,a.vz)*.3,py=P.y+(kitId==='apache'?0:1); if(Math.hypot(a.x-P.x,a.y-py,a.z-P.z)<R){ dead=true; if(a.k==='shell') burst(a.x,a.y,a.z,4,1,0); else { damage(a.k==='ball'?13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1):8*K.arm.shot,a); if(K.arm.shot<.5) Snd.tone(0,.12,rnd(1800,2800),1500,.06,'triangle'); } } }
     if(!dead&&a.y<g+1.7){ if(a.k!=='shell'){ const s=nearest(a.x,a.z,.75+dt*Math.hypot(a.vx,a.vz)*.25,a.side?0:1); if(s){ dead=true; if(Math.random()>.45+s.d.def*.6) hurt(s,1,{dir:Math.atan2(a.vx,a.vz)}); } } if(a.y<g){ if(a.k==='shell') burst(a.x,g+.3,a.z,3,1,a.side?0:1); else if(a.k==='arrow'){ a.y=g+.25; a.stuck=true; a.l=14; continue; } else puff(a.x,g+.1,a.z,0,1.4,0,{c:DUST(),s:.3,gr:.9,l:.5,a:.5}); dead=true; } }
     if(dead) shots.splice(i,1); }
-  for(const a of shots){ if(n>=700) break; tv.set(a.vx,a.vy,a.vz).normalize(); q4.setFromUnitVectors(zA,tv); const k=a.k==='ball'?1.6:a.k==='shell'?6:1.15; m4.compose(tmpP.set(a.x,a.y,a.z),q4,ts.set(k,k,a.k==='shell'?.3:k)); AR.setMatrixAt(n++,m4); } AR.count=n; AR.instanceMatrix.needsUpdate=true;
-  n=0; for(let i=tracers.length-1;i>=0;i--){ const a=tracers[i]; a.d+=a.v*dt; if(a.d>a.L){ tracers.splice(i,1); continue; } if(n>=160) continue; q4.setFromUnitVectors(zA,a.dir); const len=Math.min(a.len,a.L-a.d+.5); m4.compose(tmpP.copy(a.o).addScaledVector(a.dir,a.d),q4,ts.set(a.w,a.w,len)); TR.setMatrixAt(n++,m4); } TR.count=n; TR.instanceMatrix.needsUpdate=true; }
+  drawShots(dt); }
+function drawShots(dt){ let n=0;
+  for(const a of shots){ if(n>=700) break; tv.set(a.vx,a.vy,a.vz).normalize(); q4.setFromUnitVectors(zA,tv); const k=a.k==='ball'?1.6:a.k==='shell'?6:1.15; m4.compose(tmpP.set(a.x,a.y,a.z),q4,ts.set(k,k,a.k==='shell'?.3:k)); AR.setMatrixAt(n++,m4); } AR.count=n; AR.instanceMatrix.needsUpdate=true; drawTracers(dt); }
+function drawTracers(dt){ let n=0; for(let i=tracers.length-1;i>=0;i--){ const a=tracers[i]; a.d+=a.v*dt; if(a.d>a.L){ tracers.splice(i,1); continue; } if(n>=160) continue; q4.setFromUnitVectors(zA,a.dir); const len=Math.min(a.len,a.L-a.d+.5); m4.compose(tmpP.copy(a.o).addScaledVector(a.dir,a.d),q4,ts.set(a.w,a.w,len)); TR.setMatrixAt(n++,m4); } TR.count=n; TR.instanceMatrix.needsUpdate=true; }
 const tmpP=V(0,0,0);
 function nearest(x,z,r,side){ let b=null,bd=r*r; const cx=gi(x),cz=gi(z); for(let a=cz-1;a<=cz+1;a++) for(let c=cx-1;c<=cx+1;c++){ if(a<0||c<0||a>=GN||c>=GN) continue; for(let j=grid[a*GN+c];j>=0;j=nxt[j]){ const s=men[j],e=(s.x-x)**2+(s.z-z)**2; if(s.side===side&&live(s)&&e<bd){ bd=e; b=s; } } } return b; }
 
 /* ---------- explosions ---------- */
 // side: which side it can hurt (1 enemy, 0 yours). Fear spreads much wider than the blast.
-function burst(x,y,z,r,pow=1,side=1,small){ let n=0; RAG.blast(x,y,z,r,small); for(const s of men){ if(s.side!==side||!hittable(s)) continue; const dx=s.x-x,dz=s.z-z,dy=Math.max(0,Math.abs(s.y+s.d.h/2-y)-s.d.h/2),d=Math.hypot(dx,dz,dy)-s.d.r*.7; if(d>r) continue; const k=1-Math.max(0,d)/r,l=Math.hypot(dx,dz)||1,f=(3+10*k)*Math.min(1.3,r/6)/(s.d.h>2?2.2:1); if(hurt(s,(small?5:14)*pow*(.25+k),{p:side===1,v:[dx/l*f+rnd(-1,1),rnd(3,6)*(.5+k)*Math.min(1.35,r/5)/(s.d.h>2?1.8:1),dz/l*f+rnd(-1,1)]})) n++; }
-  if(side===1){ stats.best=Math.max(stats.best,n); if(n) P.hitT=.18; } shock(x,z,small?14:r*6+12,small?.16:.95,small?'gun':'blast');
+function blastMen(x,y,z,r,pow,side,small){ let n=0; for(const s of men){ if(s.side!==side||!hittable(s)) continue; const dx=s.x-x,dz=s.z-z,dy=Math.max(0,Math.abs(s.y+s.d.h/2-y)-s.d.h/2),d=Math.hypot(dx,dz,dy)-s.d.r*.7; if(d>r) continue; const k=1-Math.max(0,d)/r,l=Math.hypot(dx,dz)||1,f=(3+10*k)*Math.min(1.3,r/6)/(s.d.h>2?2.2:1); if(hurt(s,(small?5:14)*pow*(.25+k),{p:side===1,v:[dx/l*f+rnd(-1,1),rnd(3,6)*(.5+k)*Math.min(1.35,r/5)/(s.d.h>2?1.8:1),dz/l*f+rnd(-1,1)]})) n++; } return n; }
+function burst(x,y,z,r,pow=1,side=1,small){ RAG.blast(x,y,z,r,small); const n=blastMen(x,y,z,r,pow,side,small); shock(x,z,small?14:r*6+12,small?.16:.95,small?'gun':'blast'); burstSeen(x,y,z,r,side,small,n); return n; }
+function burstSeen(x,y,z,r,side,small,n){
+  if(side===1){ stats.best=Math.max(stats.best,n); if(n) P.hitT=.18; }
   const q=small?.35:Math.min(1.6,r/6),D=Math.hypot(x-P.x,y-P.y,z-P.z),g=H(x,z);
   if(small){ flashAt(x,y+.1,z,rnd(1.1,1.7),.05,5); for(let i=0;i<2;i++) puff(x+rnd(-1,1)*q,y+rnd(.2,1.4)*q,z+rnd(-1,1)*q,rnd(-5,5)*q,rnd(1,8)*q,rnd(-5,5)*q,{c:[7,2.6,.5],s:rnd(1.6,3)*q,gr:5*q,l:rnd(.12,.28),a:.95,cool:6,k:3}); for(let i=0;i<5;i++){ const a=rnd(6.28),v=rnd(2,13)*q; puff(x,g+.3,z,Math.cos(a)*v,rnd(3,17)*q,Math.sin(a)*v,{c:DUST().map(c=>c*.7),s:rnd(.3,1.4)*q,gr:1.6*q,l:rnd(.4,1),a:.8,g:13,k:.7}); } }
   else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z); flashL.position.set(x,g+3,z); flashL.intensity=9*q; const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
   if(small&&Math.random()<.5) Snd.boom(D,.32,x,z);
-  if(side===0&&P.alive&&D<r+2) damage(38*K.arm.ball*(1-D/(r+2))+6,{x,z}); return n; }
+  if(side===0&&P.alive&&D<r+2) damage(38*K.arm.ball*(1-D/(r+2))+6,{x,z}); }
 
 /* ---------- player ---------- */
 let tank,heli,guy={},vm,muzzle; const opts={blood:store.get('blood',true),sens:store.get('sens',1)};
