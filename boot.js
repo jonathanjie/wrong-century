@@ -57,7 +57,8 @@ const gone=new THREE.Vector2();
 // names every shader may use
 function common(b,V){ const T=TSL; switch(V){ case'cameraPosition':return T.cameraPosition; case'viewMatrix':return T.cameraViewMatrix; case'projectionMatrix':return T.cameraProjectionMatrix; case'modelMatrix':return T.modelWorldMatrix; case'modelViewMatrix':return T.modelViewMatrix; case'normalMatrix':return T.mat3(T.cameraViewMatrix).mul(T.modelNormalMatrix);
   case'vViewPosition':return T.positionView.negate(); case'gl_FrontFacing':return T.frontFacing; case'gl_FragCoord':return T.vec4(T.screenCoordinate.x,T.screenSize.y.sub(T.screenCoordinate.y),0,1); case'gl_InstanceID':return T.int(T.instanceIndex); case'__light__':return T.float(0); } }
-const attr=(b,n,ty)=>{ if(n==='instanceMatrix'||n==='instanceColor') return TSL.referenceAttribute(n,ty); return b.geometry.hasAttribute(n)?TSL.attribute(n,ty):TSL[ty](0); };
+const BYB=new WeakMap(); // one node for each of these in one shader: a second one would take up attributes of its own
+const attr=(b,n,ty)=>{ if(n==='instanceMatrix'||n==='instanceColor'){ let q=BYB.get(b); if(!q) BYB.set(b,q={}); return q[n]||(q[n]=TSL.referenceAttribute(n,ty)); } return b.geometry.hasAttribute(n)?TSL.attribute(n,ty):TSL[ty](0); };
 const REFS=new WeakMap(); // a material's own plain values, as things that can change while the game runs
 function ref(m,n,ty){ let r=REFS.get(m); if(!r) REFS.set(m,r={}); return r[n]||(r[n]=ty==='sampler2D'?{get value(){ return m[n]; }}:{get value(){ return m[n]; }}); }
 const MATU={diffuse:'color',opacity:'opacity',roughness:'roughness',metalness:'metalness',map:'map',normalMap:'normalMap',roughnessMap:'roughnessMap',metalnessMap:'metalnessMap',bumpMap:'bumpMap',bumpScale:'bumpScale',alphaTest:'alphaTest'};
@@ -89,7 +90,7 @@ const mixin=(Base,lit)=>class extends Base{
   setupVariants(b){ const q=this._run.q; this.roughnessNode=q.get('roughnessFactor'); this.metalnessNode=q.get('metalnessFactor'); super.setupVariants(b); this.roughnessNode=this.metalnessNode=null; }
   setupNormal(b){ return lit?this._run.q.get('normal'):super.setupNormal(b); }
   setupOutput(b,o){ const{r,out,ex}=this._run; ex.slLit=TSL.vec4(o).toVar(); if(lit&&CH.lights_fragment_end) Object.assign(ex,moreLight(this._run.q)); r.main(1); return out; }
-  get castShadowPositionNode(){ return this._csp||(this._csp=TSL.Fn(b=>{ const ob=b.object,man=ob.slBind?.(b),{ast,u}=this.slSource(b,'vertex'),r=new SL.Run(ast,envOf(b,ast,u,'vertex',{gl_Position:TSL.vec4(0).toVar(),...man})),at=man?.instanceMatrix||(ob.isInstancedMesh?attr(b,'instanceMatrix','mat4'):null); r.globals(); const sc=[new Map()]; for(const s of ast.fn.main.b) r.stmt(s,sc,null); const q=sc[0].get('transformed'); return at?at.mul(TSL.vec4(q,1)).xyz:q; })()); }
+  get castShadowPositionNode(){ return this._csp||(this._csp=TSL.Fn(b=>{ const ob=b.object,man=ob.slBind?.(b),{ast,u}=this.slSource(b,'vertex'),r=new SL.Run(ast,envOf(b,ast,u,'vertex',{gl_Position:TSL.vec4(0).toVar(),...man})); r.globals(); const sc=[new Map()]; for(const s of ast.fn.main.b) r.stmt(s,sc,null); return sc[0].get('transformed'); })()); }
   set castShadowPositionNode(v){}
 };
 // Shadows: the vertex text above has already put every copy of a mesh in its place, so the library must not do it again (that would also need more attributes than there are).
@@ -139,6 +140,7 @@ GPU.texRows=texRows;
 { const c=renderer.copyTextureToTexture; renderer.copyTextureToTexture=function(at,src,dst,...q){ if(at.isTexture) return c.call(this,at,src,dst,...q); texRows(dst,src.image.data,at.y,src.image.height); }; }
 renderer.capabilities={getMaxAnisotropy:()=>renderer.getMaxAnisotropy(),isWebGL2:true};
 GPU.expo=expo;
+renderer.frameAutoUpdate=false; // draw() in game.js says when a picture begins, so that every picture gets its own shadows
 // Everything drawn straight to the screen has to be finished by its own shader; changing between the two ways rebuilds the shaders.
 GPU.setDirect=(v,scene)=>{ if(GPU.direct===v) return; GPU.direct=v; scene.traverse(q=>{ if(q.material) (Array.isArray(q.material)?q.material:[q.material]).forEach(m=>{ m.needsUpdate=true; }); }); };
 // Milliseconds the graphics processor spent on the last picture (needs GPU0.trackTimestamp).
