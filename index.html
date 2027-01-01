@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wrong century</title>
+<meta name="claude:search" content="A 3D browser shooter about time travel. The player drops into famous historical battles such as Thermopylae, Cannae and Borodino with modern weapons, a tank or an attack helicopter, and tries to turn the losing side around. Hundreds of soldiers panic, rally and flee. Includes a battle builder with shareable codes. An alternate-history first-person war game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="style.css"></head><body data-s="menu">
+<canvas id="view" aria-label="Battlefield"></canvas>
+<main id="menu">
+  <h1><span>Wrong</span> <em>Century</em></h1>
+  <p class="lead">You have a time machine and modern kit. Pick a battle that was lost.</p>
+  <h2>Battle</h2><div id="battles" class="pick"></div>
+  <div class="brief"><p id="m-place"></p><p id="m-fact"></p><p id="m-goal"></p></div>
+  <h2>Kit</h2><div id="kits" class="pick kit"></div>
+  <div class="row"><button id="go" class="main" type="button">Deploy</button><button id="m-forge" type="button">Build a battle</button><button id="m-del" type="button" hidden>Delete this battle</button></div>
+  <details><summary>Settings</summary><div class="opts">
+    <label>Graphics <select id="o-gfx"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+    <label>Look speed <input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
+    <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
+</main>
+<section id="hud" hidden>
+  <div id="tide"><span id="h-us"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them"></span></div>
+  <p id="h-kills"></p><canvas id="map" width="260" height="260"></canvas>
+  <p id="banner" role="status"></p><p id="toast" role="status"></p><p id="bark"></p>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="dmg"></div>
+  <div id="hp"><div class="bar"><i id="h-hp"></i></div><p id="help"></p></div>
+  <div id="ammo"><p><strong id="h-mag"></strong> <span id="h-res"></span></p><p id="a-p"></p><div id="q-box" class="ab"><b id="a-q"></b><span id="n-q"></span></div><div id="f-box" class="ab"><b id="a-f"></b><span id="n-f"></span></div></div>
+  <div id="touch"><button data-k="pause" type="button">Pause</button><button data-k="fire" type="button">Fire</button><button data-k="q" type="button">Q</button><button data-k="f" type="button">F</button><button data-k="aim" type="button">Aim</button><button data-k="r" type="button">Reload</button><button data-k="up" id="t-up" type="button">Up</button><button data-k="dn" id="t-dn" type="button">Down</button></div>
+  <div id="stick" hidden><i id="knob"></i></div>
+</section>
+<section id="pause" class="card" hidden><h2>Paused</h2><div class="row"><button id="p-resume" class="main" type="button">Resume</button><button id="p-restart" type="button">Restart</button><button id="p-quit" type="button">Leave battle</button></div></section>
+<section id="result" class="card" hidden><p id="r-year"></p><h2 id="r-title"></h2><p id="r-body"></p><dl id="r-stats"></dl><div class="row"><button id="r-again" class="main" type="button">Fight again</button><button id="r-menu" type="button">Other battles</button><button id="r-copy" type="button">Copy result</button></div></section>
+<section id="forge" class="card" hidden><h2>Build a battle</h2><p>Set it up, then play it or send the code to a friend.</p>
+  <div class="grid"><label>Name <input id="f-name" maxlength="40"></label><label>Year <input id="f-year" maxlength="16"></label>
+  <label>Your side <select id="f-au"></select></label><label>How many <input id="f-an" type="number" min="4" max="300"></label>
+  <label>Enemy <select id="f-eu"></select></label><label>How many <input id="f-en" type="number" min="10" max="500"></label>
+  <label>And also <select id="f-eu2"></select></label><label>How many <input id="f-en2" type="number" min="1" max="200"></label>
+  <label>They attack from <select id="f-at"></select></label><label>Enemy commander <input id="f-cm" maxlength="30"></label>
+  <label>Ground <select id="f-terrain"></select></label><label>Weather <select id="f-sky"></select></label>
+  <label class="w">If you win, history says <input id="f-win" maxlength="300"></label>
+  <label class="w">Battle code (paste one here to load it) <textarea id="f-code" rows="3" spellcheck="false"></textarea></label></div>
+  <p id="f-msg" role="status"></p><div class="row"><button id="f-play" class="main" type="button">Save and choose kit</button><button id="f-copy" type="button">Copy code</button><button id="f-load" type="button">Load pasted code</button><button id="f-back" type="button">Back</button></div></section>
+<div id="flash"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="battles.js"></script><script src="units.js"></script><script src="world.js"></script><script src="game.js"></script>
+</body></html>
