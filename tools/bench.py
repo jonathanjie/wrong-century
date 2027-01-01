@@ -179,9 +179,15 @@ def main():
             page.set_default_timeout(180000)
             page.on("pageerror", lambda e: say("PAGE ERROR", str(e)[:600]))
             page.on("console", lambda m: say("PAGE SAYS", m.text[:400]) if m.type == "error" and "ERR_" not in m.text else None)
+            page.on("response", lambda r: say("MISSING", r.status, r.url[:200]) if r.status >= 400 and "favicon" not in r.url else None)
+            page.on("requestfailed", lambda r: say("DID NOT LOAD", r.url[:200], r.failure))
             page.add_init_script(f"window.__manual=1;window.__noauto=1;window.GPU0={{gl:{'true' if kind == 'webgl' else 'false'},trackTimestamp:true}}")
             page.goto(url)
-            page.wait_for_function("window.GPU?GPU.ready&&seen>=pend:typeof seen!=='undefined'&&seen>=pend")
+            try:
+                page.wait_for_function("window.GPU?GPU.ready&&seen>=pend:typeof seen!=='undefined'&&seen>=pend")
+            except Exception:
+                say("The game did not get ready. Its state:", page.evaluate("JSON.stringify({gpu:window.GPU?{ready:GPU.ready,backend:GPU.backend,errors:GPU.errors,lost:GPU.lost}:'boot.js did not start',pictures:typeof seen==='undefined'?'none asked for':seen+' of '+pend})"))
+                raise
             try:
                 page.wait_for_function("typeof RAG==='undefined'||RAG.world", timeout=20000)
             except Exception:
