@@ -28,7 +28,7 @@ const THING={
   bag:{m:'straw',hp:1.5,push:.03,n:2,long:.6,heap:.06},revet:{m:'plank',hp:.8,push:.02,n:4,long:2},beam:{m:'plank',hp:.7,push:.03,n:2,long:2.4},
   stake:{m:'plank',hp:.6,push:.02,n:1,long:1.8,fall:1},hedge:{m:'straw',hp:.5,push:.03,n:2,long:1.3},tree:{m:'plank',hp:2.2,push:.35,n:0,long:3,fall:1},
   bank:{m:'earth',hp:2.2,push:.05,n:3,long:.5,heap:.7},hut:{m:'straw',hp:1,push:.12,n:9,long:2},tent:{m:'straw',hp:.4,push:.05,n:3,long:2},cart:{m:'plank',hp:1.2,push:.25,n:9,long:1.6},
-  rock:{m:'stone',hp:1.5,push:.2,n:3,long:.5,heap:.15},kiln:{m:'brick',hp:2.6,push:.6,n:12,long:.9,heap:5}
+  crate:{m:'plank',hp:.6,push:.03,n:4,long:.7},rock:{m:'stone',hp:1.5,push:.2,n:3,long:.5,heap:.15},kiln:{m:'brick',hp:2.6,push:.6,n:12,long:.9,heap:5}
 };
 // Reach in brick, in metres, of a blast of game radius r. A field gun's ball .5, a 120 mm shell 1.8. One 120 mm round opens all but the
 // thickest masonry, a recoilless rifle needs several on layered brick, and rifles need a hundred rounds and more (US Army FM 3-06.11, ch. 7).
