@@ -34,6 +34,8 @@ About 5,000 to 6,000 men stand on the field on high quality, 3,000 on medium and
 - Companies decide, four times a second: whom to go for, when to charge, draw breath, give ground, run, or rally and come back. Men keep a place in their company.
 - The 300 or so men nearest to you live every frame in full. The others (`s.far`) think by the same rules, but choose their steps about eight times a second and glide in between. Their blows and shots follow the same odds. The distance at which this changes adapts to the crowd around you.
 - The dead cost the simulation nothing.
+- On foot you begin in the gap between two companies of your own side, so the first thing you see is your army's backs and the enemy beyond. The first line of `allies` needs an even number of companies for that.
+- A company that has beaten its enemy goes after him for about 30 metres, then walks back to its place. It does not change its mind on the way.
 - When a company breaks, its neighbours waver and the enemy who beat it turns on the next one. So where you fight, the line gives way, and that spreads.
 
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
