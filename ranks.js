@@ -31,10 +31,11 @@ function gate(s,tx,tz){ const far=s.d.h>2?99:3+4*s.seed; if(s.d.h>4) return null
 // A company keeps its front rank on a moving line. Files close up from behind when a man falls, and the line draws in as it thins.
 let GR=[];
 function muster(){ GR=[]; layObstacles(); lainT=0;
-  const add=(L,cols,gap,x,z,hd,w)=>{ if(L.length<5||L[0].u==='cannon'||L[0].d.h>4) return; const g={files:Array.from({length:Math.min(cols,L.length)},()=>[]),n:L.length,gap,cg:gap,rg:gap*1.15,x,z,hd,v:0,w,side:L[0].side,d:L[0].d,t:rnd(.25),on:true,inC:0,halt:0,near:99,run:0,heave:rnd(2,4),all:L}; L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%g.files.length]; s.row=f.length; f.push(s); });
+  const add=(L,cols,gap,x,z,hd,w)=>{ if(L.length<5||L[0].d.gun||L[0].d.h>4) return; cols=Math.min(cols,L.length); L.filter(s=>s.d.s?.weapon==='flagpike').forEach((s,k)=>{ const i=L.indexOf(s),j=Math.min(L.length-1,(L.length>cols*1.6?cols:0)+(cols>>1)+(k%2?-1:1)*(k+1>>1)*Math.max(2,cols/6|0)),o=L[j]; if(!o||i===j||o.d.s.weapon==='flagpike') return; L[i]=o; L[j]=s; for(const a of['x','z','hx','hz']) [s[a],o[a]]=[o[a],s[a]]; }); // the colours go to the middle of the second rank
+    const g={files:Array.from({length:Math.min(cols,L.length)},()=>[]),n:L.length,gap,cg:gap,rg:gap*1.15,x,z,hd,v:0,w,side:L[0].side,d:UNITS[L[0].d.of]||L[0].d,t:rnd(.25),on:true,inC:0,halt:0,near:99,run:0,heave:rnd(2,4),all:L}; L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%g.files.length]; s.row=f.length; f.push(s); });
     if(g.d.h<2&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(g.files.length-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; } GR.push(g); };
   const gapOf=d=>d.h>4?7:d.h>2.3?2.3:1.25; let i=0; const mine=men.filter(s=>!s.side);
-  if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+Math.max(4,Math.round(a.n*SCALE()))); i+=L.length; if(L.length) add(L,a.w,gapOf(L[0].d),...allyAt(battle,a),0,null); }
+  if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+allyN(a,SCALE())); i+=L.length; if(L.length) add(L,a.w,a.gap||gapOf(L[0].d),...allyAt(battle,a),0,null); }
   const by=new Map(); for(const s of men) if(s.side&&!s.boss) (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s);
   for(const[w,L]of by){ if(w.ring) continue; const a=(w.a||0)*Math.PI/180; add(L,w.w||20,w.gap||gapOf(L[0].d),Math.sin(a)*w.d,Math.cos(a)*w.d,a+Math.PI,w); } }
 const inRank=s=>s.st==='adv'||s.st==='hold'||s.st==='stand';
@@ -104,7 +105,7 @@ function amok(s,dt){ if((s.am=(s.am||0)-dt)>0) return; s.am=.7; let n=0; for(con
 /* ---------- the wounded ---------- */
 // Some who would fall are only out of the fight. They limp for the rear, sit down, and may not get up. Nobody counts them as soldiers.
 const hittable=s=>live(s)||s.st==='hurt';
-function maim(s,o){ if(s.st==='hurt'||s.boss||s.d.h>2||s.u==='cannon'||o&&(o.v||o.hy>1.45)||Math.random()>(o&&o.p?.13:.2)) return false; tally(s,o||{}); s.st='hurt'; s.hp=.1; s.out=1; s.lw=rnd(1)<.62?rnd(7,26):0; s.end=Math.random()<.5?rnd(14,45):1e9; s.fh=(s.g?s.g.hd:s.hd)+Math.PI+rnd(-.4,.4); s.flinch=1; s.via=null; s.rally=0; return true; }
+function maim(s,o){ if(s.st==='hurt'||s.boss||s.d.h>2||s.d.gun||o&&(o.v||o.hy>1.45)||Math.random()>(o&&o.p?.13:.2)) return false; tally(s,o||{}); s.st='hurt'; s.hp=.1; s.out=1; s.lw=rnd(1)<.62?rnd(7,26):0; s.end=Math.random()<.5?rnd(14,45):1e9; s.fh=(s.g?s.g.hd:s.hd)+Math.PI+rnd(-.4,.4); s.flinch=1; s.via=null; s.rally=0; return true; }
 function stepHurt(s,dt){ s.end-=dt; if(s.end<0){ kill(s,{}); return; } s.lw-=dt; const go=s.lw>0&&s.cr<.75,w=go?.55+.5*Math.max(0,Math.sin(s.ph)):0; s.flinch=Math.max(0,(s.flinch||0)-dt*.8);
   const da=((s.fh-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(go) s.yaw+=clamp(da,-dt*1.6,dt*1.6); s.sp=lerp(s.sp,w,1-Math.exp(-dt*6)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt); s.x=clamp(s.x,-LANE(),LANE()); s.y=H(s.x,s.z)+climb(s,dt,0); if(Math.hypot(s.x,s.z)>148){ s.st='gone'; return; }
   s.gv=s.sp; s.ph+=dt*6.2832*ANIM.rate(s.sp,false,s.seed)/s.sc; s.stride=lerp(s.stride,go?.34:0,.1); s.atk=0; s.cr=lerp(s.cr,go?.3+.14*Math.max(0,Math.sin(s.ph)):1.02,1-Math.exp(-dt*(go?6:2.6))); s.fear=lerp(s.fear,go?.1:.02,.1); s.roll=go?.07*Math.sin(s.ph):s.roll*.95; }

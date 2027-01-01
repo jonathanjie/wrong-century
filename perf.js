@@ -16,7 +16,7 @@ const PERF=(()=>{
       if(d<1e9){ t.m.visible=true; t.m.geometry=d<9?t.near:t.far; } } }
   // Shadows: same men, same places, next simpler body. Only switched on while the shadow map is drawn.
   function crowd(types){
-    proxies=[]; for(const k in types) types[k].slice(0,2).forEach((m,i)=>{ m.castShadow=false; const g=unitGeo(k,1-i).clone(); g.setAttribute('iA',m.geometry.attributes.iA); g.setAttribute('iB',m.geometry.attributes.iB); const p=new THREE.InstancedMesh(g,crowdMat,1); p.instanceMatrix=m.instanceMatrix; p.customDepthMaterial=crowdDepth; p.castShadow=true; p.frustumCulled=p.visible=false; p.userData.of=m; scene.add(p); proxies.push(p); });
+    proxies=[]; for(const k in types) types[k].slice(0,2).forEach((m,i)=>{ m.castShadow=false; const g=lend(unitGeo(k,1-i)); g.setAttribute('iA',m.geometry.attributes.iA); g.setAttribute('iB',m.geometry.attributes.iB); const p=new THREE.InstancedMesh(g,crowdMat,1); p.instanceMatrix=m.instanceMatrix; p.customDepthMaterial=crowdDepth; p.castShadow=true; p.frustumCulled=p.visible=false; p.userData.of=m; scene.add(p); proxies.push(p); });
     near.k=mid.k=1; }
   const sm=renderer.shadowMap,draw0=sm.render; sm.render=function(...a){ for(const p of proxies){ p.count=p.userData.of.count; p.visible=p.count>0; } draw0.apply(sm,a); for(const p of proxies) p.visible=false; };
   // Keep the triangles in the two finest bodies under a budget by drawing their rings in when men crowd round.

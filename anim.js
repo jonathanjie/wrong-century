@@ -45,8 +45,8 @@ const ANIM=(()=>{
   /* ---- what each kind of soldier carries ---- */
   const kits={};
   function kit(u){
-    if(kits[u]) return kits[u]; const d=u==='marine'?{s:{weapon:'rifle'}}:UNITS[u]; if(!d.s||u==='cannon') return kits[u]=null;
-    const w=d.s.weapon,two=/musket|rifle|mg|bow|pike/.test(w),ride=!!d.horse,oy=ride?HORSE.back-.86:0,m=model((two?'rifle':'shield')+'_hi'),K={u,w,two,ride,oy,shield:!!d.s.shield,axe2:w==='axe'&&!d.s.shield};
+    if(kits[u]) return kits[u]; const d=u==='marine'?{s:{weapon:'rifle'}}:UNITS[u]; if(!d.s||d.gun) return kits[u]=null;
+    const w=d.s.weapon==='flagpike'?'pike':d.s.weapon,two=/musket|rifle|mg|bow|pike/.test(w),ride=!!d.horse,oy=ride?HORSE.back-.86:0,m=model((two?'rifle':'shield')+'_hi'),K={u,w,two,ride,oy,shield:!!d.s.shield,axe2:w==='axe'&&!d.s.shield,grip:d.s.grip??-.34,flag:d.s.weapon==='flagpike',throws:!!d.throws,lock:d.s.gun==='crossbow'?'span':/snider/.test(d.s.gun)?'breech':''};
     // the middle of each fist
     const fist=s=>{ const L=[[],[],[]]; for(let i=0;i<m.r.length;i++) if(Math.round(m.r[i]*255)===5&&(m.d[i]>.5?1:-1)===s) for(let j=0;j<3;j++) L[j].push(m.p[i*3+j]); return L.map(a=>{ a.sort((p,q)=>p-q); return a[a.length>>1]; }); };
     const up=p=>[p[0],p[1]+oy,p[2]],arm=s=>{ const[a,b]=ARMS[two?'rifle':'shield'][s],h=fist(s),u=b.map((v,i)=>v-a[i]),f=h.map((v,i)=>v-b[i]),n=V(...u).cross(V(...f)),B0=axes(M(),...u,n.x,n.y,n.z),B1=axes(M(),...f,n.x,n.y,n.z); return{s:up(a),e:up(b),h:up(h),l1:Math.hypot(...u),l2:Math.hypot(...f),B0,B1,f}; };
@@ -57,6 +57,7 @@ const ANIM=(()=>{
     const A={spear:[[-.294,1.25,.3],.62,-.12],lance:[[-.294,1.15,.3],1.38,-.45],pike:[[-.09,1.35,.3],1.2,-1.15],sword:[[-.294,1.09,.3],.3,0],axe:[[-.294,1.4,.42],.35,K.axe2?-.12:-.42],bow:[[-.08,1.12,.47],0,0],musket:[[-.085,1.125,.5],1.5108,0],rifle:[[-.085,1.165,.3],1.5708,0],mg:[[-.085,1.165,.3],1.5708,0]}[w]||[[-.294,1.1,.3],.3,0];
     K.d0=[0,Math.cos(A[1]),Math.sin(A[1])]; K.B=axes(M(),...K.d0,1,0,0); K.g=w==='musket'||w==='rifle'||w==='mg'?K.R.h.slice():up(A[0].map((v,i)=>v+K.d0[i]*A[2]));
     K.nock=[-.08,1.12+oy,/longbow|narcher/.test(u)?.071:.123]; // where the string of each bow in gear.js hangs
+    K.same=[w,ride,K.shield,K.axe2,K.grip,K.flag,K.lock,K.nock[2]].join(); // kinds that move alike share their distant poses
     return kits[u]=K;
   }
 
@@ -76,7 +77,7 @@ const ANIM=(()=>{
   const GR=[0,.89,.45]; // the hole through the right fist
   // A: v speed, ph step phase, t clock, s 0-1 who he is, ready, duck, loose (arms free), atk 0-1 through a blow, aim, draw, shot (time since), load, cheer, look, gl/gr ground under each foot, tilt
   function solve(K,A,out,o){
-    const s=A.s,var6=(s*5.999)|0,ph=A.ph/PI2,t=A.t+s*40,v=A.v,av=Math.abs(v),ride=K.ride,oy=K.oy,duck=A.duck,aim=A.aim,atk=A.atk,w=K.w,blow=atk>0&&atk<1?sm(0,.28,atk)*(1-sm(.62,1,atk)):0;
+    const s=A.s,var6=(s*5.999)|0,ph=A.ph/PI2,t=A.t+s*40,v=A.v,av=Math.abs(v),ride=K.ride,oy=K.oy,duck=A.duck,aim=A.aim,atk=A.atk,w=K.w,blow=atk>0&&atk<1&&!K.flag?sm(0,.28,atk)*(1-sm(.62,1,atk)):0;
     /* the body: one clip fading into the next */
     clear(); const mv=ride?0:sm(.08,.7,av),ready=A.ready*(1-mv*.85);
     if(mv<1){ const a=IDLE[var6],b=READY[(s*3.999)|0],r=ready*.6*(1-aim); play(a,t*a.n/a.T,(1-mv)*(1-r)); if(r>0) play(b,t*1.15*b.n/b.T,(1-mv)*r); }
@@ -109,21 +110,21 @@ const ANIM=(()=>{
     /* where the weapon goes */
     const bob=Math.sin(A.ph*2+s*9)*.02*mv,sway=Math.sin(A.ph+(s>.5?.4:0))*.05*mv*(1+av*.12),br=Math.sin(t*1.6)*.006,run=sm(1.5,3,v),n1=Math.sin(t*.7+s*30)*.03,n2=Math.cos(t*.53+s*17)*.03,loose=A.loose;
     let follow=.65,slL=0,slR=0,freeR=0,mocap=0,one=!K.two&&!K.axe2; dW[0]=K.d0[0]; dW[1]=K.d0[1]; dW[2]=K.d0[2]; pW[0]=K.R.h[0]; pW[1]=K.R.h[1]-oy; pW[2]=K.R.h[2]; const up2=s*17%1;
-    if(w==='spear'){ to(1,-.31-.02*s,1.1+br,.17,.02+n1,1,.02+n2); to(mv,-.29,1.06+bob,.16+sway,.04+n1,lerp(.95,.55,run*.7+.3*up2),.55); if(up2>.6&&K.shield) to(ready*(1-run*.4),-.27,1.56+bob+br,.02+sway,.03+n1,-.06+n2*2,1); else to(ready*(1-run*.3),-.29,1.1+bob+br,.1+sway,.05+n1,.24+n2*2,1);
-      if(blow>0){ const hi=up2>.6&&K.shield,k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,lerp(-.24,-.1,k*.5+.5),(hi?1.55:1.22)+(hi?-.03:.06)*k,.22+.36*k,.06,hi?-.16:.05,1); follow=lerp(.65,.35,blow); } }
-    else if(w==='pike'){ const lv=Math.max(ready,A.level||0); to(1,-.12,1.12+br,.2,.03+n1*.3,1,.1+n2*.3); to(mv*(1-lv),-.12,1.1+bob,.2,.03,1,.22+.1*Math.sin(A.ph)*mv); to(lv,-.13,1.12+bob+br,.06+sway*.5,.02+n1*.3,.16+.1*s+n2*.5,1); slL=.36; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2,.1+.2*k,.02,.05,1); } follow=.4; }
+    if(w==='spear'){ to(1,-.31-.02*s,1.1+br,.17,.02+n1,1,.02+n2); to(mv,-.29,1.06+bob,.16+sway,.04+n1,lerp(.95,.55,run*.7+.3*up2),.55); if((up2>.6||K.throws)&&K.shield) to(ready*(1-run*.4),-.27,1.56+bob+br,.02+sway,.03+n1,-.06+n2*2,1); else to(ready*(1-run*.3),-.29,1.1+bob+br,.1+sway,.05+n1,.24+n2*2,1);
+      if(blow>0){ const hi=(up2>.6||K.throws)&&K.shield,k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,lerp(-.24,-.1,k*.5+.5),(hi?1.55:1.22)+(hi?-.03:.06)*k,.22+.36*k,.06,hi?-.16:.05,1); follow=lerp(.65,.35,blow); } }
+    else if(w==='pike'){ const lv=K.flag?0:Math.max(ready,A.level||0); to(1,-.12,1.12+br,.2,.03+n1*.3,1,.1+n2*.3); to(mv*(1-lv),-.12,1.1+bob,.2,.03,1,.22+.1*Math.sin(A.ph)*mv); to(lv,-.13,1.12+bob+br,.06+sway*.5,.02+n1*.3,.16+.1*s+n2*.5,1); slL=.36; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2,.1+.2*k,.02,.05,1); } follow=.4; }
     else if(w==='lance'){ to(1,-.3,1.12+A.bob*.5,.14,.04,lerp(1,.1,A.level||0),lerp(.25,1,A.level||0)); if(blow>0) to(blow,-.24,1.2,.3+.15*Math.sin(atk*9),.02,-.12,1); }
     else if(w==='sword'){ to(1,-.3,1.0+br,.2,-.06+n1,lerp(-.75,.8,up2),.8); to(mv,-.31,1.05+bob,.16+sway*1.6,-.05,.9,.45); to(ready,-.3,1.16+bob+br,.2+sway,.16+n1*2,.9,.42+n2*2); if(ride) to(1,-.3,1.2+A.bob,.2,-.05,.95,.35); mocap=blow; follow=lerp(.65,0,blow); }
     else if(w==='axe'&&one){ const sh2=up2<.55?1:0; if(sh2) to(1,-.25,1.2+br,.2,-.02,.62,-.78); else to(1,-.3,1.02,.2,0,.6,.8); to(mv,-.27,1.18+bob,.2+sway,-.02,.85,sh2?-.5:.4); to(ready,-.28,1.28+bob+br,.18+sway,.08+n1,.97,.1+n2); mocap=blow; follow=lerp(.7,0,blow); }
-    else if(K.axe2){ to(1,-.14,1.12+br,.24,.35+n1,.85,.3); to(mv,-.14,1.14+bob,.24+sway*.5,.4,.85,.2); to(ready,-.17,1.22+bob+br,.24+sway*.5,.05+n1*2,.92,.38+n2*2); mocap=blow; follow=lerp(.75,0,blow); slL=-.34; }
+    else if(K.axe2){ to(1,-.14,1.12+br,.24,.35+n1,.85,.3); to(mv,-.14,1.14+bob,.24+sway*.5,.4,.85,.2); to(ready,-.17,1.22+bob+br,.24+sway*.5,.05+n1*2,.92,.38+n2*2); mocap=blow; follow=lerp(.75,0,blow); slL=K.grip; }
     else if(w==='musket'){ to(1,-.13,1.0+br,.2,.4+n1,.86,.3); to(mv,-.12,1.02+bob,.2+sway*.5,lerp(.34,.42,s),.8,.45); to(ready*(1-run*.5),-.12,1.09+bob+br,.12+sway*.6,.06+n1,.14+n2,1); follow=.7; slL=-.07*(1-ready*.4);
-      const ld=A.load*(1-mv); if(ld>0){ const u=(t*.55)%1; to(ld,.06,.52,.33,-.06,1,.05); slL=lerp(slL,.36,ld); slR=ld*(.98+.2*Math.sin(u*PI2)*(Math.sin(t*.31)>-.5?1:0)); follow=lerp(follow,0,ld); freeR=0; }
+      const ld=A.load*(1-mv); if(ld>0&&K.lock==='breech'){ const u=(t*.55)%1; to(ld,-.11,1.14,.17,.16,.16,1); follow=lerp(follow,.3,ld); slR=ld*(.05+.12*Math.max(0,Math.sin(u*PI2))); slL=lerp(slL,-.06,ld); } else if(ld>0&&K.lock){ const u=(t*.4)%1; to(ld,-.02,.86,.3,-.02,-1,.16); slR=ld*(.1+.22*Math.sin(u*Math.PI)); slL=lerp(slL,-.14,ld); follow=lerp(follow,.8,ld); } else if(ld>0){ const u=(t*.55)%1; to(ld,.06,.52,.33,-.06,1,.05); slL=lerp(slL,.36,ld); slR=ld*(.98+.2*Math.sin(u*PI2)*(Math.sin(t*.31)>-.5?1:0)); follow=lerp(follow,0,ld); freeR=0; }
       if(aim>0){ const k=aim*sm(0,.9,aim),rc=Math.exp(-A.shot*9)*(A.shot<1?1:0); to(k,-.085,1.425+rc*.02,.2-rc*.07,.03,.015+rc*.16+(A.up||0),1); follow*=1-k; slL=lerp(slL,-.12,k); }
       if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2+.06*k,.1+.16*k,.03,.05,1); follow=lerp(follow,.3,blow); slL=-.06; } }
     else if(w==='bow'){ follow=.5; }
     else { to(1,-.1+n1*.2,1.1+br*1.4,.17,.03+n1,-.1+n2,1); follow=.85; slL=-.02; }
-    const ch=A.cheer; if(ch>0&&w!=='bow'){ const k=Math.sin(t*(5+s*2)); if(one) to(ch,-.28,1.72+.13*k,.1,.05+.1*k,1,.15); else to(ch,-.1,1.55+.14*k,.24,K.w==='pike'?.05:-.75,K.w==='pike'?1:.5,.1); follow=lerp(follow,.2,ch); slL=lerp(slL,K.axe2?-.34:0,ch); }
-    if(duck>.05&&w!=='bow'){ const k=sm(.15,.75,duck)*(1-blow); if(one) to(k,-.24,1.16,.26,-.05,.75,.5); else if(w==='pike') to(k,-.1,1.2,.3,.05,1,.15); else to(k,-.05,K.axe2?1.25:1.0,.32,.06,1,.12); follow*=1-k*.8; slL=lerp(slL,K.axe2?-.34:w==='musket'?.16:slL,k); }
+    const ch=A.cheer; if(ch>0&&w!=='bow'){ const k=Math.sin(t*(5+s*2)); if(one) to(ch,-.28,1.72+.13*k,.1,.05+.1*k,1,.15); else to(ch,-.1,1.55+.14*k,.24,K.w==='pike'?.05:-.75,K.w==='pike'?1:.5,K.flag?.3*k:.1); follow=lerp(follow,.2,ch); slL=lerp(slL,K.axe2?K.grip:0,ch); }
+    if(duck>.05&&w!=='bow'){ const k=sm(.15,.75,duck)*(1-blow); if(one) to(k,-.24,1.16,.26,-.05,.75,.5); else if(w==='pike') to(k,-.1,K.flag?1.0:1.2,.3,.05,1,.15); else to(k,-.05,K.axe2?1.25:1.0,.32,.06,1,.12); follow*=1-k*.8; slL=lerp(slL,K.axe2?K.grip:w==='musket'?.16:slL,k); }
     if(sit>0&&w!=='bow'){ to(sit,-.4,.93,.12,-.35,w==='sword'||w==='axe'?-.06:.02,1); follow*=1-sit; } // his weapon lies beside him
     follow*=1-.5*ready; if(one&&!blow) dW[2]+=(s*29%1-.5)*.35*ready; // no two hold it alike
     /* right arm */
@@ -191,7 +192,7 @@ const ANIM=(()=>{
     A.ready+=((near&&(st==='adv'||st==='hold'||st==='stand')||st==='balk'?1:0)-A.ready)*e(4); A.level+=((s.td<(s.d.h>2?24:20)&&st!=='flee'&&st!=='cower'&&!hurt?1:0)-A.level)*e(2); A.loose+=((st==='flee'||dead?1:0)-A.loose)*e(5); { const c=dead?.32:hurt?.3:s.cr; A.sit+=((hurt&&!(s.lw>0)?1:dead?A.sit:0)-A.sit)*e(1.7); A.rear=s.rk||0; A.duck+=(c-A.duck)*e(c>A.duck?20:7); } A.peek+=((st==='cower'&&s.cr>.8?1:0)-A.peek)*e(3);
     const b=blowT(s); A.atk=b>0&&b<1&&!dead?dt<0?b:Math.min(b,(A.atk<=b?A.atk:0)+Math.max(0,dt)*5):0; // a blow that was sprung on him still starts at the beginning
     A.cheer+=((!hurt&&(s.rally>0||army[1]?.broke&&!s.side&&st!=='flee'&&!dead&&s.td>6)?1:0)-A.cheer)*e(4);
-    const d=s.d; if(d.rng&&!dead){ const since=s.shotAt===undefined?99:time-s.shotAt,go=canShoot(s)&&Math.abs(s.sp)<.6,bow=d.rng.k==='arrow'; A.shot=since; if(bow){ const up=go&&s.rcd<1.9||since<.45; A.aim+=((up?1:0)-A.aim)*e(5); A.draw=since<.45?1:clamp(1-(s.rcd-.35)/1.55,0,1); A.pull=since<.5||!go?0:sm(.15,.95,A.draw)*A.aim; A.nocked=go&&s.rcd<2.3&&since>.6; A.up=.06+.0045*Math.min(70,s.td); } else { A.aim+=((go&&s.rcd<1.15||since<.55?1:0)-A.aim)*e(5); A.load+=((canShoot(s)&&!A.ready&&since>.9&&s.rcd>1.7&&since<20?1:0)-A.load)*e(4); A.up=.004*Math.min(8,s.td*.1); } } else A.aim=A.load=0;
+    const d=s.d; if(d.rng&&!dead){ const since=s.shotAt===undefined?99:time-s.shotAt,go=canShoot(s)&&Math.abs(s.sp)<.6,bow=d.s.weapon==='bow'; A.shot=since; if(d.throws){ A.aim=A.load=0; if(!(b>0&&b<1)) A.atk=since<.6?.42+since*.95:go&&s.rcd<.8?.4*(1-s.rcd/.8):0; if(A.atk>=1) A.atk=0; } else if(bow){ const up=go&&s.rcd<1.9||since<.45; A.aim+=((up?1:0)-A.aim)*e(5); A.draw=since<.45?1:clamp(1-(s.rcd-.35)/1.55,0,1); A.pull=since<.5||!go?0:sm(.15,.95,A.draw)*A.aim; A.nocked=go&&s.rcd<2.3&&since>.6; A.up=.06+.0045*Math.min(70,s.td); } else { A.aim+=((go&&s.rcd<1.15||since<.55?1:0)-A.aim)*e(5); A.load+=((canShoot(s)&&!A.ready&&since>.9&&s.rcd>1.7&&since<20?1:0)-A.load)*e(4); A.up=.004*Math.min(8,s.td*.1); } } else A.aim=A.load=0;
     if(dead) A.aim=A.load=A.cheer=0; }
   const K0=s=>s.d.h>2;
   const tmpF=new Float32Array(W*4);
@@ -216,14 +217,15 @@ const ANIM=(()=>{
   const SETS=[['idle',16],['ready',16],['walk',24],['jog',24],['run',24],['back',16],['atk',14],['duck',8],['half',4],['aim',8],['load',12],['cheer',8],['limp',4],['sit',8]],OFF={}; let FN=0; for(const[k,n]of SETS){ OFF[k]=[FN,n]; FN+=n; }
   let sets={},slots=0; const MAXS=Math.floor((RAG.TALL-FAR0)/FN);
   function bake(u,k){
-    if(slots>=MAXS){ const like=Object.keys(sets).find(q=>{ const c=kit(q); return c.w===k.w&&c.ride===k.ride&&c.shield===k.shield; })||Object.keys(sets).find(q=>kit(q).ride===k.ride); return sets[u]=sets[like]; }
+    if(slots>=MAXS&&!Object.keys(sets).some(q=>kit(q).same===k.same)){ const like=Object.keys(sets).find(q=>{ const c=kit(q); return c.w===k.w&&c.ride===k.ride&&c.shield===k.shield; })||Object.keys(sets).find(q=>kit(q).ride===k.ride); return sets[u]=sets[like]; }
+    const twin=Object.keys(sets).find(q=>kit(q).same===k.same); if(twin) return sets[u]=sets[twin];
     const r0=FAR0+slots++*FN,h=k.ride; for(const[name,n]of SETS) for(let i=0;i<n;i++){ const A=base(),f=i/n; A.ph=f*PI2; A.s=(i*.618+.13)%1; A.t=i*1.7;
       if(name==='ready') A.ready=A.level=1; else if(name==='walk'||name==='jog'||name==='run'||name==='back'){ A.s=.37; A.t=0; A.v=name==='walk'?1.3:name==='jog'?h?3.3:2.9:name==='run'?h?8:4.3:h?-1:-1; if(h&&name==='run') A.level=1; } else if(name==='atk'){ A.s=.37; A.atk=.03+f*.97; A.ready=A.level=1; } else if(name==='duck'){ A.duck=.95; A.peek=1; } else if(name==='half') A.duck=.35+.1*i; else if(name==='aim'){ A.aim=1; A.draw=A.pull=f; A.nocked=true; A.up=.25; A.s=.37; } else if(name==='load'){ A.load=1; A.s=.37; A.t=f/.55; } else if(name==='cheer'){ A.cheer=1; A.s=.5; A.t=f*PI2/6; } else if(name==='sit') A.sit=1; else if(name==='limp'){ A.loose=1; A.v=h?3:2.5; A.duck=.3+.3*f; A.ph=i*2.1; }
       if(name==='run'&&!h) A.loose=.5; pose(k,A,data,(r0+i+OFF[name][0])*W*4); }
     up(r0,FN); return sets[u]=r0; }
   function far(s,k){ const r0=sets[s.u]??bake(s.u,k),at=(n,f)=>{ const[o,c]=OFF[n]; return r0+o+((Math.floor(f*c)%c)+c)%c; },v=s.gv??s.sp,b=blowT(s),f=s.ph/PI2;
     if(s.st==='dead') return at('limp',s.seed); if(s.st==='hurt'&&!(s.lw>0)) return at('sit',s.seed+Math.floor(time*.2+s.seed*5)/8); if(b>0&&b<1) return at('atk',b); if(s.cr>.7) return at('duck',s.seed+time*.05); if(s.cr>.3) return at('half',clamp((s.cr-.35)*2.5,0,.99)); if(v<-.25) return at('back',f); if(Math.abs(v)>.35) return at(Math.abs(v)<(k.ride?2:2)?'walk':Math.abs(v)<(k.ride?5:3.7)?'jog':'run',f);
-    if(army[1]?.broke&&!s.side&&s.td>6) return at('cheer',time+s.seed); if(s.d.rng){ const q=s.shotAt===undefined?99:time-s.shotAt; if(canShoot(s)&&s.rcd<1.3||q<.5) return at('aim',k.w==='bow'?clamp(1-s.rcd/1.3,0,.99):.5); if(k.w==='musket'&&canShoot(s)&&s.td>12&&q<20) return at('load',time*.55+s.seed); } return at(s.td<12?'ready':'idle',s.seed+Math.floor(time*.5+s.seed*8)*0); }
+    if(army[1]?.broke&&!s.side&&s.td>6) return at('cheer',time+s.seed); if(s.d.rng){ const q=s.shotAt===undefined?99:time-s.shotAt; if(k.throws){ const g=q<.6?.42+q*.95:canShoot(s)&&s.rcd<.8?.4*(1-s.rcd/.8):0; if(g>0&&g<1) return at('atk',g); } else if(canShoot(s)&&s.rcd<1.3||q<.5) return at('aim',k.w==='bow'?clamp(1-s.rcd/1.3,0,.99):.5); if(k.w==='musket'&&canShoot(s)&&s.td>12&&q<20&&!k.throws) return at('load',time*.55+s.seed); } return at(s.td<12?'ready':'idle',s.seed+Math.floor(time*.5+s.seed*8)*0); }
 
   /* ---- sending poses to the graphics card ---- */
   const T1=new THREE.DataTexture(data,W,1,THREE.RGBAFormat,THREE.FloatType);

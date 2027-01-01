@@ -61,7 +61,7 @@ function strike(kind,x,y,z,d){ const q=gfx==='low'?.5:1,far=Math.hypot(x-P.x,z-P
   else if(kind==='wood'){ for(let i=0;i<6*q;i++) puff(x,y,z,-d.x*rnd(.5,4)+rnd(-1.6,1.6),rnd(.3,3),-d.z*rnd(.5,4)+rnd(-1.6,1.6),{c:[.42,.29,.15],s:rnd(.025,.06),l:rnd(.3,.6),a:1,g:10,k:.5}); puff(x,y,z,-d.x,.3,-d.z,{c:[.5,.4,.28],s:.1,gr:.9,l:.4,a:.45}); }
   else { puff(x,y,z,d.x*1.5,.4,d.z*1.5,{c:[.42,.38,.33],s:.12,gr:.9,l:.32,a:.4,k:3}); if(opts.blood) for(let i=0;i<3*q;i++) puff(x,y,z,d.x*rnd(.5,3)+rnd(-.5,.5),rnd(-.1,.9),d.z*rnd(.5,3)+rnd(-.5,.5),{c:[.2,.012,.01],s:rnd(.05,.13),gr:.5,l:rnd(.18,.34),a:.75,g:6}); } }
 // What a round meets on a soldier, by what he wears and carries and which way he faces.
-function wears(s,y,d){ const k=s.d.s; if(!k) return s.u==='cannon'?'metal':'flesh'; if(k.shield&&y>.55&&y<1.45&&s.d.h<2&&Math.sin(s.yaw)*d.x+Math.cos(s.yaw)*d.z<-.35&&s.st!=='flee') return 'wood'; if(y>1.55&&k.helm&&k.helm!=='hood'||s.d.def>=.35&&y>.9) return Math.random()<.75?'metal':'flesh'; return 'flesh'; }
+function wears(s,y,d){ const k=s.d.s; if(!k) return s.d.gun?'metal':'flesh'; if(k.shield&&y>.55&&y<1.45&&s.d.h<2&&Math.sin(s.yaw)*d.x+Math.cos(s.yaw)*d.z<-.35&&s.st!=='flee') return 'wood'; if(y>1.55&&k.helm&&k.helm!=='hood'||s.d.def>=.35&&y>.9) return Math.random()<.75?'metal':'flesh'; return 'flesh'; }
 
 /* ---------- blasts ---------- */
 const FL=7,flashes=Array.from({length:FL},()=>{ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false})); m.visible=false; m.renderOrder=6; scene.add(m); m.material.map.repeat.set(.5,.5); m.material.map.needsUpdate=true; return m; }); let flI=0;

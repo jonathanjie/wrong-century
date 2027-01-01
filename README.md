@@ -11,6 +11,7 @@ Three.js, no build step. Serve the folder and open it:
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
+| `troops.js` | More of the same: the soldiers, horse, guns, flags and commanders of Bunker Hill, Fredericksburg, Constantinople and Shiroyama, and what the older battles lacked |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `lands.js` | The four fields with their own ground: Breed's Hill, Marye's Heights, the land walls of Constantinople and Shiroyama. Shape of the ground, buildings, walls, ships, trees and standing smoke |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
