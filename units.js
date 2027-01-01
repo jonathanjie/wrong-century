@@ -36,7 +36,7 @@ class Build {
 }
 // Ragdoll bones (numbered in ragdoll.js) for each vertex: [bone, second bone, share of the second].
 const ease=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
-function partBones(part,x,y,tag){ const L=x>0; if(tag?.length) return [tag[0],tag[1],Math.abs(y-1.12)<.1?1:0]; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,part===4?26:27,ease(.13,.07,y)]; if(part===21) return [0,L?7:9,.98*ease(.97,.84,y)*(.5+.5*ease(0,.06,Math.abs(x)))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
+function partBones(part,x,y,tag){ const L=x>0; if(tag?.length) return [tag[0],tag[1],Math.abs(y-1.12)<.1?1:0]; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,part===4?26:27,ease(.13,.07,y)]; if(part===21) return y<.86?[9,7,ease(-.09,.09,x)]:[0,x>1e-6?7:9,.98*ease(.97,.84,y)*(.5+.5*ease(0,.06,Math.abs(x)))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
 const ARMS={shield:{1:[[.167,1.37,.005],[.3,1.208,-.016],[.231,1.096,.211]],'-1':[[-.167,1.38,.005],[-.314,1.213,-.011],[-.296,1.094,.225]]},rifle:{1:[[.14,1.37,.04],[.073,1.256,.19],[-.046,1.132,.403]],'-1':[[-.167,1.38,.005],[-.301,1.219,-.034],[-.143,1.116,.137]]}};
 // Belly and hip near the hands are labelled as arm in the scans, hence the arm weight check.
 const waist=y=>ease(.94,1.2,y);
