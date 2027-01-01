@@ -36,7 +36,7 @@ class Build {
 }
 // Ragdoll bones (numbered in ragdoll.js) for each vertex: [bone, second bone, share of the second].
 const ease=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
-function partBones(part,x,y,tag){ const L=x>0; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,0,0]; if(part===21) return [0,L?7:9,.85*ease(.95,.66,y)*ease(0,.1,Math.abs(x))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
+function partBones(part,x,y,tag){ const L=x>0; if(tag?.length) return [tag[0],tag[1],Math.abs(y-1.12)<.1?1:0]; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,part===4?26:27,ease(.13,.07,y)]; if(part===21) return [0,L?7:9,.98*ease(.97,.84,y)*(.5+.5*ease(0,.06,Math.abs(x)))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
 const ARMS={shield:{1:[[.167,1.37,.005],[.3,1.208,-.016],[.231,1.096,.211]],'-1':[[-.167,1.38,.005],[-.314,1.213,-.011],[-.296,1.094,.225]]},rifle:{1:[[.14,1.37,.04],[.073,1.256,.19],[-.046,1.132,.403]],'-1':[[-.167,1.38,.005],[-.301,1.219,-.034],[-.143,1.116,.137]]}};
 // Belly and hip near the hands are labelled as arm in the scans, hence the arm weight check.
 const waist=y=>ease(.94,1.2,y);
@@ -45,6 +45,7 @@ function bodyBones(r,sg,x,y,z,two,arm){ const i=sg>0?0:2; if(r>=3&&r<=5&&arm<.3&
   if(r>=3&&r<=5){ if(r===5) return [4+i,4+i,0]; const[A,B,C]=ARMS[two?'rifle':'shield'][sg],u=(P,Q)=>{ let n=0,d=0; [x,y,z].forEach((v,j)=>{ n+=(v-P[j])*(Q[j]-P[j]); d+=(Q[j]-P[j])**2; }); return n/d; }; if(r===3){ const t=u(A,B); return t<.55?[1,3+i,ease(-.2,.35,t)]:[3+i,4+i,.5*ease(.75,1.05,t)]; } return [3+i,4+i,.5+.5*ease(-.05,.25,u(B,C))]; }
   if(r===2&&y>.99){ const s=ease(.13,.2,Math.abs(x))*ease(1.2,1.34,y)*.5; return s>0?[1,3+i,s]:[0,1,waist(y)]; }
   if(r===10) return [0,1,waist(y)];
+  if(y<.16) return [8+i,sg>0?26:27,ease(.135,.06,y-.35*Math.max(0,z-.06))];
   return y>.7?[0,7+i,ease(.97,.84,y)*(.5+.5*ease(0,.06,sg*x))]:[7+i,8+i,ease(.58,.45,y)]; }
 // Scanned and sculpted models (see tools/), unpacked on first use.
 const modelCache={};
@@ -129,7 +130,8 @@ function man(b,s,ride){
   if(W==='spear') pole(2.4,1.25,.62); if(W==='pike') pole(4.8,1.35,1.2); if(W==='lance') pole(2.9,1.15,1.38);
   if(W==='sword'){ b.box(.045,.66,.012,STEEL,x,1.48,.42,{rx:.3,...P}); b.box(.15,.03,.04,BRONZE,x,1.16,.32,P); b.cyl(.016,.016,.13,WOOD,x,1.09,.3,{rx:.3,...P}); b.sph(.027,BRONZE,x,1.02,.28,P); }
   if(W==='axe'){ b.cyl(.018,.018,1.25,WOOD,x,1.4,.42,{rx:.35,seg:5,...P}); const g=new THREE.CylinderGeometry(.19,.19,.016,q?10:5,1,false,-.75,1.5); g.rotateZ(1.5708); g.rotateX(-1.5708); b.add(g,STEEL,x,1.92,.58,P); }
-  if(W==='bow'){ b.add(new THREE.TorusGeometry(.95,.016,4,q?16:6,1.9),WOOD,-.08,1.12,-.47,{rz:-.95,ry:-1.5708,part:3}); b.box(.005,1.52,.005,0xd8cfb8,-.08,1.12,.08,P); b.cyl(.06,.05,.5,0x5a3a20,-.1,1.25,-.2,{rz:.45,m:3}); if(q) for(let i=0;i<5;i++) b.box(.03,.12,.005,0xe6e0d2,-.24+i*.022,1.53,-.2+i*.008,{rz:.45}); }
+  if(W==='bow'){ b.add(new THREE.TorusGeometry(.95,.016,4,q?16:6,1.9),WOOD,-.08,1.12,-.47,{rz:-.95,ry:-1.5708,part:3}); b.tag=[11,12]; for(const e of[1,-1]) b.box(.005,.76,.005,0xd8cfb8,-.08,1.12+e*.38,.08,P); b.tag=15; b.cyl(.0045,.0045,.74,WOOD,-.08,1.12,.45,{rx:1.5708,seg:5,...P}); b.cyl(0,.011,.045,STEEL,-.08,1.12,.84,{rx:1.5708,raw:4,...P}); for(const e of[0,1]) b.box(.03*(1-e)+.003,.03*e+.003,.1,0xe6e0d2,-.08,1.12,.14,P); b.tag=0; // the string bends at the fingers
+     b.cyl(.06,.05,.5,0x5a3a20,-.1,1.25,-.2,{rz:.45,m:3}); if(q) for(let i=0;i<5;i++) b.box(.03,.12,.005,0xe6e0d2,-.24+i*.022,1.53,-.2+i*.008,{rz:.45}); }
   if(W==='musket'){ const k=-.085,y=1.125,t={rx:-.06,...P}; b.box(.034,.045,.95,WOOD,k,y,.5,t); b.bone([k,y-.04,.06],[k,y-.07,-.2],.024,.045,WOOD,{m:3,...P}); b.cyl(.01,.011,1.1,STEEL,k,y+.055,.7,{rx:1.5108,seg:8,...P}); b.cyl(.001,.011,.42,STEEL,k,y+.095,1.45,{rx:1.5108,raw:4,...P}); for(const z of[.35,.62,.9]) b.cyl(.026,.026,.02,BRONZE,k,y+.01+z*.05,z,{rx:1.5108,...P}); b.box(.02,.05,.07,STEEL,k-.025,y+.02,.13,P); }
   if(W==='rifle') b.raw('m4_lo',0x202326,2,-.085,1.165,.3,Math.PI,3);
   if(W==='mg'){ b.part=3; b.ox-=.085; b.oy+=1.16; b.oz+=.28; gunMG(b); b.ox+=.085; b.oy-=1.16; b.oz-=.28; b.part=0; b.fixBase(); }

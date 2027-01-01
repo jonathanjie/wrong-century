@@ -22,7 +22,7 @@ function loadBattle(b){
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t*.8-shift)<Math.abs(p.t-bd.t*.8-shift)?w:p,waves[0]); boss=soldier(bd.u,1,Math.sin(a)*bd.d,Math.cos(a)*bd.d,a+Math.PI,W); boss.boss=bd.name; men.push(boss); }
   const cnt={}; for(const s of men) cnt[s.u]=(cnt[s.u]||0)+1;
   for(const k in cnt){ const mk=q=>{ const g=unitGeo(k,q).clone(),n=cnt[k],m=new THREE.InstancedMesh(g,crowdMat,n); g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(n*2),2).setUsage(THREE.DynamicDrawUsage)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial=crowdDepth; m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m; }; types[k]=[mk(2),mk(1),mk(0)]; }
-  RAG.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
+  RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
 function arrive(w){ w.done=true; for(const s of men) if(s.w===w) s.st=s.hold?'stand':'adv'; if(mode==='play'&&w.msg){ HUD.note('in',w.ring?undefined:(w.a||0)*Math.PI/180); Snd.horn(w.u==='elephant'?98:130); } }
@@ -31,7 +31,7 @@ const live=s=>s.st!=='dead'&&s.st!=='gone'&&s.st!=='wait';
 // Nerve. Everything loud, bright or impossible costs nerve. The first time is the worst; armies slowly get used to it.
 function shock(x,z,r,amt,kind,who){ for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72; s.nv-=k; if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) Snd.cry(Math.hypot(s.x-P.x,s.z-P.z)); } } }
 function kill(s,o={}){
-  if(s.st==='dead') return; s.st='dead'; s.dt=0; const byP=o.p; s.fall=o.v?0:(o.dir!==undefined?o.dir:rnd(6.28)); s.spin=rnd(-7,7); s.twist=rnd(-.5,.5); s.pose=[rnd(6.28),rnd(.3,1.1),rnd(0,.8),rnd(0,.5),rnd(0,.9)]; if(o.v){ [s.vx,s.vy,s.vz]=o.v; s.air=true; }
+  if(s.st==='dead') return; s.was=s.st; s.st='dead'; s.dt=0; const byP=o.p; s.fall=o.v?0:(o.dir!==undefined?o.dir:rnd(6.28)); s.spin=rnd(-7,7); s.twist=rnd(-.5,.5); s.pose=[rnd(6.28),rnd(.3,1.1),rnd(0,.8),rnd(0,.5),rnd(0,.9)]; if(o.v){ [s.vx,s.vy,s.vz]=o.v; s.air=true; }
   const y0=s.y; if(RAG.take(s,o)){ s.air=false; s.done=true; }
   const big=s.d.h>2.2; if(opts.blood) { const yy=y0+(o.hy||s.d.h*.62); for(let i=0;i<(big?9:5);i++) puff(s.x,yy,s.z,rnd(-1.4,1.4)+(o.bx||0)*2.4,rnd(-.2,1.6),rnd(-1.4,1.4)+(o.bz||0)*2.4,{c:[.2,.012,.01],s:rnd(.12,.34),gr:.7,l:rnd(.25,.55),a:.75,g:5}); timers.push({t:.9,f:()=>mark(s.x+rnd(-.3,.3),s.z+rnd(-.3,.3),rnd(1,1.9)*(big?2.4:1),0x2a0303)}); }
   const d=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<(byP?.35:.14)) Snd.cry(d,big);
@@ -83,7 +83,7 @@ function stepMan(s,i,dt){
   else if(s.st==='flee'){ s.fh??=s.side?Math.atan2(-px,-pz)*.0+Math.atan2(s.hx*1.6-P.x,s.hz*1.6-P.z)+rnd(-.35,.35):Math.PI+rnd(-.5,.5); face=s.fh; v=s.spd*(d.h>2?1.15:1.55); if(Math.hypot(s.x,s.z)>148){ s.st='gone'; return; } }
   if(s.flinch>.45) v*=.15;
   if(T&&T!==P&&d.h<2&&v>0&&dd<d.reach) v=0;
-  let da=((face-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; s.yaw+=clamp(da,-dt*(d.h>2?3:7),dt*(d.h>2?3:7));
+  let da=((face-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; { const y=clamp(da,-dt*(d.h>2?3:7),dt*(d.h>2?3:7)); s.yaw+=y; s.turn=lerp(s.turn||0,Math.abs(y/dt),.15); }
   s.sp=lerp(s.sp,v,1-Math.exp(-dt*5)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt;
   // push apart, and notice who around you is running
   let fr=0,fl=0; const cx=gi(s.x),cz=gi(s.z); for(let a=cz-1;a<=cz+1;a++) for(let b=cx-1;b<=cx+1;b++){ if(a<0||b<0||a>=GN||b>=GN) continue; for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ if(j===i) continue; const q=men[j],ex=s.x-q.x,ez=s.z-q.z,e=ex*ex+ez*ez,R=(d.r+q.d.r)*.98; if(q.side===s.side){ q.st==='flee'||q.st==='cower'?fl++:fr++; } if(e<R*R&&e>1e-5){ const l=Math.sqrt(e),k=(R-l)/l*.3*(q.d.r>=d.r?1:.15); s.x+=ex*k; s.z+=ez*k; } } } s.fr=fr; s.fl=fl;
@@ -91,26 +91,29 @@ function stepMan(s,i,dt){
   s.y=H(s.x,s.z);
   // fight
   if(s.st==='adv'&&T&&s.flinch<.5){
-    if(s.cd<0&&dd<d.reach+(s.tp?(K.arm.melee<.5?2.2:.5):(T.d?.r||.4))){ s.cd=d.cd*(s.tp?1:1.9)*rnd(.8,1.3); s.atk=1;
+    if(s.cd<.3&&dd<d.reach+(T.d?.r||.4)&&!(time-s.hitAt<1.05)) s.hitAt=time; // the swing starts before the blow lands
+    if(s.cd<0&&dd<d.reach+(s.tp?(K.arm.melee<.5?2.2:.5):(T.d?.r||.4))){ s.cd=d.cd*(s.tp?1:1.9)*rnd(.8,1.3); s.atk=1; if(!(time-s.hitAt<1.05)) s.hitAt=time-.3;
       if(s.tp){ if(playerBody()&&d.atk) timers.push({t:.18,f:()=>{ if(live(s)&&P.alive) damage((d.h>4?55:d.h>2?17:9)*K.arm.melee,s); }}); }
       else if(d.sweep){ let n=0; for(const q of men) if(q.side!==s.side&&live(q)&&Math.hypot(q.x-s.x,q.z-s.z)<d.sweep&&n++<3) kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); }
       else { const q=T; timers.push({t:.16,f:()=>{ if(live(s)&&live(q)&&Math.random()<d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2:q.st==='balk'?1.3:1)*(s.side?.78:1.1)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }}); if(Math.random()<.12){ const e=Math.hypot(s.x-P.x,s.z-P.z); Snd.noise(0,.07,rnd(3500,6000),2400,.12/(1+e*.12),'bandpass',6); } } } }
   s.rcd-=dt; if(d.rng&&s.rcd<0&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&T&&dd<d.rng.d&&dd>5&&Math.abs(da)<.4&&time>2.5){ s.rcd=d.rng.cd*rnd(1.5,2.5); loose(s,T,dd); }
   // pose
-  const ws=Math.abs(s.sp); s.ph+=dt*(d.h>4?ws*1.1:d.h>2?ws*1.35:1.2+ws*2.45)*Math.sign(s.sp||1); s.stride=lerp(s.stride,Math.min(1.15,ws*.27),.15); s.atk=Math.max(0,s.atk-dt*3.2);
+  const ws=Math.abs(s.sp); s.ph+=d.h>4?dt*ws*1.1:dt*6.2832*ANIM.rate(ws<(s.turn||0)*.3&&d.h<2?s.turn*.3:s.sp,d.h>2,s.seed)/s.sc; s.stride=lerp(s.stride,Math.min(1.15,ws*.27),.15); s.atk=Math.max(0,s.atk-dt*3.2);
   const cr=s.st==='cower'?.95:s.flinch*.6+(s.st==='balk'?.16:0); s.cr=lerp(s.cr,cr,1-Math.exp(-dt*9)); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:0,1-Math.exp(-dt*8));
   if(army[1].broke&&!s.side&&s.st!=='flee'){ s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 }
 function crowdDraw(){
-  for(const k in types) for(const m of types[k]) m.count=0; const cx=camera.position.x,cz=camera.position.z,cy=camera.position.y; camera.getWorldDirection(tmpD); const R1=gfx==='high'?11:gfx==='medium'?6:3.2,R=gfx==='high'?40:gfx==='medium'?25:13;
+  ANIM.begin(); for(const k in types) for(const m of types[k]) m.count=0; const cx=camera.position.x,cz=camera.position.z,cy=camera.position.y; camera.getWorldDirection(tmpD); const R1=gfx==='high'?11:gfx==='medium'?6:3.2,R=gfx==='high'?40:gfx==='medium'?25:13;
   for(const s of men){ if(s.st==='gone'||s.st==='wait') continue; const ex=s.x-cx,ez=s.z-cz,ey=s.y-cy,d=Math.sqrt(ex*ex+ez*ez+ey*ey); if(d>26&&(ex*tmpD.x+ey*tmpD.y+ez*tmpD.z)/d<.25) continue;
-    const f=s.d.h>2?1.4:1,m=types[s.u][d<R1*f?0:d<R*f?1:2],i=m.count++,a=m.instanceMatrix.array,o=i*16; const k=s.sc; let y=s.y; if(s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
+    const f=s.d.h>2?1.4:1,m=types[s.u][d<R1*f?0:d<R*f?1:2],i=m.count++,a=m.instanceMatrix.array,o=i*16; const k=s.sc; let y=s.y; const pr=s.rag>=0?-1:ANIM.row(s,d); if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     const cy_=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll);
     // yaw * pitch * roll, scaled
     if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; const B=m.geometry.attributes.iB.array; B[i*2]=10+s.rag; B[i*2+1]=s.seed; continue; }
     a[o]=k*(cy_*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy_*sp*sr); a[o+3]=0; a[o+4]=k*(-cy_*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy_*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy_*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1;
+    if(pr>=0){ const B=m.geometry.attributes.iB.array; B[i*2]=10+pr; B[i*2+1]=s.seed; continue; }
     const A=m.geometry.attributes.iA.array,B=m.geometry.attributes.iB.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*Math.PI)*1; A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } B[i*2+1]=s.seed; }
   for(const k in types) for(const m of types[k]){ m.visible=m.count>0; m.instanceMatrix.needsUpdate=true; m.geometry.attributes.iA.needsUpdate=true; m.geometry.attributes.iB.needsUpdate=true; }
+  ANIM.end();
 }
 
 /* ---------- arrows, balls, cannon ---------- */
@@ -119,7 +122,7 @@ const TR=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.05,1),new THREE.Mesh
 const q4=new THREE.Quaternion(),zA=V(0,0,1),tmpD=V(0,0,0),tv=V(0,0,0),ts=V(1,1,1);
 function loose(s,T,dd){ const k=s.d.rng.k,pl=T===P,ty=pl?P.y+(kitId==='apache'?0:1):T.y+1,sy=s.y+1.45,g=k==='ball'?2:9.8; let vel=k==='ball'?115:k==='shell'?70:38,t=Math.max(.15,Math.hypot(dd,ty-sy)/vel); const er=dd*(k==='shell'?.05:k==='ball'?.045:.04);
   const ax=T.x+rnd(-er,er),az=T.z+rnd(-er,er); if(shots.length>650) return; const sx=s.x+Math.sin(s.yaw)*(k==='shell'?1.6:1.3),sz=s.z+Math.cos(s.yaw)*(k==='shell'?1.6:1.3); shots.push({k,side:s.side,x:sx,y:sy,z:sz,vx:(ax-sx)/t,vy:(ty+rnd(-.5,.5)-sy)/t+g*t/2,vz:(az-sz)/t,g,l:t+3});
-  const e=Math.hypot(s.x-P.x,s.z-P.z); s.atk=k==='arrow'?.35:0; if(k!=='arrow'){ const n=k==='shell'?9:2; for(let i=0;i<n;i++) puff(sx,sy,sz,Math.sin(s.yaw)*rnd(1,7),rnd(.1,.9),Math.cos(s.yaw)*rnd(1,7),{c:[.62,.6,.56],s:rnd(.4,.9)*(k==='shell'?1.8:1),gr:k==='shell'?1.5:.9,l:rnd(1.6,3.4),a:.42,k:2.4}); puff(sx,sy,sz,0,0,0,{c:[6,3,.8],s:k==='shell'?2:.5,l:.07,a:1}); k==='shell'?Snd.boom(e,.55):Snd.musket(e); } else if(e<50&&Math.random()<.2) Snd.noise(0,.16,2600,900,.05,'bandpass',3); }
+  const e=Math.hypot(s.x-P.x,s.z-P.z); s.shotAt=time; s.atk=0; if(k!=='arrow'){ const n=k==='shell'?9:2; for(let i=0;i<n;i++) puff(sx,sy,sz,Math.sin(s.yaw)*rnd(1,7),rnd(.1,.9),Math.cos(s.yaw)*rnd(1,7),{c:[.62,.6,.56],s:rnd(.4,.9)*(k==='shell'?1.8:1),gr:k==='shell'?1.5:.9,l:rnd(1.6,3.4),a:.42,k:2.4}); puff(sx,sy,sz,0,0,0,{c:[6,3,.8],s:k==='shell'?2:.5,l:.07,a:1}); k==='shell'?Snd.boom(e,.55):Snd.musket(e); } else if(e<50&&Math.random()<.2) Snd.noise(0,.16,2600,900,.05,'bandpass',3); }
 function stepShots(dt){ let n=0; for(let i=shots.length-1;i>=0;i--){ const a=shots[i]; if(a.stuck){ a.l-=dt; if(a.l<0) shots.splice(i,1); continue; } a.vy-=a.g*dt; a.x+=a.vx*dt; a.y+=a.vy*dt; a.z+=a.vz*dt; a.l-=dt; let dead=a.l<0; const g=H(a.x,a.z);
     if(a.side&&P.alive){ const R=kitId==='apache'?2.6:kitId==='tank'?2.6:.55+dt*Math.hypot(a.vx,a.vz)*.3,py=P.y+(kitId==='apache'?0:1); if(Math.hypot(a.x-P.x,a.y-py,a.z-P.z)<R){ dead=true; if(a.k==='shell') burst(a.x,a.y,a.z,4,1,0); else { damage(a.k==='ball'?13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1):8*K.arm.shot,a); if(K.arm.shot<.5) Snd.tone(0,.12,rnd(1800,2800),1500,.06,'triangle'); } } }
     if(!dead&&a.y<g+1.7){ if(a.k!=='shell'){ const s=nearest(a.x,a.z,.75+dt*Math.hypot(a.vx,a.vz)*.25,a.side?0:1); if(s){ dead=true; if(Math.random()>.45+s.d.def*.6) hurt(s,1,{dir:Math.atan2(a.vx,a.vz)}); } } if(a.y<g){ if(a.k==='shell') burst(a.x,g+.3,a.z,4.2,1,a.side?0:1); else if(a.k==='arrow'){ a.y=g+.25; a.stuck=true; a.l=14; continue; } else puff(a.x,g+.1,a.z,0,1.4,0,{c:DUST(),s:.3,gr:.9,l:.5,a:.5}); dead=true; } }
@@ -188,7 +191,7 @@ function stepPlayer(dt){
 }
 function placeCamera(dt){
   const s2=shake*shake*.9; shake=Math.max(0,shake-dt*1.7); const j=()=>rnd(-1,1)*s2; for(const k in vm) vm[k].visible=false; tank.g.visible=kitId==='tank'; heli.g.visible=kitId==='apache'&&(mode!=='play'||P.alive); guy.marine.visible=guy.gunner.visible=false;
-  if(mode==='menu'){ guy.marine.visible=kitId==='marine'; guy.gunner.visible=kitId==='gunner'; }
+  if(mode==='menu'){ guy.marine.visible=kitId==='marine'; guy.gunner.visible=kitId==='gunner'; for(const k in guy) if(guy[k].visible) ANIM.marine(guy[k]); }
   const d=look(V(0,0,0)); let fov=COARSE?78:72;
   if(kitId==='tank'){ tank.g.position.set(P.x,P.y,P.z); const e=2.5,px=(H(P.x+Math.sin(P.body)*e,P.z+Math.cos(P.body)*e)-H(P.x-Math.sin(P.body)*e,P.z-Math.cos(P.body)*e))/(2*e); tank.g.rotation.set(-Math.atan(px)-(P.sp||0)*.004,P.body,0,'YXZ'); let a=((P.yaw-P.body-P.tur+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; P.tur+=clamp(a,-dt*2.4,dt*2.4); tank.tur.rotation.y=P.tur; tank.gun.rotation.x=-clamp(P.pitch+.1,-.12,.3); tank.rc=(tank.rc||0)*Math.exp(-dt*6); tank.gun.position.z=1.6-tank.rc*.7; }
   if(kitId==='apache'){ heli.g.position.set(P.x,P.y+Math.sin(time*1.3)*.15,P.z); const vf=P.vx*Math.sin(P.yaw)+P.vz*Math.cos(P.yaw),vr=-P.vx*Math.cos(P.yaw)+P.vz*Math.sin(P.yaw); heli.g.rotation.y=P.yaw; heli.body.rotation.x=lerp(heli.body.rotation.x,vf*.014,.1); heli.body.rotation.z=lerp(heli.body.rotation.z,vr*.018,.1); heli.rot.rotation.y+=dt*31; heli.tail.rotation.x+=dt*44; heli.gun.rotation.x=-P.pitch-heli.body.rotation.x; }
