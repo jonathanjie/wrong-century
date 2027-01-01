@@ -23,7 +23,7 @@ function orders(b){
   for(const[e,side]of all){
     const d=UNITS[e.u],gap=e.gap||spaceOf(d),n=Math.max(1,Math.round(e.n*(beast(e)?Math.max(.4,Math.sqrt(q)):q*(side?big:1)))),W=side?{...e,n,done:false}:null; if(W) waves.push(W);
     // smaller armies keep their shape: fewer companies, and narrower ones
-    let c=e.c||1,w=e.w||20; if(q<1&&e.c) c=Math.max(1,Math.round(c*Math.pow(q,.35)));
+    let c=e.c||1,w=e.w||20; if(q<1&&e.c) { const m=c*Math.pow(q,.35); c=c%2?Math.max(1,Math.round(m)):Math.max(2,2*Math.round(m/2)); } // an even number keeps the gap in the middle, where you stand
     if(!e.c&&!beast(e)&&!e.ring){ if(!side&&n>40&&b.waves.some(w=>w.ring)){ const m=Math.round(n/4),f=Math.min(w,Math.round(Math.sqrt(m*4)))*gap/2+5; for(const s of[0,90,180,270]) plain({...e,a:s,d:f,w:Math.round((f-5)*2/gap)},0,m,d,gap,null); } // surrounded: a hollow square
       else plain(side&&used.ring?{...e,d:Math.max(e.d||0,used.ring)}:e,side,n,d,gap,W); continue; }
     if(!beast(e)&&e.c){ const per=n/c; w=Math.min(w,Math.max(6,Math.round(Math.sqrt(per*(e.w?e.w/Math.max(2,e.n/(e.c||c)/e.w):4))))); if(b.terrain==='pass') w=Math.min(w,Math.floor(44/c/gap)-(c>1?2:0)); }
@@ -48,7 +48,7 @@ function enlist(){ // fills men[] and GR from ORD
     for(let i=0;i<c.n;i++){ const r=i/cols|0,inRow=Math.min(cols,c.n-r*cols),a=(i%cols-(inRow-1)/2)*c.gap+rnd(-.14,.14),e=-r*rg+rnd(-.16,.16),s=soldier(c.u,c.side,c.x+fz*a+fx*e,c.z-fx*a+fz*e,c.hd,c.W); s.st=c.W&&c.W.late?'wait':c.side?'stand':'hold'; s.y=H(s.x,s.z); s.nx=rnd(.13); s.far=true; L.push(s); men.push(s); }
     if(loose) continue;
     const g={files:Array.from({length:cols},()=>[]),all:L,n:L.length,left:L.length,u:c.u,d,side:c.side,w:c.W,res:c.res,gap:c.gap,cg:c.gap,rg,x:c.x,z:c.z,hd:c.hd,hx:c.x,hz:c.z,hh:c.hd,v:0,t:rnd(.25),on:true,free:false,go:false,
-      foe:null,near:99,inC:0,con:false,wind:rnd(12,24),rest:0,away:0,halt:0,firing:false,run:0,heave:rnd(2,4),scare:0,elan:0,stuck:0,nerve:1,hw:0,dep:0,on2:0,fh:undefined,lost:0,ride:d.h>2};
+      foe:null,near:99,inC:0,con:false,wind:rnd(12,24),rest:0,away:0,halt:0,firing:false,run:0,heave:rnd(2,4),scare:0,elan:0,stuck:0,nerve:1,bx:0,bz:0,home:false,hw:0,dep:0,on2:0,fh:undefined,lost:0,ride:d.h>2};
     L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%cols]; s.row=f.length; s.col=i%cols; f.push(s); });
     if(!g.ride&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(cols-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; }
     g.on=!(c.W&&c.W.late); measure(g); GR.push(g); }
@@ -82,11 +82,12 @@ function command(g,dt){
   let best=null,bc=1e9,near=150,behind=null; for(const f of F){ const l=clamp((f.x-g.x)*rx+(f.z-g.z)*rz,-g.hw,g.hw),e=Math.min(boxGap(f,g.x+rx*l,g.z+rz*l),boxGap(f,g.x,g.z)); let c=e+(f.on2-(g.foe===f?1:0))*20-(g.foe===f?14:0)+(rng?0:Math.abs((f.x-g.x)*rx+(f.z-g.z)*rz)*.25); if(g.elan>0) c+=f.nerve*30; if(e<near) near=e;
     const a=(f.x-cx)*fx+(f.z-cz)*fz; if(a<-g.dep/2&&e<45&&(!behind||e<behind.e)){ behind={e,f}; } if(c<bc){ bc=c; best=f; } }
   if(best!==g.foe&&(g.sw=(g.sw||0)+dt)>.9||!g.foe||!g.foe.on){ if(g.foe) g.foe.on2--; g.foe=best; if(best) best.on2++; g.sw=0; }
-  const q=g.foe; let eng=0,lag=0,m=0,adv=0,pr=0,fd=99; for(const f of g.files){ const s=f[0]; if(!s) continue; m++; if(s.td<fd) fd=s.td; if(s.td<s.d.reach+1.1) eng++; if(s.st==='adv') adv++; const p=(s.x-g.x)*fx+(s.z-g.z)*fz; pr+=p; lag+=Math.max(0,-p); } lag/=m||1; pr/=m||1;
+  g.bx=g.bz=0; g.home=false; const q=g.foe; let eng=0,lag=0,m=0,adv=0,pr=0,fd=99; for(const f of g.files){ const s=f[0]; if(!s) continue; m++; if(s.td<fd) fd=s.td; if(s.td<s.d.reach+1.1) eng++; if(s.st==='adv') adv++; const p=(s.x-g.x)*fx+(s.z-g.z)*fz; pr+=p; lag+=Math.max(0,-p); } lag/=m||1; pr/=m||1;
   near=Math.min(near,fd); g.near=near; const was=g.con,con=g.con=eng>Math.max(1,m*.07); g.inC=con?g.inC+dt:Math.max(0,g.inC-dt*.33);
   if(!g.free&&(!g.w||g.w.done||near<17||n<g.n*.93||g.nv<.6)) g.free=true;
   // orders
-  const hold=!!(g.w&&g.w.hold)&&near>15; let v=0,go=g.pause>0&&near>20?false:g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>4&&!g.res||A.charge||g.elan>0&&Math.hypot(g.x-g.hx,g.z-g.hz)<32||battle.advance&&g.free&&near<60||near<9);
+  const hold=!!(g.w&&g.w.hold)&&near>15; let v=0,go=g.pause>0&&near>20?false:g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>4&&!g.res||A.charge||g.elan>0&&!g.back||battle.advance&&g.free&&near<60||near<9);
+  if(!g.side){ const e=Math.hypot(g.x-g.hx,g.z-g.hz); if(e>32) g.back=true; else if(e<12||near<12) g.back=false; if(go||near<24) g.idle=0; else g.idle=(g.idle||0)+dt; } // far enough after a beaten enemy, it goes all the way back
   g.go=go; if(g.side&&!q&&!(g.pause>0)) go=g.go=true;
   if(g.away>0){ // horsemen ride off to charge again
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
@@ -96,7 +97,7 @@ function command(g,dt){
     if(rng&&near<rng.d*.82&&g.halt<(rng.k==='ball'?26:1e9)&&near>6&&!(A.charge&&!g.side)){ g.halt+=dt; g.firing=true; }
     else { g.firing=false; if(go&&!con&&!g.rest) v=pace(g,near)*Math.max(0,Math.cos(Math.min(1.5,Math.abs(e)*1.4)))*clamp(1.15-lag*.3,.2,1); } }
   else { g.firing=false; if(!g.side){ // back to its place in the line
-      const ex=g.hx-g.x,ez=g.hz-g.z,l=Math.hypot(ex,ez); if(l>.4){ const k=Math.min(1,(g.res===2?2.6:1.3)*dt/l); g.x+=ex*k; g.z+=ez*k; } g.hd+=clamp(turnBy(g.hh,g.hd),-.05,.05); } }
+      const ex=g.hx-g.x,ez=g.hz-g.z,l=Math.hypot(ex,ez); if(l>.4&&(g.idle>1.2||g.res===2)){ const w=l>5?(g.res===2?2.6:1.7):l>.9?.85:.4; g.home=l>5; g.bx=ex/l*w; g.bz=ez/l*w; } g.hd+=clamp(turnBy(g.hh,g.hd),-.05,.05); } }
   // never through the backs of one's own side
   if(v>0) for(const o of HOT[g.side]){ if(o===g||o.d.rng&&!rng) continue; /* but between archers there is room */ const c=Math.cos(o.hd-g.hd),s=Math.abs(Math.sin(o.hd-g.hd)),bx=o.x-Math.sin(o.hd)*o.dep/2-g.x,bz=o.z-Math.cos(o.hd)*o.dep/2-g.z,f=bx*fx+bz*fz,ef=Math.abs(c)*o.dep/2+s*o.hw,el=Math.abs(c)*o.hw+s*o.dep/2,l=Math.abs(bx*rx+bz*rz); if(f>0&&f-ef<(ride?9:5)&&l<(el+g.hw)*.72){ v=Math.min(v,Math.max(0,o.v*.9)); g.stuck+=dt; if(g.stuck>5&&g.foe&&o.con){ g.foe.on2+=.6; const z=g.foe; timers.push({t:9,f:()=>{ z.on2-=.6; }}); g.stuck=-6; } break; } }
   // in contact: push, then draw breath
@@ -142,7 +143,9 @@ function rally(g){
 function disband(g){ g.on=false; g.con=false; if(g.foe){ g.foe.on2--; g.foe=null; } for(const f of g.files) for(const s of f) s.row=-1; sortSides(); }
 // Horses striking a line: some of it goes down, and so do some of them.
 function impact(g,q){ const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
-function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; g.x+=Math.sin(g.hd)*g.v*dt; g.z+=Math.cos(g.hd)*g.v*dt; if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
+function stepRanks(dt){ mapFallen(dt); census(dt); const L=LANE()-.4; for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
+    if(L<100){ const e=Math.min(L,Math.abs(Math.cos(g.hd))*g.hw+Math.abs(fx)*g.dep/2),m=g.x-fx*g.dep/2,o=m-clamp(m,e-L,L-e); g.x-=clamp(o,-1.4*dt,1.4*dt); } // between cliffs or woods a company keeps all its files on open ground
+    if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
 
 /* ---------- who is where ---------- */
 // The field in 14 m squares, with one steady man in each, for finding an enemy further off. And how close counts as close to you.
@@ -194,7 +197,7 @@ function stepFar(s,i){
   else if(s.rally>0){ s.rally-=e; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); }
   else if(s.bg&&s.bg.on&&!(dd<9)){ const b=s.bg,k=b.dep+7,tx=b.x-Math.sin(b.hd)*k-s.x,tz=b.z-Math.cos(b.hd)*k-s.z,l=Math.hypot(tx,tz); if(l>2){ const v=Math.min(spd,l*.7); vx=tx/l*v; vz=tz/l*v; face=Math.atan2(vx,vz); } else face=b.hd; }
   else if(d.rng&&d.spd===0) face=q?Math.atan2(dx,dz):s.hd;
-  else if(ranked&&!melee){ place(s,slot); const a=slot.x-s.x,b=slot.z-s.z,l=Math.hypot(a,b),fx=Math.sin(g.hd),fz=Math.cos(g.hd); vx=fx*g.v+a*1.1; vz=fz*g.v+b*1.1; let v=Math.hypot(vx,vz),top=d.spd*1.35; if(l<(s.set?.55:.25)&&Math.abs(g.v)<.05||v<.2){ s.set=true; vx=vz=0; face=watch(s,q); } else { s.set=false; if(v>top){ vx*=top/v; vz*=top/v; v=top; } const fwd=vx*fx+vz*fz; if(v<1.1||g.v<0||fwd<.3&&l<2.8){ face=watch(s,q); if(v>1.2&&l<2.8){ vx*=1.2/v; vz*=1.2/v; } } else face=Math.atan2(vx,vz); } }
+  else if(ranked&&!melee){ place(s,slot); const a=slot.x-s.x,b=slot.z-s.z,l=Math.hypot(a,b),fx=Math.sin(g.hd),fz=Math.cos(g.hd); vx=fx*g.v+g.bx+a*1.1; vz=fz*g.v+g.bz+b*1.1; let v=Math.hypot(vx,vz),top=d.spd*1.35; if(l<(s.set?.55:.25)&&Math.abs(g.v)<.05&&!g.home||v<.2){ s.set=true; vx=vz=0; face=watch(s,q); } else { s.set=false; if(v>top){ vx*=top/v; vz*=top/v; v=top; } const fwd=vx*fx+vz*fz; if(!g.home&&(v<1.1||g.v<0||fwd<.3&&l<2.8)){ face=watch(s,q); if(v>1.2&&l<2.8){ vx*=1.2/v; vz*=1.2/v; } } else face=Math.atan2(vx,vz); } }
   else if(q&&(s.st==='adv'||ranked)){ face=Math.atan2(dx,dz); const stop=reach*.8; if(d.rng&&!ranked&&dd<d.rng.d&&dd>11&&!(s.side===0&&army[0].charge)){} else if(dd>stop){ const v=Math.min(spd*(dd<18?1.2:.8),.5+(dd-stop)*2); vx=dx/dd*v; vz=dz/dd*v; }
     if(dd<4) room(s,i); vx+=RX*2.2; vz+=RZ*2.2; RX=RZ=0; }
   else if(s.st==='hold'){ const a=s.hx-s.x,b=s.hz-s.z,l=Math.hypot(a,b); if(l>1.5){ vx=a/l*spd*.6; vz=b/l*spd*.6; face=Math.atan2(vx,vz); } }
@@ -239,5 +242,5 @@ function stepMen(dt){ beat=(beat+1)%6; const two=dt*2,px=P.x,pz=P.z;
       if(s.mov){ // beyond a hundred metres every second frame is smooth enough
         const ex=s.x-px,ez=s.z-pz,q=ex*ex+ez*ez>1e4; if(!q||(i+beat&1)===0){ const t=q?two:dt; s.x+=s.mx*t; s.z+=s.mz*t; s.y+=s.my*t; s.yaw+=s.wy*t; s.ph+=s.pv*t; if(s.atk>0) s.atk=Math.max(0,s.atk-t*3.2); } }
       if(s.kx||s.kz) slide(s,dt); if(time>=s.nx) stepFar(s,i); continue; }
-    if(st!=='dead'&&(s.nl-=dt)<0){ s.nl=.35+.2*s.seed; const ex=s.x-px,ez=s.z-pz; if(ex*ex+ez*ez>nearR2*1.25+20&&!(s.hot>time)&&!s.veer){ s.far=true; s.nx=0; s.nl=time; s.mx=Math.sin(s.yaw)*s.sp; s.mz=Math.cos(s.yaw)*s.sp; s.my=s.wy=0; s.mov=true; s.level=false; s.pitch=s.roll=0; continue; } }
+    if(st!=='dead'&&(s.nl-=dt)<0){ s.nl=.35+.2*s.seed; const ex=s.x-px,ez=s.z-pz; if(ex*ex+ez*ez>nearR2*1.25+20&&!(s.hot>time)&&!s.veer){ s.far=true; s.nx=0; s.nl=time; s.mx=Math.sin(s.yaw)*s.sp; s.mz=Math.cos(s.yaw)*s.sp; s.my=s.wy=0; s.mov=true; s.level=false; s.pitch=s.roll=0; s.x+=s.mx*dt; s.z+=s.mz*dt; s.y=H(s.x,s.z); continue; } }
     stepMan(s,i,dt); } }

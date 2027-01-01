@@ -59,7 +59,7 @@ const BATTLES = [
   terrain:'woods', sky:'rain',
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
-  allies:[{u:'manatarms',n:860,c:3,w:26,d:2},{u:'manatarms',n:860,c:3,w:26,d:-21},{u:'manatarms',n:780,c:3,w:26,d:-44}], advance:1, stakes:1,
+  allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
   waves:[{t:0,u:'longbow',n:400,c:2,w:11,x:34,d:84,hold:1},{t:0,u:'longbow',n:400,c:2,w:11,x:-34,d:84,hold:1},{t:0,u:'english',n:400,c:2,w:10,d:82,hold:1},
     {t:58,u:'english',n:600,c:3,w:26,d:112,msg:'Henry sends in his reserve'},{t:104,u:'longbow',n:310,c:2,w:30,d:130,msg:'The archers pick up their axes'},{t:143,u:'english',n:500,c:3,w:26,d:150}],
   boss:{name:'Henry V',t:58,a:0,d:125,u:'ncommander'},
