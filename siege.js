@@ -75,7 +75,7 @@ const SIEGE=(()=>{
     for(let i=0;i<(gfx==='low'?50:130);i++){ const x=rr(-17,18),z=rr(2,14); W.add('stone',box(rr(.3,.7),rr(.2,.35),rr(.3,.5)),x,h(x,z)+.08,z,{uv:.17,rx:rr(-.5,.5),ry:rr(6),rz:rr(-.5,.5)}); }
     // Giustiniani's stockade: stakes, earth, hides and barrels of soil where the wall used to be, with a gap to slip out by
     for(let x=-18;x<19;x+=.34){ if(Math.abs(x-POST.x)<1.1) continue; const z=10.2+.9*S3(x*.35)+rr(-.1,.1),y=h(x,z),t=rr(1.75,2.5); pole(W,[x,y-.3,z],[x+rr(-.08,.08),y+t,z+rr(-.1,.14)],rr(.07,.11),{k:rr(.55,.95)}); }
-    for(let x=-17.6;x<18.6;x+=1.05){ if(Math.abs(x-POST.x)<1.5) continue; const z=9.3+.9*S3(x*.35),y=h(x,z); drum(x,z+.55,.62,1.75); W.add('earth',new THREE.SphereGeometry(1,9,6),x,y+.1,z,{s:[.95,1.25,1.05],uv:0,su:1.2,sv:.8,c:0xb9a68c}); if(rr()<.62){ W.add('wood',barrelG(),x+rr(-.15,.15),y+1.55,z+.15,{s:.95,ry:rr(6),c:0xa08360,su:2}); W.add('earth',cyl(.3,.3,.06,10),x,y+2.0,z+.15,{}); } else W.add('cloth',box(1.1,.05,1.3),x,y+1.38,z+.35,{rx:.7,c:0x8a7355,uv:.4}); } }
+    for(let x=-17.6;x<18.6;x+=1.05){ if(Math.abs(x-POST.x)<1.5) continue; const z=9.3+.9*S3(x*.35),y=h(x,z); drum(x,z+.55,.62,1.75); W.add('earth',new THREE.SphereGeometry(1,9,6),x,y+.1,z,{s:[.95,1.25,1.05],uv:0,su:1.2,sv:.8,c:0xb9a68c}); if(rr()<.62){ W.add('wood',barrelG(),x+rr(-.15,.15),y+1.55,z+.15,{s:.95,ry:rr(6),c:0xa08360,su:2}); W.add('earth',new THREE.SphereGeometry(.3,10,4,0,6.3,0,1.6),x,y+1.97,z+.15,{s:[1,.35,1],c:0x86745a,su:.5,sv:.3}); } else W.add('cloth',box(1.1,.05,1.3),x,y+1.38,z+.35,{rx:.7,c:0x8a7355,uv:.4}); } }
   let bg=null; const barrelG=()=>bg??=lathe([[0,-.46],[.27,-.46],[.345,-.2],[.36,0],[.345,.2],[.27,.46],[.25,.43],[0,.43]],14);
 
   /* ---- the camp ---- */

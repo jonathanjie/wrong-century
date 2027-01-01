@@ -38,7 +38,7 @@ You can also build a battle inside the game and share it as a code that starts w
 
 Battles that have an entry in `missions.js` offer a choice in the menu: Rampage, or Mission. A mission starts quietly with little ammunition. What you get done before the alarm decides the battle that follows, through each goal's `then`: waves that never come, a commander who is not there, a gun that stays silent, and how steady the enemy's nerve is. The fields are explained at the top of the file. `kits` lists who may go; a kit that does not exist yet is skipped.
 
-Guards add up what they see (your light, stance and movement, the distance, where they look, what stands between) and what they hear. They grow curious, then search, then raise the alarm by running to a horn. They notice bodies if there is light enough, and a sentry who is missing.
+Guards add up what they see (your light, stance and movement, the distance, where they look, what stands between) and what they hear. They grow curious, then search, then raise the alarm by running to a horn. They notice bodies if there is light enough, and a sentry who is missing. A man who is sure of you shouts, which sends those within fifteen metres searching; they must still see you themselves. The one nearest a horn runs for it, with a red horn over his head: stop him and the camp sleeps on. Nine seconds out of sight and a pursuer goes back to searching.
 
 ### Constantinople, 1453: what is true and what is not
 
