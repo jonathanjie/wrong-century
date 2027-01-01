@@ -29,7 +29,7 @@ const KEY=(()=>{
   function fell(s,byP,quiet){ const c=s.com; if(c&&s.side&&byP&&K.hush) c.cap-=(quiet?.027:.015)*(1.45-s.disc)*clamp(80/c.n,.6,1.6); if(s.key) lose(s,byP); }
   function lose(s,byP){ const c=s.com,k=s.key,m=byP&&K.hush?1.3:1; // a single aimed shot tells them it was meant
     s.key=null; s.was_=k; if(byP&&s.side&&k!=='gun') stats.keys=(stats.keys||0)+1; if(byP&&s.side) HUD.note('k_'+(k==='mus'?c.look.mus:k));
-    if(k==='gun'){ s.gun.nt=Math.max(s.gun.nt,rnd(17,24)); for(const q of s.gun.crew) if(q!==s&&live(q)){ q.nv-=.16; q.flinch=.9; } return; }
+    if(k==='gun'){ const g=s.gun,all=!g.crew.some(q=>q!==s&&fit(q)); g.nt=Math.max(g.nt,all?rnd(48,64):rnd(20,28)); for(const q of g.crew) if(q!==s&&live(q)){ q.nv-=.16; q.flinch=.9; } if(s.side&&byP) for(const c of C) if(c.side){ const q=c.std||c.all.find(live); if(q&&(q.x-g.x)**2+(q.z-g.z)**2<8100) c.cap-=(all?.13:.045)*m; } return; } // the line leans on its guns, and sees them fall silent
     if(!c) return; c[k]=null; if(s.mark) s.mark=0;
     if(c.side&&byP) for(const q of men) if(!q.side&&live(q)) q.nv=Math.min(1,q.nv+.1*clamp(1.3-Math.hypot(q.x-s.x,q.z-s.z)/110,0,1)); // your own side sees it too
     if(k==='std'){ c.flag={x:s.x,z:s.z,t:0,yaw:s.yaw,side:Math.random()<.5?1:-1,c}; down.push(c.flag); c.wait=rnd(4,6)+c.picks*3.5; c.picks++; }
