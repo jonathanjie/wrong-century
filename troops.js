@@ -302,9 +302,16 @@ const TROOPS=(()=>{
   B('mehmed','Sultan Mehmed II',{horse:0xd9d2c4,cloth:0x8a1f24,s:{legs:0xb9ad92,body:0xa67a30,sleeve:0x8a1f24,skirt:0xa67a30,sl:.6,sash:0xe2dbc8,trim:0xe0b63c,boots:0x8a2a22,hc:0xeee8da,wr:.05,hairc:0x2a1a10,beard:.0,helm:'cap',weapon:'sword',gun:'kilij',flag:'ottoman'}},{helm:'turban',add:['waistsash','trim','collar'],nobelt:1,face:0x4a3222});
   B('yamagata','Imperial commander',{horse:0x5a3a24,cloth:0x27304a,s:{legs:0x1f2638,boots:0x15110f,body:0x1f2638,sleeve:0x1f2638,skirt:0x1f2638,sl:.4,sash:0xc99a35,hc:0x1f2638,band:0xc99a35,helm:'forage',weapon:'sword',gun:'sabre'}},{helm:'kepi',back:1,face:0xc99a35,add:['collar','cuffs','buttons','epaul','waistsash'],nobelt:1,noscab:1});
 
+  // The red cloak and the Spartan letter belonged to Spartans only; most of the men in the pass came from other cities.
+  alt('hoplite_b','hoplite',{cape:undefined,skirt:0xd8cdb4,crest:0x2a2422},{shield:'hopstar'}); alt('hoplite_c','hoplite',{cape:undefined,skirt:0x4a5f78,crest:0xe2dccb},{shield:'hopbronze'}); rest('hoplite',.4,['hoplite_b',.32],['hoplite_c',.28]);
+  // Hannibal's Libyans wore mail and long shields taken from dead Romans (Polybius 3.114). White tunics, purple tails and shields tell them apart.
+  Object.assign(K.african,{armour:'mail',shield:'libyan'});
+
   // Shields the newcomers carry.
   const T=GEAR.tools,{SHIELDS:SH,shield,circle,S,LE,BRS,IRON}=T,round=(r,o)=>b=>shield(b,{y:1.08,w:r*1.02,h:r*1.02,out:circle(r),dish:(x,y,k)=>.06*(1-k*k),z:.3,rc:LE,rr:.011,...o});
   SH.cane=b=>{ round(.29,{tile:S.wicker,bt:S.wicker,tint:0xd8b890,rc:0x6a2a22,boss:[.075,.05,BRS],dish:(x,y,k)=>.07*(1-k*k)})(b); if(b.q) for(const r of[.14,.21]) T.tube(b,Array.from({length:25},(_,i)=>{ const a=i/24*2*Math.PI; return [.2+Math.sin(a)*r,1.08+Math.cos(a)*r,.303+.07*(1-(r/.29)**2)]; }),.008,{part:6,col:r<.2?0x9c2b22:0x2c5a6c,m:12,tile:S.linen,n:4,loop:1}); };
+  const hop=o=>round(.43,{dish:(x,y,k)=>k<.88?.1*Math.sqrt(Math.max(0,1-(k/.9)**2.6)):0,rc:BRS,rm:2,rr:.015,...o}); SH.hopstar=hop({tile:S.star}); SH.hopbronze=hop({tile:S.linen,tint:0xe2dccb,bt:S.back,boss:[.1,.03,BRS]});
+  SH.libyan=b=>shield(b,{y:1.0,w:.33,h:.54,out:a=>[Math.sin(a)*.33,Math.cos(a)*.54],dish:(x,y)=>Math.sqrt(Math.max(0,.46*.46-x*x))-.46+.1,z:.28,tile:S.linen,tint:0x5d2c83,bt:S.back,rc:BRS,rm:2,rr:.008,boss:[.07,.075,BRS],be:1.35,spine:0x8a6a48});
   SH.parma=round(.42,{tile:S.linen,tint:0xa52a22,bt:S.back,boss:[.07,.055,BRS],rc:BRS,rm:2,rr:.008}); SH.hide=round(.3,{tile:S.leather,tint:0xa08a66,bt:S.leather,rc:0x5a4630}); SH.smallround=round(.34,{tile:S.linen,tint:0x8a2620,boss:[.07,.055,IRON],studs:18});
 
   UNITS.cannon.gun='field'; for(const k in UNITS) if(UNITS[k].gun) UNITS[k+'_x']={...UNITS[k],of:k,wreck:1}; // what is left of a gun; game.js changes one for the other
