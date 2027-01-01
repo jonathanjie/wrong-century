@@ -28,7 +28,7 @@ Three.js, no build step. Serve the folder and open it:
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 
-Companies hang on a few men. Shoot the officer and the ranks grow ragged and slow; drop the standard and the company wavers until somebody picks it up; silence the drum or horn and the advance stops and starts; kill a gun's crew and the gun is quiet until men from the line take over. Every loss also lowers how far the company's nerve can recover, so an army can be broken without killing most of it.
+Companies hang on a few men. Shoot the officer and the ranks grow ragged and slow; drop the standard and the company wavers until somebody picks it up; silence the drum or horn and the advance stops and starts; kill a gun's crew and the gun is quiet until men from the line take over. Every loss also lowers how far the company's nerve can recover, so an army can be broken without killing most of it. For the sniper each of these losses weighs about four times as much as for the louder kits, whose battles should stay as long as they were.
 
 The sniper is not a target until he is found. Each shot tells the enemy a little about where he is: less with the suppressor, from further off, lying down, or from a new place. Once the eye on his display is full, their archers, guns and horse come for him. Smoke or a quiet move shakes them off.
 
