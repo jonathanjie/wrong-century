@@ -12,7 +12,9 @@ Three.js, no build step. Serve the folder and open it:
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
+| `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
+| `hud.js` | The battle display: icons and numbers, no words |
 | `game.js` | Soldier behaviour, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
