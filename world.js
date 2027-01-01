@@ -10,10 +10,10 @@ const U={t:{value:0}}; // shared clock for shaders
 
 /* ---------- pictures ---------- */
 const loadT=new THREE.TextureLoader(); let pend=0,seen=0; const AN=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-function tex(f,srgb,rep=true){ const t=loadT.load('assets/'+f,()=>{ seen++; progress(); },undefined,()=>{ seen++; progress(); }); pend++; if(srgb) t.encoding=THREE.sRGBEncoding; if(rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=AN; return t; }
+function tex(f,srgb,rep=true,most=0){ const t=loadT.load('assets/'+f,t=>{ if(most&&t.image.width>most){ const c=document.createElement('canvas'); c.width=c.height=most; c.getContext('2d').drawImage(t.image,0,0,most,most); t.image=c; } seen++; progress(); },undefined,()=>{ seen++; progress(); }); pend++; if(srgb) t.encoding=THREE.sRGBEncoding; if(rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=AN; return t; }
 function progress(){ const e=document.getElementById('load'); if(e){ e.textContent='Loading '+Math.round(seen/pend*100)+'%'; if(seen>=pend) e.hidden=true; } }
 const TEX={det:{value:tex('detail.jpg')},horse:{value:tex('horse.jpg',1)},skin:{value:tex('skin.webp',1,false)},cloth:{value:tex('cloth.jpg',0,false)}}; TEX.horse.value.flipY=true;
-TEX.gear={value:tex('gear_c.webp',1,false)}; TEX.gearN={value:tex('gear_n.jpg',0,false)}; // shields, wood, leather, linen, hair: tools/gear.py
+TEX.gear={value:tex('gear_c.webp',1,false,COARSE?1024:0)}; TEX.gearN={value:tex('gear_n.jpg',0,false,COARSE?1024:0)}; // shields, wood, leather, linen, hair: tools/gear.py. Smaller on phones.
 const lazy={}; const getT=(f,s,r)=>lazy[f]||(lazy[f]=tex(f,s,r));
 /* ---------- materials ---------- */
 // Skeletal posing in the vertex shader: iA = walk phase, stride, attack, crouch; iB = arms raised in fear, tint seed.

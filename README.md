@@ -10,7 +10,7 @@ Three.js, no build step. Serve the folder and open it:
 | --- | --- |
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
-| `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, as seen from close by |
+| `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `game.js` | Soldier behaviour, weapons, player, screens |
@@ -38,4 +38,4 @@ All of them are CC0 (public domain). The two libraries load from jsDelivr: [Thre
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 
-Armour, weapons, clothing details, elephant and cannon are built in `gear.js` (plain versions for the distance in `units.js`); Apache and jet in `units.js`.
+Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; Apache and jet in `units.js`.

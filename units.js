@@ -65,12 +65,12 @@ function body(b,s,ride,two,sk,boot,bare,only){
     for(let t=0;t<d.i.length;t+=3){ const A=L[d.i[t]],B=L[d.i[t+1]],C=L[d.i[t+2]]; if(!A||!B||!C||only&&!only(A)) continue; for(const V of[A,B,C]){ const w=V.slice(0,16); w[10]=A[10]; if(A[10]!==11&&A[10]!==10){ w[6]=A[6]; w[7]=A[7]; w[8]=A[8]; } b.bone2=V[18]; b.v(...w); b.bone2=null; if(only) (b.side??=[]).push(V[17]); } } };
   const rgb=(c,m,o)=>{ Cc.set(c); return{R:Cc.r,G:Cc.g,B:Cc.b,m,o}; };
   const d=model(nm+lod);
-  layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0;
+  layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0; if(!b.q&&r>2&&r<6&&d.a[i]<.3&&y<1.1) r=y>.99?2:6; // hips marked as arm in the scans
     if(r===6||r===9){ if(pants||r===9&&shirt&&y>.99) return y<.36&&tall?rgb(boot,3,.02):null; if(!bare||r===9&&tunic){ c=r===9&&bare?(s.skirt||s.body):s.legs; m=metal(c); o=.014; } }
     else if(r===7){ if(tall&&pants){ return y<(s.kit?.5:.37)?rgb(boot,3,s.kit&&y>.38?-.012:.022+.009*Math.max(0,(y-.1)/.27)):null; } if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&y<(bare?.16:.33)&&!(bare&&s.crest&&y>.13)){ c=boot; m=3; o=.013; } }
     else if(r===8){ if(pants) return null; if(bare){ if(y<.022||y>.07&&y<.085){ c=boot; m=3; o=.004; } } else { c=metal(s.legs)===2?s.legs:boot; m=metal(c)||3; o=-.012; } }
     else if(r===2){ if(shirt) return null; if(tunic){ c=s.body; m=metal(c); o=.016; } }
-    else if(r===3){ if(sl) return null; if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; } }
+    else if(r===3){ if(sl) return null; if(s.sleeve||s.slv){ c=s.sleeve||s.slv; m=metal(c); o=.012; } }
     else if(r===4){ if(sl) return y<1.085&&Math.hypot(x-sg*.2,z-.2)<.09?undefined:null; if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; } else if(s.crest){ c=0x5a3a24; m=3; o=.007; } }
     else if(r===5&&s.gloves){ c=s.gloves; m=3; o=.003; }
     if(c!==null) return rgb(c,m,o);
@@ -89,7 +89,7 @@ const HORSE={k:1,x:0,y:0,z:0,f:1,back:1.5};
 // Men face +z. Their right hand is at -x.
 function man(b,s,ride){
   const sk=s.skin||SKIN,q=b.q,boot=s.boots||0x2f2218,bare=s.legs===sk||s.legs===SKIN,two=/musket|rifle|mg|bow|pike/.test(s.weapon||'');
-  if(q&&!s.camo) return GEAR.man(b,s,ride,two,sk,bare,boot); // near levels: gear.js
+  if(!s.camo) return GEAR[q?'man':'far'](b,s,ride,two,sk,bare,boot); // gear.js
   body(b,s,ride,two,sk,boot,bare);
   if(!ride&&!bare&&(s.legs===STEEL||!q)) for(const d of[1,-1]){ const S={part:d>0?4:5,m:s.legs===STEEL?2:3},c=s.legs===STEEL?STEEL:boot; b.sph(.052,c,d*.222,.05,.085,{...S,s:[.95,.95,2.55],ry:d*.32}); b.cyl(.05,.058,.12,c,d*.2,.1,.0,S); b.box(.1,.018,.26,0x120d09,d*.222,.01,.082,{...S,ry:d*.32,m:3}); }
   if(s.sleeve===STEEL&&q) for(const d of[1,-1]){ b.sph(.088,STEEL,d*.2,1.43,.015,{s:[1.05,.8,1]}); b.sph(.062,STEEL,d*.157,.525,.07,{part:d>0?1:2,s:[1,1.1,.7]}); }
@@ -142,20 +142,6 @@ function horse(b,c,cloth){
   if(b.q) return GEAR.saddle(b,cloth,c);
   b.sph(.33,cloth||0x3c2517,0,HORSE.back-.03,-.02,{part:9,m:cloth?0:3,s:[.84,.34,1]}); if(cloth) for(const s of[1,-1]) b.box(.02,.42,.66,cloth,s*.33,HORSE.back-.32,-.08,{part:9,rz:s*.12}); b.cyl(.13,.17,.09,0x2a1a10,0,HORSE.back+.07,-.24,{part:9,m:3,s:[1.2,1,.35]});
 }
-function elephant(b){
-  const c=0x77716a,d=0x6a645e; b.part=9;
-  b.sph(1.15,c,0,2.2,-.2,{m:3,s:[1,1.02,1.45],seg:10,seg2:7}); b.sph(.72,c,0,2.75,1.75,{m:3,seg:8,seg2:6});
-  for(const s of[1,-1]){ b.sph(.72,d,s*.8,2.75,1.45,{m:3,s:[.14,1,.8],ry:s*-.75,seg:18}); b.cyl(.02,.09,1.15,0xf1ead8,s*.36,1.95,2.65,{rx:1.15}); }
-  b.bone([0,2.75,2.2],[0,1.95,2.62],.33,.23,c,{m:3}); b.sph(.23,c,0,1.95,2.62,{m:3}); b.bone([0,1.95,2.62],[0,1.05,2.6],.23,.14,c,{m:3}); b.sph(.14,c,0,1.05,2.6,{m:3}); b.bone([0,1.05,2.6],[0,.55,2.82],.14,.08,c,{m:3});
-  for(const[x,z,p]of[[.58,.8,1],[-.58,.8,2],[.58,-1.1,2],[-.58,-1.1,1]]) b.cyl(.34,.3,1.7,d,x,.85,z,{part:p+10,hip:1.7,m:3});
-  b.box(1.9,.1,1.7,0xa1262b,0,3.3,-.3); b.box(1.5,.8,1.4,0x7a5230,0,3.75,-.3); b.box(1.6,.12,1.5,BRONZE,0,4.15,-.3);
-  b.part=0; b.part=0; b.part=0; const o=b.oy; b.oy=3.1; man(b,{legs:0xe7dcc2,body:0xe7dcc2,helm:'dome',hc:BRONZE,weapon:'spear'}); b.oz=-.6; b.ox=.35; man(b,{legs:0xa1262b,body:0xa1262b,helm:'dome',hc:BRONZE,weapon:'bow'}); b.oy=o; b.oz=b.ox=0;
-}
-function cannon(b,s){
-  b.part=9; b.cyl(.13,.2,1.9,BRONZE,0,1.02,.35,{rx:1.5,seg:10}); b.box(.3,.22,1.9,0x4d6b4b,0,.68,-.5,{rx:.25});
-  for(const x of[.55,-.55]){ b.add(new THREE.TorusGeometry(.55,.07,5,12),0x4d6b4b,x,.6,.1,{ry:1.5708}); b.box(.05,1.05,.07,0x4d6b4b,x,.6,.1); b.box(.05,.07,1.05,0x4d6b4b,x,.6,.1); }
-  b.part=0; b.part=0; b.part=0; for(const[x,z]of[[1.25,-.3],[-1.25,-.5],[.9,-1.6]]){ b.ox=x; b.oz=z; man(b,{...s,weapon:null}); } b.ox=b.oz=0;
-}
 const FR={legs:0xeee9dc,body:0x24407f,skirt:0x24407f,sl:.24,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};
 // hp, spd, atk (chance to fell per strike), cd, r = body radius, h = height
 const UNITS = {
@@ -190,9 +176,10 @@ const DISC={hoplite:.85,immortal:.7,legionary:.62,phalangite:.58,huscarl:.68,gua
 for(const k in UNITS){ const u=UNITS[k]; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
 const geoCache={};
 function unitGeo(k,q){
+  if(UNITS[k].boss) q=q||1; // one of a kind, so no plain version
   const id=k+q; if(geoCache[id]) return geoCache[id];
   const u=UNITS[k],b=new Build(q);
-  if(k==='elephant') (q?GEAR.elephant:elephant)(b); else if(k==='cannon') (q?GEAR.cannon:cannon)(b,u.s);
+  if(k==='elephant') GEAR.elephant(b); else if(k==='cannon') GEAR.cannon(b,u.s);
   else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
   else man(b,u.s);
   return geoCache[id]=b.done();
