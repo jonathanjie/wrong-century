@@ -229,7 +229,7 @@ const ANIM=(()=>{
   const T1=new THREE.DataTexture(data,W,1,THREE.RGBAFormat,THREE.FloatType);
   function up(r,n){ T1.image={data:data.subarray(r*W*4,(r+n)*W*4),width:W,height:n}; renderer.copyTextureToTexture(at.set(0,r),T1,RAG.tex); }
   let t1=0; const begin=()=>{ used=free=short=0; turnN++; t1=performance.now(); };
-  function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.05); wide=clamp(wide*(cost>4||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.98:cost<2.5?1.006:1),.45,1); }
+  function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>3||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<2?1.006:1),.45,1); }
   const reset=()=>{ holder.fill(null); sets={}; slots=0; for(const u in types) if(kit(u)) bake(u,kit(u)); };
   // The player's own soldier on the title screen.
   let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }
