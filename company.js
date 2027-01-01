@@ -8,7 +8,7 @@
 const KEY=(()=>{
   const SPOT=[[1.25,-.3],[-1.25,-.5],[.9,-1.6]]; // where a crew stands round its gun (x to its left, z towards the enemy)
   UNITS.crewman={n:'Gun crew',crew:1,hp:1,spd:3.3,atk:.22,def:.1,cd:1.2,r:.42,h:1.9,reach:1.7,dye:0,disc:.62,s:{...FR,kit:'cannon',weapon:null}};
-  let C=[],list=[],down=[],tick=0;
+  let C=[],list=[],down=[],tick=0,told=-9;
   const at=(g,x,z)=>[g.x+x*Math.cos(g.yaw)+z*Math.sin(g.yaw),g.z-x*Math.sin(g.yaw)+z*Math.cos(g.yaw)];
   const fit=s=>s&&live(s)&&s.st!=='flee';
 
@@ -17,7 +17,7 @@ const KEY=(()=>{
   function cast(){ for(const g of men.filter(s=>s.u==='cannon')){ g.crew=[]; g.nt=0; SPOT.forEach(([x,z],i)=>{ const[X,Z]=at(g,x,z),s=soldier('crewman',g.side,X,Z,g.yaw,g.w); s.hold=true; s.st=g.st==='wait'?'wait':g.st; man(s,g,i); men.push(s); }); } }
   function man(s,g,i){ s.gun=g; s.slot=i; s.key='gun'; s.fetch=null; g.crew=g.crew.filter(q=>q.slot!==i); g.crew.push(s); }
   // After the ranks are formed: companies of sixty to ninety men, side by side along the line.
-  function muster(){ C=[]; list=[]; down=[]; tick=0; const by=new Map(); for(const s of men){ s.com=null; if(s.key){ list.push(s); continue; } if(s.boss||s.u==='cannon'||s.d.h>4) continue; const k=s.g||s.w||'allies'; (by.get(k)||by.set(k,[]).get(k)).push(s); }
+  function muster(){ told=-9; C=[]; list=[]; down=[]; tick=0; const by=new Map(); for(const s of men){ s.com=null; if(s.key){ list.push(s); continue; } if(s.boss||s.u==='cannon'||s.d.h>4) continue; const k=s.g||s.w||'allies'; (by.get(k)||by.set(k,[]).get(k)).push(s); }
     for(const[k,L]of by){ const g=L[0].g,f=new Map(); if(g) g.files.forEach((q,i)=>q.forEach(s=>f.set(s,i))); const W=g?g.files.length:L.length,n=Math.max(1,Math.round(L.length/(L[0].d.h>2?30:80))),cut=Array.from({length:n},()=>[]); L.forEach((s,i)=>cut[Math.min(n-1,(g?f.get(s)||0:i)*n/W|0)].push(s));
       for(const all of cut){ if(all.length<6) continue; const c={all,n:all.length,side:all[0].side,u:all[0].u,cap:1,perm:0,picks:0,flag:null,off:null,std:null,mus:null,t0:-1e9,pace:1,look:style(all[0].u)}; C.push(c); for(const s of all) s.com=c;
         const spot=(row,t)=>{ let b=null,bd=1e9; const A=all.map(s=>f.get(s)??0),lo=Math.min(...A),hi=Math.max(...A); all.forEach((s,i)=>{ if(s.key) return; const d=Math.abs((g?f.get(s):i)-(g?lerp(lo,hi,t):t*all.length))+Math.abs((s.row||0)-row)*(s.off&&!row?-4:3); if(d<bd){ bd=d; b=s; } }); return b; };
@@ -28,7 +28,7 @@ const KEY=(()=>{
   // Called once for every soldier who falls. byP: you did it. quiet: and nobody knows from where.
   function fell(s,byP,quiet){ const c=s.com; if(c&&s.side&&byP&&K.hush) c.cap-=(quiet?.027:.015)*(1.45-s.disc)*clamp(80/c.n,.6,1.6); if(s.key) lose(s,byP); }
   function lose(s,byP){ const c=s.com,k=s.key,m=byP&&K.hush?1.3:1; // a single aimed shot tells them it was meant
-    s.key=null; s.was_=k; if(byP&&s.side&&k!=='gun') stats.keys=(stats.keys||0)+1; if(byP&&s.side) HUD.note('k_'+(k==='mus'?c.look.mus:k));
+    s.key=null; s.was_=k; if(byP&&s.side&&k!=='gun') stats.keys=(stats.keys||0)+1; if(byP&&s.side&&(K.hush||time-told>7)){ told=time; HUD.note('k_'+(k==='mus'?c.look.mus:k)); }
     if(k==='gun'){ const g=s.gun,all=!g.crew.some(q=>q!==s&&fit(q)); g.nt=Math.max(g.nt,all?rnd(48,64):rnd(20,28)); for(const q of g.crew) if(q!==s&&live(q)){ q.nv-=.16; q.flinch=.9; } if(s.side&&byP) for(const c of C) if(c.side){ const q=c.std||c.all.find(live); if(q&&(q.x-g.x)**2+(q.z-g.z)**2<8100) c.cap-=(all?.13:.045)*m; } return; } // the line leans on its guns, and sees them fall silent
     if(!c) return; c[k]=null; if(s.mark) s.mark=0;
     if(c.side&&byP) for(const q of men) if(!q.side&&live(q)) q.nv=Math.min(1,q.nv+.1*clamp(1.3-Math.hypot(q.x-s.x,q.z-s.z)/110,0,1)); // your own side sees it too
