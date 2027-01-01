@@ -140,8 +140,11 @@ function man(b,s,ride){
 }
 function horse(b,c,cloth){
   const d=model(b.q>1?'horse_hi':b.q?'horse_hi':'horse_lo'),C=new THREE.Color(c),k=HORSE.k; // tint the photographed coat
-  for(const i of d.i){ const a=i*3,x=(d.p[a]-HORSE.x)*k,y=(d.p[a+1]-HORSE.y)*k,z=(d.p[a+2]-HORSE.z)*k*HORSE.f; const leg=Math.max(0,Math.min(1,(.98-y)/.22)),front=z>0,X=x*HORSE.f,lg=18+(z>-.5?0:4)+(X>0?0:2); b.bone2=y<.7?[lg,lg+1,ease(.6,.46,y)]:y<1.05?[16,lg,ease(1.04,.84,y)]:[16,17,ease(.05,.45,z+(y-1.4)*.25)]; b.v(x*HORSE.f,y,z,d.q[a]*HORSE.f,d.q[a+1],d.q[a+2]*HORSE.f,C.r*2.6,C.g*2.6,C.b*2.6,leg>0?((x*HORSE.f>0)===front?11:12):9,5,leg,front?1:-1,0,d.u[i*2],d.u[i*2+1]); } b.bone2=null;
-  if(b.q) return GEAR.saddle(b,cloth,c);
+  const dark=C.r+C.g+C.b<1.2; // dark points on the legs, hooves darker still
+  const put=(x,y,z,nx,ny,nz,u,v)=>{ const leg=Math.max(0,Math.min(1,(.98-y)/.22)),lg=18+(z>-.5?0:4)+(x>0?0:2),t=2.6*(y<.1?.42:dark?.3+.7*ease(.35,.85,y):1); b.bone2=y<.7?[lg,lg+1,ease(.6,.46,y)]:y<1.05?[16,lg,ease(1.04,.84,y)]:[16,17,ease(.05,.45,z+(y-1.4)*.25)]; b.v(x,y,z,nx,ny,nz,C.r*t,C.g*t,C.b*t,leg>0?((x>0)===(z>0)?11:12):9,5,leg,z>0?1:-1,0,u,v); };
+  if(b.q>1) for(const w of GEAR.horseMesh()) put(...w.p,...w.n,...w.u);
+  else for(const i of d.i){ const a=i*3; put((d.p[a]-HORSE.x)*k*HORSE.f,(d.p[a+1]-HORSE.y)*k,(d.p[a+2]-HORSE.z)*k*HORSE.f,d.q[a]*HORSE.f,d.q[a+1],d.q[a+2]*HORSE.f,d.u[i*2],d.u[i*2+1]); } b.bone2=null;
+  if(b.q){ GEAR.saddle(b,cloth,c); return GEAR.horseHead(b,c); }
   b.sph(.33,cloth||0x3c2517,0,HORSE.back-.03,-.02,{part:9,m:cloth?0:3,s:[.84,.34,1]}); if(cloth) for(const s of[1,-1]) b.box(.02,.42,.66,cloth,s*.33,HORSE.back-.32,-.08,{part:9,rz:s*.12}); b.cyl(.13,.17,.09,0x2a1a10,0,HORSE.back+.07,-.24,{part:9,m:3,s:[1.2,1,.35]});
 }
 const FR={legs:0xeee9dc,body:0x24407f,skirt:0x24407f,sl:.24,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};

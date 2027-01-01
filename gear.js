@@ -8,6 +8,7 @@ const GEAR=(()=>{
   const at=(k,u,v)=>[(k%4+.012+.976*u)/4,1-((k>>2)+1-.012-.976*v)/4]; // a point on one tile of the gear sheet
   const G=x=>Math.exp(-x*x),tri=x=>1-ab(((x%2)+2)%2-1),hash=(a,b=0)=>{ const s=sin(a*127.1+b*311.7)*43758.5453; return s-Math.floor(s); };
   const V3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nm=a=>{ const l=Math.hypot(...a)||1; return [a[0]/l,a[1]/l,a[2]/l]; };
+  let crestOn=false; const onHorse=(y,z)=>[16,17,ease(.05,.45,z+(y-1.4)*.25)]; // mane and bridle bend with the horse's neck
   let soft=false; // cloth and mail on the head bends with the neck and stays on a falling man; hard helmets come off
   // A curved sheet. fn(u,v) gives points; it faces away from o.c. Options: col, m, part, tile or uv(u,v,p), k(u,v,p) shade, wrap, back:{col,d,...} for an inner face.
   function sheet(b,nu,nv,fn,o){
@@ -17,7 +18,7 @@ const GEAR=(()=>{
     for(const v of[0,nv]) if(Math.hypot(...V3(P[v*W],P[v*W+(nu>>1)]))<1e-5){ const s=[0,0,0]; for(let i=0;i<W;i++) for(let t=0;t<3;t++) s[t]+=N[v*W+i][t]; for(let i=0;i<W;i++) N[v*W+i]=s.slice(); }
     const c0=typeof o.c==='function'?o.c:null,c=!c0&&o.c||P.reduce((s,p)=>[s[0]+p[0]/P.length,s[1]+p[1]/P.length,s[2]+p[2]/P.length],[0,0,0]); let f=0; P.forEach((p,i)=>{ const e=c0?c0(i%W,i/W|0):c; f+=(p[0]-e[0])*N[i][0]+(p[1]-e[1])*N[i][1]+(p[2]-e[2])*N[i][2]; }); f=(f<0?-1:1)*(o.flip?-1:1);
     const face=(s,o,d)=>{ const m=o.m??(o.tile!==undefined?12:SURF.get(o.col)??0),C=rgb(o.col??0xffffff),start=b.a.length; for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*W+i,q=(f*s>0)?[a,a+1,a+W+1,a,a+W+1,a+W]:[a,a+W+1,a+1,a,a+W,a+W+1]; if(o.thin?.(i,j)) continue;
-      for(const k of q){ const p=P[k],n=nm(N[k]),u=(k%W)/nu,v=(k/W|0)/nv,g=o.k?o.k(u,v,p):1,t=(b.bone2=soft?[1,2,ease(1.49,1.57,p[1])]:null,o.uv?o.uv(u,v,p):o.tile!==undefined?at(o.tile,u,v):[.15,.1]); b.v(p[0]-n[0]*f*d,p[1]-n[1]*f*d,p[2]-n[2]*f*d,n[0]*f*s,n[1]*f*s,n[2]*f*s,C[0]*g,C[1]*g,C[2]*g,o.part??0,m,0,0,0,t[0],t[1]); } }
+      for(const k of q){ const p=P[k],n=nm(N[k]),u=(k%W)/nu,v=(k/W|0)/nv,g=o.k?o.k(u,v,p):1,t=(b.bone2=crestOn?onHorse(p[1],p[2]):soft?[1,2,ease(1.49,1.57,p[1])]:null,o.uv?o.uv(u,v,p):o.tile!==undefined?at(o.tile,u,v):[.15,.1]); b.v(p[0]-n[0]*f*d,p[1]-n[1]*f*d,p[2]-n[2]*f*d,n[0]*f*s,n[1]*f*s,n[2]*f*s,C[0]*g,C[1]*g,C[2]*g,o.part??0,m,0,0,0,t[0],t[1]); } }
       b.bone2=null; if(o.base!==undefined) for(let i=start+1;i<b.a.length;i+=3) b.a[i]=o.base; };
     face(1,o,0); if(o.back&&(b.q>1||o.both&&b.q)) face(-1,{part:o.part,base:o.base,...o.back},o.back.d||.003);
   }
@@ -234,7 +235,29 @@ const GEAR=(()=>{
     for(const r of T) for(let p=0;p<10;p++) for(let i=0;i<NA;i++) if(!r[i]) r[i]=mx(r[(i+1)%NA],r[(i+NA-1)%NA]); for(let p=0;p<2;p++) for(let j=1;j<NZ-1;j++) for(let i=0;i<NA;i++) T[j][i]=mx(T[j][i],(T[j-1][i]+T[j+1][i])/2);
     return hc=(a,z,o)=>{ const q=mx(0,mn(NZ-1.001,(z+1.25)/1.85*(NZ-1))),j=q|0,f=q-j,t=((a/2/PI*NA)%NA+NA)%NA,i=t|0,g=t-i,i2=(i+1)%NA,R=mix(mix(T[j][i],T[j][i2],g),mix(T[j+1][i],T[j+1][i2],g),f)+o; return [sin(a)*R,1.2+cos(a)*R,z]; }; }
   function saddle(b,cloth,coat){ const hi=b.q>1,Q=hide(),cl=cloth||0x6b4a30,ed=cloth?GOLD:LE,A=cloth?1.75:1.45; b.tag=16; const F=(u,v)=>{ const e=(u*2-1),a=e*A*(1-.06*v),p=Q(a,mix(.24,-.78,v)+.05*e*e*(v-.5),.016+.02*e*e+.006*sin(v*14+e*3)*e*e); return p; }; sheet(b,hi?24:12,hi?12:5,F,{part:9,col:cl,m:12,uv:(u,v)=>at(S.linen,tri(v*3),tri(u*4)),c:[0,1.2,-.2],back:{col:DK,tile:S.linen,d:.004}}); const n=hi?12:5,e=[]; for(let i=0;i<=n;i++) e.push(F(0,i/n)); for(let i=1;i<=2*n;i++) e.push(F(i/2/n,1)); for(let i=n-1;i>=0;i--) e.push(F(1,i/n)); tube(b,e,cloth?.016:.008,{part:9,col:ed,m:12,tile:S.hair,n:4,flat:.6,rep:10});
-    const y=HORSE.back; sheet(b,hi?16:8,hi?12:6,(u,v)=>{ const x=u*2-1,z=mix(.2,-.42,v),h=.1*sm(.25,0,v)+.12*sm(.72,1,v),w=.2+.06*sin(v*PI); return [x*w,y+.035+h*(1-x*x*.6)-.11*x*x,z]; },{part:9,col:0x6a4026,m:12,uv:(u,v)=>at(S.leather,u,v),c:[0,y-.3,-.1],back:{col:DK,tile:S.leather,d:.02}}); for(const g of[1,-1]){ tube(b,[Q(g*1.0,-.02,.03),Q(g*1.5,-.01,.05),Q(g*1.9,0,.05)],.014,{part:9,col:LE,m:12,tile:S.leather,n:4,flat:.3}); } tube(b,Array.from({length:hi?25:13},(_,i)=>Q(i/(hi?24:12)*2*PI,.02,.012)),.03,{part:9,col:LE,m:12,tile:S.leather,n:4,flat:.25,loop:1,up:[0,0,1],rep:8}); b.tag=0; }
+    const y=HORSE.back; sheet(b,hi?16:8,hi?12:6,(u,v)=>{ const x=u*2-1,z=mix(.25,-.32,v),h=.1*sm(.25,0,v)+.12*sm(.72,1,v),w=.2+.06*sin(v*PI); return [x*w,y+.035+h*(1-x*x*.6)-.11*x*x,z]; },{part:9,col:0x6a4026,m:12,uv:(u,v)=>at(S.leather,u,v),c:[0,y-.3,-.1],back:{col:DK,tile:S.leather,d:.02}}); tube(b,Array.from({length:hi?25:13},(_,i)=>{ const a=i/(hi?24:12)*2*PI; return skinHit([0,1.25,.02],[sin(a),cos(a),0],.008+.03*sm(.2,.6,cos(a))); }),.03,{part:9,col:LE,m:12,tile:S.leather,n:4,flat:.25,loop:1,up:[0,0,1],rep:8}); b.tag=0; }
+
+  // The horse's body with every edge bent to follow the surface, so the outline is round up close. Same corner list as the model, four times as fine.
+  let hmesh=null; function horseMesh(){ if(hmesh) return hmesh; const d=model('horse_hi'),k=HORSE.k,f=HORSE.f,key=i=>[0,1,2].map(j=>Math.round(d.p[i*3+j]*1e4)).join(),sum={}; for(let i=0;i<d.p.length/3;i++){ const n=sum[key(i)]??=[0,0,0]; for(let j=0;j<3;j++) n[j]+=d.q[i*3+j]; }
+    const V=Array.from({length:d.p.length/3},(_,i)=>{ const n=nm(sum[key(i)]); return {p:[(d.p[i*3]-HORSE.x)*k*f,(d.p[i*3+1]-HORSE.y)*k,(d.p[i*3+2]-HORSE.z)*k*f],n:[n[0]*f,n[1],n[2]*f],u:[d.u[i*2],d.u[i*2+1]]}; });
+    const mid=(a,c)=>{ const e=V3(c.p,a.p),g=(e[0]*a.n[0]+e[1]*a.n[1]+e[2]*a.n[2])/8,h=(e[0]*c.n[0]+e[1]*c.n[1]+e[2]*c.n[2])/8; return {p:[0,1,2].map(j=>(a.p[j]+c.p[j])/2-g*a.n[j]+h*c.n[j]),n:nm([0,1,2].map(j=>a.n[j]+c.n[j])),u:[(a.u[0]+c.u[0])/2,(a.u[1]+c.u[1])/2]}; };
+    const o=[]; for(let t=0;t<d.i.length;t+=3){ const A=V[d.i[t]],B=V[d.i[t+1]],C=V[d.i[t+2]],x=mid(A,B),y=mid(B,C),z=mid(C,A); o.push(A,x,z,x,B,y,z,y,C,x,y,z); } return hmesh=o; }
+  // Where a line from inside the horse leaves its skin.
+  function skinHit(o,d,out){ const T=horseMesh(); let best=0; d=nm(d); for(let t=0;t<T.length;t+=3){ const a=T[t].p,e=V3(T[t+1].p,a),g=V3(T[t+2].p,a),h=cr(d,g),q=e[0]*h[0]+e[1]*h[1]+e[2]*h[2]; if(ab(q)<1e-9) continue; const s=V3(o,a),u=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/q; if(u<0||u>1) continue; const w=cr(s,e),v=(d[0]*w[0]+d[1]*w[1]+d[2]*w[2])/q; if(v<0||u+v>1) continue; const r=(g[0]*w[0]+g[1]*w[1]+g[2]*w[2])/q; if(r>0&&r<.6) best=mx(best,r); } best+=out; return [o[0]+d[0]*best,o[1]+d[1]*best,o[2]+d[2]*best]; }
+  let tk=null; function tackLines(){ if(tk) return tk; const ax=t=>[0,mix(2.03,1.76,t),mix(.72,1.05,t)],ring=(c,up,n)=>Array.from({length:n+1},(_,i)=>{ const a=i/n*2*PI; return skinHit(c,[sin(a),cos(a)*up[0],cos(a)*up[1]],.005); });
+    const nose=ring(ax(.62),[.77,.63],20),side=g=>curve([.66,.5,.3,.1,-.1].map(t=>{ const c=ax(t); return skinHit([0,c[1]+(t<.2?.02:0),c[2]-.03],[g,t<0?.35:0,t<0?-.1:0],.006); }),3),bit=g=>skinHit(ax(.78),[g,-.25,0],.004);
+    const brow=Array.from({length:13},(_,i)=>{ const a=mix(-1.5,1.5,i/12); return skinHit(ax(.02),[sin(a),cos(a)*.77,cos(a)*.63],.006); }),poll=Array.from({length:13},(_,i)=>{ const a=mix(-1.9,1.9,i/12); return skinHit([0,2.0,.64],[sin(a),cos(a),-.05],.006); }),throat=Array.from({length:13},(_,i)=>{ const a=mix(1.5,2*PI-1.5,i/12); return skinHit([0,1.97,.66],[sin(a),cos(a),0],.008); });
+    return tk={nose,side:[side(1),side(-1)],bit:[bit(1),bit(-1)],brow,poll,throat,eye:[1,-1].map(g=>skinHit([0,1.985,.79],[g,.12,.1],-.012))}; }
+  function horseHead(b,coat){ const hi=b.q>1,K=tackLines(),L={part:9,col:0x2a1a10,m:12,tile:S.leather,n:4,flat:.35},c=rgb(coat),pale=c[0]+c[1]+c[2]>1.2,HC=pale?0xb9b2a4:0x120d0a; crestOn=true;
+    const st=(p,r,up)=>tube(b,hi?p:p.filter((_,i)=>!(i%2)||i===p.length-1),r,{...L,...(up?{up}:{})}); st(K.nose,.011); st(K.brow,.011); st(K.poll,.012); st(K.throat,.008); for(const e of[0,1]){ const g=e?-1:1; st(K.side[e],.01); tube(b,[K.side[e][0],K.bit[e]],.008,L); if(hi) stud(b,K.bit[e],[g,0,0],.022,BRS,9);
+      const B=K.bit[e]; tube(b,curve([B,[B[0]+g*.05,B[1]-.07,B[2]-.25],[g*.2,1.66,.45],[g*.14,1.9,.2],[g*.05,1.98,.06]],hi?5:2),.007,{...L,n:hi?4:3}); }
+    // mane: falls on the right of the neck in uneven locks, with the roots crossing to the left
+    const cr0=curve([[0,1.755,.13],[0,1.845,.27],[0,1.99,.43],[0,2.08,.54],[0,2.17,.665]],8),n=hi?40:14,at2=u=>{ const q=u*(cr0.length-1),i=mn(cr0.length-2,q|0),t=q-i; return [0,1,2].map(j=>mix(cr0[i][j],cr0[i+1][j],t)); },len=u=>mix(.2,.27,sin(u*PI))*(.8+.34*hash(Math.round(u*n),5))*mix(.6,1,sm(0,.15,u));
+    const fall=(g,l,lift)=>(u,v)=>{ const p=at2(u),d=l(u)*v,w=mix(.155,.085,u),y=mn(1,d/.2),wv=.012*sin(u*47+v*3)*v; return [g*((v?w*Math.sqrt(1-(1-y)**2):0)+lift+wv),p[1]+.016*(1-v)-d,p[2]-.03*v-.02+.02*sin(u*23)*v]; },hair={part:9,col:HC,m:12,uv:(u,v)=>at(S.hair,tri(u*6),v*.92),k:(u,v)=>.55+.6*v};
+    sheet(b,n,hi?6:3,fall(1,len,.016),{...hair,c:[-1,1.9,.4],back:{...hair,d:.004},both:1}); sheet(b,n,2,fall(-1,u=>.045+.03*hash(Math.round(u*n),8),.01),{...hair,c:[1,1.9,.4]});
+    if(hi) sheet(b,8,4,(u,v)=>{ const x=(u-.5)*(.1-.05*v),p=skinHit([x,2.04-.13*v,.7+.1*v],[0,.77,.63],.008+.012*(1-v)); return [p[0]+.01*sin(v*4),p[1],p[2]]; },{...hair,uv:(u,v)=>at(S.hair,tri(u*2),v*(.8+.2*hash(Math.round(u*8)))),c:[0,1.9,.6]});
+    crestOn=false; b.tag=17; for(const e of K.eye) b.sph(.024,0x0b0604,...e,{part:9,m:2,seg:hi?10:6});
+    b.tag=16; for(const [x,l,w,z] of hi?[[0,1,.06,0],[.035,.86,.045,-.02],[-.035,.92,.045,.015],[.012,.74,.05,-.045],[-.015,1.07,.034,.03]]:[[0,1,.075,0]]){ const Y=y=>1.5-(1.5-y)*l,T=curve([[x*.3,1.5,-1.32],[x*.6,1.5,-1.43],[x,Y(1.34),-1.52+z],[x*1.3,Y(1.06),-1.55+z],[x*1.5+.02,Y(.78),-1.53+z],[x*1.2+.03,Y(.46),-1.49+z*1.6]],hi?5:2); tube(b,T,t=>t<.2?mix(.022,w*.75,t/.2):w*mix(.75,1,sm(.2,.5,t))*(1-sm(.5,1,t)*.94),{...hair,n:hi?8:5,flat:.8,uv:(u,v)=>at(S.hair,tri(u),v*.95),k:(u,v)=>.55+.35*hash(Math.round(u*8),3+l*9)}); } b.tag=0; }
 
   /* ---- war elephant ---- */
   function elephant(b){ const hi=b.q>1,C=0x857b70,N=hi?26:b.q?14:9,skinned={m:14,part:9},grow=(Rg,n)=>{ const o=[]; for(let i=0;i<Rg.length-1;i++) for(let s=0;s<n;s++){ const t=s/n,g=j=>{ const a=Rg[mx(0,i-1)][j],p=Rg[i][j],c=Rg[i+1][j],d=Rg[mn(Rg.length-1,i+2)][j]; return .5*(2*p+(c-a)*t+(2*a-5*p+4*c-d)*t*t+(3*p-a-3*c+d)*t**3); }; o.push([g(0),g(1),mx(.01,g(2)),mx(.01,g(3))]); } o.push(Rg.at(-1)); return o; };
@@ -305,6 +328,6 @@ const GEAR=(()=>{
     if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b);
   }
   const units={man:(b,s)=>dress(b,s)};
-  return {man,far,elephant,cannon,saddle};
+  return {man,far,elephant,cannon,saddle,horseMesh,horseHead};
 })();
 function dress(b,s){ man(b,s); } // the whole soldier, from units.js
