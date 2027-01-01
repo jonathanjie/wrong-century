@@ -11,6 +11,7 @@ Three.js, no build step. Serve the folder and open it:
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
+| `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `game.js` | Soldier behaviour, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
@@ -35,5 +36,7 @@ All of them are CC0 (public domain). The two libraries load from jsDelivr: [Thre
 | Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
+
+The film tone curve is the published polynomial fit of AgX, a colour transform by Troy Sobotka.
 
 Armour, weapons, clothing details, elephant, cannon, Apache and jet are built in `units.js`.

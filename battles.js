@@ -74,7 +74,7 @@ const BATTLES = [
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] }
 ];
 const SKIES = {
-  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:-1.1,el:.24,tint:0xd8ccb0,grass:0xd9cf9a},
+  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
   noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.84,tint:0xe6e2b8,grass:0xd6d79c},
   dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c},
   overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
