@@ -22,7 +22,7 @@ const PERF=(()=>{
   const sm=renderer.shadowMap,draw0=sm.render; sm.render=function(...a){ for(const p of proxies){ p.count=p.userData.of.userData.all??p.userData.of.count; p.visible=p.count>0; } draw0.apply(sm,a); for(const p of proxies) p.visible=false; };
   // A machine that falls behind first draws everybody a little simpler, and nobody is taken off the field. Only the next battle is fought with fewer men.
   // ease: share of the detail in use; room: share of the men the next battle may have; fought: seconds of battle measured so far.
-  let ease=1,room=1,fought=0; function pace(dt,avg){ fought+=dt; if(avg>.0225) ease=Math.max(.5,ease-dt*.12); else if(avg<.0178) ease=Math.min(1,ease+dt*.02); }
+  let ease=1,room=1,fought=0; function pace(dt,avg){ fought+=dt; if(avg>.0195) ease=Math.max(.5,ease-dt*.12); else if(avg<.0178) ease=Math.min(1,ease+dt*.02); }
   function fewer(){ if(fought>15) room=ease<.75?Math.max(.5,room*.75):ease>.97?Math.min(1,room*1.25):room; fought=0; return room; } // asked once, when a battle is drawn up
   // Keep the triangles in the two finest bodies under a budget by drawing their rings in when men crowd round.
   const BUD=()=>(gfx==='high'?[430e3,480e3]:gfx==='medium'?[240e3,260e3]:[75e3,75e3]).map(v=>v*ease);

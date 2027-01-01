@@ -21,6 +21,7 @@ let aoRT=null,aoQ=null; function aoPass(W,Hh){ const w=W>>1,h=Hh>>1; if(!aoRT){ 
    vec2 g=mod(floor(gl_FragCoord.xy),4.); float n=g.x+g.y*4.,a=n*.3927,ph=fract(n*.618); for(int i=0;i<12;i++){ float f=(float(i)+ph)/12.; a+=2.4; vec2 q=u+vec2(cos(a)*pj.y/pj.x,sin(a))*s*f; vec3 d=vp(q)-P; float l=dot(d,d); o+=max(0.,dot(d,N)-.012*z*.3-.01)/(l+.02*R)*step(l,R*R*2.)*R; }
    float thin=max(min(abs(xa.z),abs(xb.z)),min(abs(ya.z),abs(yb.z)))/z; gl_FragColor=vec4(mix(clamp(1.-o*.17,.25,1.),1.,max(smoothstep(40.,90.,z),smoothstep(.006,.03,thin))),z,0.,1.); }`})); } else aoRT.setSize(w,h); aoQ.material.uniforms.px.value.set(1/W,1/Hh);
   const p=new THREE.Pass(); p.needsSwap=false; p.render=(r,wb,rb)=>{ const q=aoQ.material.uniforms; q.tZ.value=rb.depthTexture; q.pj.value.copy(grade.uniforms.pj.value); r.setRenderTarget(aoRT); aoQ.render(r); }; return p; }
+aoPass.size=(W,Hh)=>{ aoRT.setSize(W>>1,Hh>>1); aoQ.material.uniforms.px.value.set(1/W,1/Hh); };
 
 /* ---------- haze ---------- */
 // Haze takes the colour of the sky behind it, glows towards the sun, and lies thicker near the ground.

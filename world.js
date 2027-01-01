@@ -2,7 +2,7 @@
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const store={get(k,d){ try{ return JSON.parse(localStorage.getItem('wc.'+k))??d; }catch{ return d; } },set(k,v){ try{ localStorage.setItem('wc.'+k,JSON.stringify(v)); }catch{} }};
-let gfx=store.get('gfx',COARSE?'low':'high');
+let gfx=store.get('gfx','auto'); if(gfx==='auto') gfx=COARSE?'low':'high'; // auto.js decides
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('view'),antialias:true,powerPreference:'high-performance'});
 renderer.physicallyCorrectLights=false; renderer.outputEncoding=THREE.sRGBEncoding; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(70,1,.04,900); scene.add(camera); camera.rotation.order='YXZ';
@@ -204,7 +204,10 @@ const GRADE={uniforms:{tDiffuse:{value:null},tZ:{value:null},tA:{value:null},px:
  void main(){ vec2 c=u-.5; float r=dot(c,c); vec2 o=c*(.0012+shock*.03)*(.3+r*3.); vec3 k=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); if(shock>.02){ for(int i=1;i<5;i++) k+=texture2D(tDiffuse,u-c*shock*.05*float(i)).rgb; k/=5.; }
  if(ao>.5){ vec3 nb=texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb; k=max(k+clamp((k-nb*.25)*.3,-k*.15,k*.15),0.); k*=occ(); } k=film(k*adm); float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,1.-shock*.6-hurt*.45); k*=mix(vec3(.985,1.,1.02),vec3(1.012,1.,.975),l); k*=1.-r*(.3+hurt*.9); k=mix(k,vec3(.3,.01,.01),hurt*smoothstep(.1,.6,r)*.85);
  k+=(fract(sin(dot(u*(1.+fract(t)),vec2(12.9898,78.233)))*43758.5453)-.5)*.02; gl_FragColor=vec4(k,1.); }`};
-function resize(){ const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,gfx==='high'?1.5:gfx==='medium'?1:COARSE?1.1:.8); renderer.setPixelRatio(pr); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); pMat.uniforms.h.value=h*pr*.9; composer=null;
+const sharp=()=>Math.min(devicePixelRatio,gfx==='high'?1.5:gfx==='medium'?1:COARSE?1.1:.8)*AUTO.k;
+// Same picture with more or fewer pixels: nothing is built anew, so it can happen in the middle of a battle.
+function rescale(){ const w=innerWidth,h=innerHeight,pr=sharp(); renderer.setPixelRatio(pr); pMat.uniforms.h.value=h*pr*.9; if(!composer) return; const W=Math.round(w*pr),Q=Math.round(h*pr); composer.setSize(W,Q); aoPass.size(W,Q); grade.uniforms.px.value.set(1/W,1/Q); }
+function resize(){ const w=innerWidth,h=innerHeight,pr=sharp(); renderer.setPixelRatio(pr); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); pMat.uniforms.h.value=h*pr*.9; if(composer){ composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); bloom.dispose(); composer=null; }
   if(gfx!=='low'&&THREE.EffectComposer){ const rt=new THREE.WebGLRenderTarget(w*pr,h*pr,{type:THREE.HalfFloatType,samples:gfx==='high'?4:2}); rt.depthTexture=new THREE.DepthTexture(rt.width,rt.height,THREE.UnsignedIntType); composer=new THREE.EffectComposer(renderer,rt); composer.addPass(new THREE.RenderPass(scene,camera)); composer.addPass(aoPass(rt.width,rt.height)); bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w/2,h/2),.32,.55,1); composer.addPass(bloom); grade=new THREE.ShaderPass(GRADE); composer.addPass(grade); grade.uniforms.px.value.set(1/(w*pr),1/(h*pr)); grade.uniforms.tA.value=aoRT.texture; }
   renderer.toneMapping=composer?THREE.NoToneMapping:THREE.CustomToneMapping; renderer.toneMappingExposure=EXPO;
   const sm=gfx!=='low'; if(renderer.shadowMap.enabled!==sm){ renderer.shadowMap.enabled=sm; scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); } sunL.castShadow=sm; const ms=gfx==='high'?2048:1024; if(sunL.shadow.mapSize.x!==ms){ sunL.shadow.mapSize.set(ms,ms); sunL.shadow.map?.dispose(); sunL.shadow.map=null; } }
