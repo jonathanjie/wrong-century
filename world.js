@@ -141,7 +141,7 @@ function plant(geo,mat,list,shadow){ const m=new THREE.InstancedMesh(geo,mat,lis
 function rough(geo,a){ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+a*(Math.sin(x*5.1+y*3.3)*Math.cos(z*4.7+y)+.5*Math.sin(x*11+z*9)); p.setXYZ(i,x*k,y*k,z*k); } geo.computeVertexNormals(); return geo; }
 function setLand(b){
   if(land){ scene.remove(land); land.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
-  land=new THREE.Group(); scene.add(land); T={kind:b.terrain,stakes:b.stakes,solid:[]}; const s=SKIES[b.sky],k=b.terrain,hi=gfx==='high';
+  PERF.clearLand(); land=new THREE.Group(); scene.add(land); T={kind:b.terrain,stakes:b.stakes,solid:[]}; const s=SKIES[b.sky],k=b.terrain,hi=gfx==='high';
   { const set=(k,f)=>{ gU['t'+k].value=getT('g_'+f+'.webp',1); gU['t'+k+'n'].value=getT('g_'+f+'_n.jpg'); }; set('A',s.snow?'snow':k==='pass'?'dirt':'grass'); set('B',s.rain||k==='redoubt'||k==='hill'||s.snow?'mud':'dirt'); set('C','cliff'); gU.g1.value.set(s.tint||0xffffff); } gU.bare.value={pass:.72,plain:.45,hill:.35,woods:.95,redoubt:.6}[k]; gU.wet.value=s.rain?1:0; gU.snowy.value=s.snow?1:0; T.snow=!!s.snow; gU.dirt.value.set(s.snow?0xa9aeb0:s.rain?0x453e36:0x7a7062);
   const g=new THREE.PlaneGeometry(560,560,220,220).rotateX(-1.5708),p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,H(p.getX(i),p.getZ(i))); g.computeVertexNormals();
   const gm=new THREE.Mesh(g,groundMat); gm.receiveShadow=true; gm.castShadow=k==='pass'; land.add(gm);
