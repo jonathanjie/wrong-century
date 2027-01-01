@@ -1,0 +1,36 @@
+[package]
+name = "wrong-century-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The battle itself: soldiers, companies, blows, shots and falling bodies. See README.md in this folder."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The same engine, and the same version, as @dimforge/rapier3d-compat 0.21.0, which ragdoll.js used to load.
+rapier3d = { version = "=0.36.0", default-features = false, features = ["dim3", "f32", "std"] }
+
+[features]
+# Notes the line of every random draw. For comparing with the JavaScript rules; see base.rs.
+trace = []
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.test]
+opt-level = 2
+
+# For trying things out: cargo build --profile quick
+[profile.quick]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = false
