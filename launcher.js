@@ -6,7 +6,7 @@ const LN=(()=>{
   const T1={fire:.11,free:.4,open:.5,slid:.72,case:.7,pouch:1.0,show:1.14,in:1.42,seat:1.5,shut:1.68,end:1.95};
   const G1={up:.3,fire:.4,down:.85,swap:1.05,free:1.25,end:2.4};
   const S={p:null}; let gus=null,M=null,G40=null,CASE=null; const loose=[];
-  const fresh=()=>{ Object.assign(S,{p:P,t:-1,loaded:true,shot:false,thrown:true,held:false,hush:0,lev:0,w:0,force:false,want:0,sl:0,snd:0}); loose.length=0; };
+  const fresh=()=>{ Object.assign(S,{p:P,t:-1,loaded:true,shot:false,thrown:true,held:false,hush:0,lev:0,w:0,force:false,want:0,sl:0,snd:0,jump:false,shown:null,off:[0,0,0,0,0,0,0,0]}); loose.length=0; };
   const sync=()=>{ if(S.p!==P) fresh(); };
   const tr=(k,t)=>{ let i=0; while(i<k.length-1&&t>=k[i+1][0]) i++; const a=k[i],b=k[Math.min(i+1,k.length-1)],u=b===a?1:clamp((t-a[0])/(b[0]-a[0]),0,1),e=u*u*(3-2*u); return [1,2,3,4,5,6].map(j=>lerp(a[j],b[j],e)); };
 
@@ -49,7 +49,7 @@ const LN=(()=>{
   function step(dt){ if(!K_()) return false; sync(); S.lev+=((S.held?1:0)-S.lev)*(1-Math.exp(-dt*(S.held?19:9)));
     if(S.t<0){ P.qcd=0; if(S.want&&time-S.want<.4&&P.q>0&&S.loaded){ S.want=0; begin(0); } else if(marine()&&!S.loaded&&P.q>0&&P.rel<=0&&!keys.fire){ begin(T1.free); S.thrown=true; } else return false; }
     if(kitId==='gunner') return stepG(dt);
-    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
+    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
     S.t+=dt; P.qcd=Math.max(.01,T1.end-S.t);
     if(!S.shot&&S.t>=T1.fire){ S.shot=true; launch(); }
     if(at(T1.open,t0)) click(0,2600,.26); if(at(T1.slid,t0)){ click(0,1500,.3,.06); } if(at(T1.case,t0)&&!S.thrown){ S.thrown=true; drop(); }
@@ -88,12 +88,16 @@ const LN=(()=>{
   function pose(g,o,dt){ if(!M) return; sync(); dt=Math.min(dt,.034);
     if(kitId==='gunner'){ poseG(g,dt); return; } gus.visible=false; const t=S.t,on=t>=0,L=M.hand;
     // the barrel runs forward on its rail, and a spring carries the stop
-    const want=!on?0:S.held?S.open||0:t<T1.open?(S.open||0):t<T1.seat?OPEN*ease(T1.open,T1.slid,t):OPEN*(1-ease(T1.seat,T1.shut,t)**2); const sl=!on?0:t>=T1.free&&t<T1.open&&!S.open?0:want; S.open=sl; M.bar.position.z=sl;
+    let sl=!on||t<T1.open?0:t<T1.seat?OPEN*ease(T1.open,T1.slid,t):OPEN*(1-ease(T1.seat,T1.shut,t)**2);
     // the gun: held still for the shot, then rolled over so that the breech can be reached
-    const f=on?bump(t,0,.1,.22,.44):0,r=on?bump(t,T1.free,T1.slid-.06,T1.shut-.03,T1.end)*(1-S.lev):0,push=on?bump(t,T1.fire,T1.fire+.035,T1.fire+.05,.46):0,j=on?bump(t,T1.in-.05,T1.in,T1.in+.02,T1.in+.1):0,a=P.ads; S.r=r;
+    const f=on?bump(t,0,.1,.22,.44):0,r0=on?bump(t,T1.free,T1.slid-.06,T1.shut-.03,T1.end)*(1-S.lev):0,push=on?bump(t,T1.fire,T1.fire+.035,T1.fire+.05,.46):0,j=on?bump(t,T1.in-.05,T1.in,T1.in+.02,T1.in+.1):0,a=P.ads,F=S.off;
+    // firing in the middle of a reload sets the clock back to an earlier step. Carry what was on screen across and let it fade, or the gun would snap.
+    if(S.jump){ S.jump=false; S.carry=true; } const fade=Math.exp(-dt*13); for(let i=0;i<8;i++) F[i]*=fade; if(S.carry&&S.shown){ F[6]=S.shown[6]-sl; F[7]=S.shown[7]-r0; } sl+=F[6]; const r=r0+F[7]; M.bar.position.z=sl;
     const R=LN.turn; g.position.x+=-f*.012*(1-a)+r*R[0]; g.position.y+=f*.012*(1-a)+r*R[1]+j*.006; g.position.z+=push*.035*(1-a*.6)+r*R[2]-j*.008; g.rotation.x+=r*R[3]+push*.03; g.rotation.y+=r*R[4]; g.rotation.z+=r*R[5];
     // the left hand
-    const u=P.rel>0?clamp(1-P.rel/K_rel(),0,1):1,b=u<1?1-bump(u,.03,.14,.84,.98):1; const q=on?tr(HAND,t):H0; const tw=on&&!S.held?1:0; S.w=P.rel<=0&&tw&&t<.02?1:S.w+(tw-S.w)*(1-Math.exp(-dt*17)); const p=L.position,e=L.rotation,w=S.w; p.set(lerp(p.x+H0[0]*b,q[0],w),lerp(p.y+H0[1]*b,q[1],w),lerp(p.z+H0[2]*b,q[2],w)); e.set(lerp(e.x,q[3],w),lerp(e.y,q[4],w),lerp(e.z,q[5],w)); if(w>.5&&u<1&&u>.36&&u<.62) VM.marine.mag.visible=false;
+    const u=P.rel>0?clamp(1-P.rel/K_rel(),0,1):1,b=u<1?1-bump(u,.03,.14,.84,.98):1; const q=on?tr(HAND,t):H0; const tw=on&&!S.held?1:0; S.w=P.rel<=0&&tw&&t<.02?1:S.w+(tw-S.w)*(1-Math.exp(-dt*17)); const p=L.position,e=L.rotation,w=S.w; p.set(lerp(p.x+H0[0]*b,q[0],w),lerp(p.y+H0[1]*b,q[1],w),lerp(p.z+H0[2]*b,q[2],w)); e.set(lerp(e.x,q[3],w),lerp(e.y,q[4],w),lerp(e.z,q[5],w));
+    { const v=[p.x,p.y,p.z,e.x,e.y,e.z]; if(S.carry&&S.shown) for(let i=0;i<6;i++) F[i]=S.shown[i]-v[i]; S.carry=false; for(let i=0;i<6;i++) v[i]+=F[i]; p.set(v[0],v[1],v[2]); e.set(v[3],v[4],v[5]); S.shown=[...v,sl,r]; }
+    if(w>.5&&u<1&&u>.36&&u<.62) VM.marine.mag.visible=false;
     // the fresh round rides in the hand, goes up the barrel, and shuts in with it
     const n=M.nade,carry=on&&!S.held&&P.q>0&&t>T1.pouch&&t<T1.in-.13,push2=on&&t>=T1.in-.13&&(S.loaded||P.q>0)&&t<T1.shut+.02; n.visible=carry||push2; if(carry){ const d=HAND[8]; n.position.set(p.x-d[1],AX+p.y-d[2],.202+p.z-d[3]); n.rotation.set((1-ease(T1.show,T1.in-.13,t))*.5,0,0); } else if(push2){ n.position.set(0,AX,t<T1.in?lerp(.202,.196+OPEN,ease(T1.in-.13,T1.in,t)):.196+sl); n.rotation.set(0,0,0); } }
   const K_rel=()=>KITS[kitId].p.rel;
@@ -104,8 +108,8 @@ const LN=(()=>{
     flashAt(mz.x+d.x*.5,mz.y+d.y*.5,mz.z+d.z*.5,1.5,.06,6); for(let i=0;i<14;i++) puff(mz.x+d.x*.3,mz.y+d.y*.3,mz.z+d.z*.3,d.x*rnd(2,13)+rnd(-1.6,1.6),d.y*rnd(2,8)+rnd(-.6,1.4),d.z*rnd(2,13)+rnd(-1.6,1.6),{c:i<4?[8,3.6,1]:[.55,.53,.5],s:rnd(.2,.5),gr:1.5,l:i<4?.09:rnd(.6,1.5),a:.42,k:3.4});
     // the blast goes out of the back as hard as the shell goes out of the front, and lifts the ground behind and beside you
     const bx=P.x-Math.sin(P.yaw)*1.2,bz=P.z-Math.cos(P.yaw)*1.2; for(let i=0;i<26;i++){ const v=rnd(6,30),s=rnd(-.3,.3),x=-Math.sin(P.yaw+s),z=-Math.cos(P.yaw+s); puff(bx,P.y+1.5,bz,x*v,rnd(-2,3),z*v,{c:i<5?[7,3,.8]:pick([DUST(),[.5,.48,.45]]),s:rnd(.4,.9),gr:2.6,l:i<5?.1:rnd(.9,2.4),a:.42,k:3}); } for(let i=0;i<20;i++){ const a=rnd(6.283),x=P.x+Math.cos(a)*1.1,z=P.z+Math.sin(a)*1.1; puff(x,H(x,z)+.15,z,Math.cos(a)*rnd(2,7),rnd(.2,1.1),Math.sin(a)*rnd(2,7),{c:DUST(),s:rnd(.3,.6),gr:1.5,l:rnd(.7,1.6),a:.3,k:3}); } OWN.behind(); }
-  function poseG(g,dt){ const t=S.t,on=t>=0; S.kick=(S.kick||0)*Math.exp(-dt*7); if(!on){ gus.visible=false; return; } const away=bump(t,0,.2,G1.swap-.12,G1.free),up=ease(.1,G1.up+.04,t)*(1-ease(G1.down,G1.swap,t)); g.position.y-=away*.55; g.position.x+=away*.08; g.rotation.x-=away*.5; if(away>.97) g.visible=false; gus.visible=up>.01; const a=P.ads,br=Math.sin(time*1.55)*.002;
+  function poseG(g,dt){ const t=S.t,on=t>=0; S.kick=(S.kick||0)*Math.exp(-dt*7); if(!on){ gus.visible=false; return; } const away=bump(t,0,.2,G1.swap-.12,G1.free),up=ease(.03,G1.up,t)*(1-ease(G1.down,G1.swap,t)); g.position.y-=away*.55; g.position.x+=away*.08; g.rotation.x-=away*.5; if(away>.97) g.visible=false; gus.visible=up>.01; const a=P.ads,br=Math.sin(time*1.55)*.002;
     gus.position.set(lerp(.3,lerp(.155,.118,a),up),lerp(-.62,-.15,up)+br,-.3+S.kick*.1-(1-up)*.1); gus.rotation.set((1-up)*-.75+S.kick*.05,Math.PI+(1-up)*.5,(1-up)*.35+S.kick*.03); }
 
-  const clear=()=>{ S.p=null; S.open=0; loose.length=0; if(gus) gus.visible=false; };
+  const clear=()=>{ S.p=null; loose.length=0; if(gus) gus.visible=false; };
   return {S,T1,turn:[.015,.06,-.09,.24,.7,.45],build,clear,press,step,pose,flight,dud,crack,arc,down:()=>marine()&&S.p===P&&S.t>=T1.free&&!S.held&&S.t<T1.shut,steady:()=>S.p===P&&S.t>=0&&!S.held,firing:()=>S.p===P&&S.t>=0&&S.t<(kitId==='gunner'?G1.free:T1.free),get gus(){ return gus; }}; })();
