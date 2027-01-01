@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
 <link rel="stylesheet" href="style.css"></head><body data-s="menu">
 <canvas id="view" aria-label="Battlefield"></canvas>
-<main id="menu">
+<main id="menu"><div class="scroll">
   <h1><span>Wrong</span> <em>Century</em></h1>
   <p class="lead">You have a time machine and modern kit. Pick a battle that was lost.</p>
   <h2>Battle</h2><div id="battles" class="pick"></div>
@@ -26,7 +26,7 @@
   <div id="ammo"><p><strong id="h-mag"></strong> <span id="h-res"></span></p><p id="a-p"></p><div id="q-box" class="ab"><b id="a-q"></b><span id="n-q"></span></div><div id="f-box" class="ab"><b id="a-f"></b><span id="n-f"></span></div></div>
   <div id="touch"><button data-k="pause" type="button">Pause</button><button data-k="fire" type="button">Fire</button><button data-k="q" type="button">Q</button><button data-k="f" type="button">F</button><button data-k="aim" type="button">Aim</button><button data-k="r" type="button">Reload</button><button data-k="up" id="t-up" type="button">Up</button><button data-k="dn" id="t-dn" type="button">Down</button></div>
   <div id="stick" hidden><i id="knob"></i></div>
-</section>
+</div></section>
 <section id="pause" class="card" hidden><h2>Paused</h2><div class="row"><button id="p-resume" class="main" type="button">Resume</button><button id="p-restart" type="button">Restart</button><button id="p-quit" type="button">Leave battle</button></div></section>
 <section id="result" class="card" hidden><p id="r-year"></p><h2 id="r-title"></h2><p id="r-body"></p><dl id="r-stats"></dl><div class="row"><button id="r-again" class="main" type="button">Fight again</button><button id="r-menu" type="button">Other battles</button><button id="r-copy" type="button">Copy result</button></div></section>
 <section id="forge" class="card" hidden><h2>Build a battle</h2><p>Set it up, then play it or send the code to a friend.</p>
@@ -39,7 +39,7 @@
   <label class="w">If you win, history says <input id="f-win" maxlength="300"></label>
   <label class="w">Battle code (paste one here to load it) <textarea id="f-code" rows="3" spellcheck="false"></textarea></label></div>
   <p id="f-msg" role="status"></p><div class="row"><button id="f-play" class="main" type="button">Save and choose kit</button><button id="f-copy" type="button">Copy code</button><button id="f-load" type="button">Load pasted code</button><button id="f-back" type="button">Back</button></div></section>
-<div id="flash"></div>
+<p id="load" role="status">Loading</p><div id="flash"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -47,5 +47,6 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="assets/body.js"></script><script src="assets/props.js"></script><script src="assets/tank.js"></script><script src="assets/skies.js"></script>
 <script src="battles.js"></script><script src="units.js"></script><script src="world.js"></script><script src="game.js"></script>
 </body></html>

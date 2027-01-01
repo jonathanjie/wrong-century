@@ -9,10 +9,30 @@ Three.js, no build step. Serve the folder and open it:
 | File | What is in it |
 | --- | --- |
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
-| `units.js` | Soldiers, animals and machines |
+| `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `game.js` | Soldier behaviour, weapons, player, screens |
+| `assets/` | Packed models, skies and textures the game loads |
+| `tools/` | Python scripts that made `assets/` from the original downloads |
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
+
+You can also build a battle inside the game and share it as a code that starts with `WC1.`.
+
+## Rebuilding the assets
+
+You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
+
+## Where the assets come from
+
+All of them are CC0 (public domain).
+
+| Asset | Source |
+| --- | --- |
+| Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
+| Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
+| M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
+
+Armour, weapons, clothing details, elephant, cannon, Apache and jet are built in `units.js`.

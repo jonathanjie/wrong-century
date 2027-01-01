@@ -65,30 +65,30 @@ const BATTLES = [
   terrain:'redoubt', sky:'smoke',
   fact:'About 250,000 men and over a thousand guns met on the road to Moscow. Some 70,000 were killed or wounded in a single day. The French took the great redoubt, then a burned and empty Moscow, then the long way home.',
   goal:'Hold the redoubt. Take out the guns.',
-  allies:[{u:'russian',n:220,w:40}],
-  waves:[{t:0,u:'cannon',n:7,a:0,d:118,w:7,hold:1,gap:9},{t:0,u:'french',n:170,a:0,d:84,w:34},{t:32,u:'french',n:130,a:40,d:100,w:26,msg:'A column on the left'},
-    {t:58,u:'cuirassier',n:70,a:-35,d:115,w:18,msg:'Cuirassiers'},{t:84,u:'guard',n:170,a:0,d:105,w:30,msg:'He has sent in the Imperial Guard'}],
+  allies:[{u:'russian',n:280,w:46}],
+  waves:[{t:0,u:'cannon',n:5,a:0,d:118,w:5,hold:1,gap:9},{t:0,u:'french',n:112,a:0,d:84,w:34},{t:32,u:'french',n:84,a:40,d:100,w:26,msg:'A column on the left'},
+    {t:58,u:'cuirassier',n:42,a:-35,d:115,w:18,msg:'Cuirassiers'},{t:84,u:'guard',n:92,a:0,d:105,w:30,msg:'He has sent in the Imperial Guard'}],
   boss:{name:'Napoleon',t:84,a:0,d:116,u:'fcommander'},
   barks:['“Sire, the Russians have a… a very angry bird.”','“Never interrupt your enemy when he has one of those.”','“Form square!” “Against what side?” “Up!”'],
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] }
 ];
 const SKIES = {
-  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:-1.1,el:.42},
-  noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.9},
-  dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.6},
-  overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:.8},
-  rain:{n:'Rain',top:0x5d7281,hor:0xaab7b8,sun:0xdfe6e6,si:.65,amb:.85,g1:0x7c6a4c,g2:0x6c7546,fog:.0095,az:.7,el:.8,rain:1},
-  smoke:{n:'Gun smoke',top:0x6f8fa6,hor:0xe7d3c0,sun:0xffe3bd,si:1.05,amb:.72,g1:0x8a9450,g2:0x66803f,fog:.0068,az:-1.2,el:.5},
-  snow:{n:'Snow',top:0x8fb2c9,hor:0xe9f0f3,sun:0xfff1dc,si:.95,amb:.85,g1:0xeef3f6,g2:0xd7e1e6,fog:.008,az:.8,el:.5,snow:1}
+  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:-1.1,el:.24,tint:0xd8ccb0,grass:0xd9cf9a},
+  noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.84,tint:0xe6e2b8,grass:0xd6d79c},
+  dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c},
+  overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
+  rain:{n:'Rain',top:0x5d7281,hor:0xaab7b8,sun:0xdfe6e6,si:.65,amb:.85,g1:0x7c6a4c,g2:0x6c7546,fog:.0095,az:.7,el:.7,tint:0xb5b49a,grass:0xa9ab84,rain:1},
+  smoke:{n:'Gun smoke',top:0x6f8fa6,hor:0xe7d3c0,sun:0xffe3bd,si:1.05,amb:.72,g1:0x8a9450,g2:0x66803f,fog:.0068,az:-1.2,el:.26,tint:0xd6d6ae,grass:0xc9c795},
+  snow:{n:'Snow',top:0x8fb2c9,hor:0xe9f0f3,sun:0xfff1dc,si:.95,amb:.85,g1:0xeef3f6,g2:0xd7e1e6,fog:.008,az:.8,el:.36,snow:1}
 };
 const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort'};
 const KITS = {
   marine:{n:'Marine rifleman',s:'On foot. The one you daydream about.',mult:3,hp:100,arm:{melee:1,shot:1,ball:1},eye:1.7,
-    p:{n:'M27 rifle',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:.9}, f:{n:'A-10 gun run',cd:38}},
+    p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:.9}, f:{n:'A-10 gun run',cd:38}},
   gunner:{n:'Machine gunner',s:'On foot, slower, far louder.',mult:2.4,hp:130,arm:{melee:.85,shot:.9,ball:1},eye:1.7,
     p:{n:'M240 machine gun',rpm:800,mag:100,res:600,dmg:2.2,spread:.014,pen:4,rel:3.4}, q:{n:'Carl Gustaf rocket',max:7,cd:2}, f:{n:'Mortar barrage',cd:34}},
-  tank:{n:'M1 Abrams',s:'Seventy tons. They have spears.',mult:1.3,hp:100,arm:{melee:.05,shot:.03,ball:.45},
+  tank:{n:'M1 Abrams',s:'Seventy tons. They have spears.',mult:1.3,hp:100,arm:{melee:.05,shot:.03,ball:.22},
     p:{n:'.50 cal',rpm:560,mag:150,res:Infinity,dmg:4,spread:.01,pen:5,rel:3}, q:{n:'120 mm shell',max:Infinity,cd:2.6}, f:{n:'Canister shot',cd:11}},
   apache:{n:'AH-64 Apache',s:'Frankly unfair. Recommended.',mult:1,hp:100,arm:{melee:0,shot:.16,ball:.7},
     p:{n:'30 mm chain gun',rpm:600,mag:120,res:Infinity,dmg:4,spread:.012,pen:1,rel:3.2,boom:2.1}, q:{n:'Hydra rockets',max:Infinity,cd:2.2}, f:{n:'Hellfire salvo',cd:20}}

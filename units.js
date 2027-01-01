@@ -3,62 +3,94 @@
 // Parts: 0 upper body, 1/2 thighs, 4/5 shins, 3 right arm, 6 left arm, 9 rigid, 11/12 animal legs.
 // Surfaces: 0 cloth, 1 skin, 2 metal, 3 leather and wood, 4 mail.
 THREE.ColorManagement.legacyMode = false;
-const SKIN=0xb98060, STEEL=0x9aa3a8, BRONZE=0xa9752f, WOOD=0x5b3b22;
-const SURF=new Map([[SKIN,1],[0x8d5c3e,1],[STEEL,2],[BRONZE,2],[0xe0b63c,2],[0x8b959b,2],[0xc4ccd0,2],[WOOD,3],[0x3a2a1c,3],[0x7a4d2c,3],[0x7f8990,4],[0x848d92,4],[0x9aa3a9,2],[0x7d868b,4]]);
+const SKIN=0xd8a688, STEEL=0x9aa3a8, BRONZE=0xa9752f, WOOD=0x5b3b22;
+const SURF=new Map([[SKIN,1],[0xa06a48,1],[STEEL,2],[BRONZE,2],[0xe0b63c,2],[0x8b959b,2],[0xc4ccd0,2],[WOOD,3],[0x3a2a1c,3],[0x7a4d2c,3],[0x7f8990,4],[0x848d92,4],[0x9aa3a9,2],[0x7d868b,4]]);
 class Build {
-  constructor(q=1){ this.q=q; this.p=[]; this.n=[]; this.c=[]; this.a=[]; this.ox=this.oy=this.oz=0; this.part=0; this.M=null; }
+  constructor(q=1){ this.q=q; this.p=[]; this.n=[]; this.c=[]; this.a=[]; this.w=[]; this.t=[]; this.ox=this.oy=this.oz=0; this.part=0; this.M=null; }
   add(g,col,x,y,z,o={}){
     g=g.index?g.toNonIndexed():g;
     if(o.s) g.scale(...o.s);
     if(o.rx) g.rotateX(o.rx); if(o.rz) g.rotateZ(o.rz); if(o.ry) g.rotateY(o.ry); if(o.quat) g.applyQuaternion(o.quat);
     g.translate(x,y,z); if(this.M) g.applyMatrix4(this.M); g.translate(this.ox,this.oy,this.oz);
-    const P=g.attributes.position.array,N=g.attributes.normal.array,C=new THREE.Color(col),part=o.part??this.part,m=o.m??SURF.get(col)??0;
-    const base=part>10?o.hip:this.oy;
-    for(let i=0;i<P.length;i+=3){ this.p.push(P[i],P[i+1],P[i+2]); this.n.push(N[i],N[i+1],N[i+2]); this.c.push(C.r,C.g,C.b); this.a.push(part,base,m); }
+    const P=g.attributes.position.array,N=g.attributes.normal.array,UV=g.attributes.uv?.array,C=new THREE.Color(col),part=o.part??this.part,m=o.m??SURF.get(col)??0;
+    const base=part>10&&part<13?o.hip:this.oy;
+    for(let i=0;i<P.length;i+=3){ this.p.push(P[i],P[i+1],P[i+2]); this.n.push(N[i],N[i+1],N[i+2]); this.c.push(C.r,C.g,C.b); this.a.push(part,base,m); this.w.push(0,0,0); this.t.push(0,0); }
     return this;
   }
-  seg(o,d){ return Math.max(o.min||4,this.q?(o.seg?Math.max(o.seg,d):d):Math.min(o.seg||5,5)); }
+  // one vertex, fully specified
+  v(x,y,z,nx,ny,nz,r,g,bl,part,m,w0,w1,w2,u=0,vv=0){ this.p.push(x+this.ox,y+this.oy,z+this.oz); this.n.push(nx,ny,nz); this.c.push(r,g,bl); this.a.push(part,this.oy,m); this.w.push(w0,w1,w2); this.t.push(u,vv); }
+  raw(k,col,m,x,y,z,ry,part){ const d=model(k),C=new THREE.Color(col),c=Math.cos(ry),s=Math.sin(ry); for(const i of d.i){ const a=i*3,X=d.p[a],Z=d.p[a+2],nx=d.q[a],nz=d.q[a+2]; this.v(X*c+Z*s+x,d.p[a+1]+y,-X*s+Z*c+z,nx*c+nz*s,d.q[a+1],-nx*s+nz*c,C.r,C.g,C.b,part,m,0,0,0); } }
+  fixBase(){ for(let i=1;i<this.a.length;i+=3) if(this.a[i]>1&&this.a[i-1]===3) this.a[i]-=1.16; }
+  seg(o,d){ return this.q>1?Math.max(o.seg||0,d+4):this.q?Math.max(5,Math.min(o.seg||7,9)):4; }
   box(w,h,d,col,x,y,z,o){ return this.add(new THREE.BoxGeometry(w,h,d),col,x,y,z,o); }
   cyl(a,b,h,col,x,y,z,o={}){ return this.add(new THREE.CylinderGeometry(a,b,h,o.raw||this.seg(o,10),1,!!o.open),col,x,y,z,o); }
-  sph(r,col,x,y,z,o={}){ return this.add(new THREE.SphereGeometry(r,this.seg(o,12),this.q?9:4),col,x,y,z,o); }
+  sph(r,col,x,y,z,o={}){ return this.add(new THREE.SphereGeometry(r,this.seg(o,12),this.q>1?11:this.q?6:3),col,x,y,z,o); }
   bone(a,c,r0,r1,col,o={}){ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...c),d=B.clone().sub(A),L=d.length(),m=A.clone().add(B).multiplyScalar(.5);
     return this.cyl(r1,r0,L,col,m.x,m.y,m.z,{...o,quat:new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}); }
-  lathe(pts,col,o={}){ return this.add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),this.q?16:6),col,0,0,0,o); }
+  lathe(pts,col,o={}){ return this.add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),this.q>1?28:this.q?12:6),col,0,0,0,o); }
   done(){
     const g=new THREE.BufferGeometry(),f=(a,k)=>new THREE.Float32BufferAttribute(a,k);
-    g.setAttribute('position',f(this.p,3)); g.setAttribute('normal',f(this.n,3)); g.setAttribute('color',f(this.c,3)); g.setAttribute('aP',f(this.a,3));
+    g.setAttribute('position',f(this.p,3)); g.setAttribute('normal',f(this.n,3)); g.setAttribute('color',f(this.c,3)); g.setAttribute('aP',f(this.a,3)); g.setAttribute('aW',f(this.w,3)); g.setAttribute('uv',f(this.t,2));
     g.computeBoundingSphere(); return g;
   }
 }
+// Scanned and sculpted models (see tools/), unpacked on first use.
+const modelCache={};
+function model(k){ if(modelCache[k]) return modelCache[k]; const d=MODELS[k],u=(b,T)=>new T(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer),o={p:Float32Array.from(u(d.p,Int16Array),v=>v/32767*d.s),q:Float32Array.from(u(d.q,Int8Array),v=>v/127),u:Float32Array.from(u(d.u,Uint16Array),v=>v/32767),i:u(d.i,d.w===4?Uint32Array:Uint16Array)}; for(const e of'rahkdmeo') if(d[e]) o[e]=Float32Array.from(u(d[e],Uint8Array),v=>v/255); return modelCache[k]=o; }
+function modelGeo(k,s=1){ const d=model(k),g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(d.p.map(v=>v*s),3)); g.setAttribute('normal',new THREE.BufferAttribute(d.q,3)); g.setAttribute('uv',new THREE.BufferAttribute(d.u,2)); g.setIndex(new THREE.BufferAttribute(d.i,1)); return g; }
+const HIP=.945,KNEE=.514;
+// Dresses the real body: modelled shirt, trousers and shoes go over photographed skin. Plate armour hugs the body itself.
+// Surfaces: 0 cloth, 1 skin or paint, 2 metal, 3 leather, 4 mail, 5 horse, 7 folded cloth, 8 folded camouflage, 9 shoe, 10 eye, 11 photographed skin.
+function body(b,s,ride,two,sk,boot,bare,only){
+  const nm=two?'rifle_':'shield_',lod=b.q>1?'hi':b.q?'mid':'lo',Cc=new THREE.Color(),S0=new THREE.Color(SKIN),metal=c=>SURF.get(c)??0,tunic=s.body!==sk&&s.body!==SKIN,dark=new THREE.Color(s.skin?0x17100c:0x35241a),tall=!bare&&!s.camo;
+  const shirt=b.q&&tunic&&metal(s.body)!==2,pants=b.q&&!bare&&metal(s.legs)!==2,sl=b.q&&s.sleeve&&metal(s.sleeve)!==2,short=b.q&&tunic&&!s.sleeve,fold=c=>{ const m=metal(c); return m?m:s.camo&&c===CAMO?8:7; };
+  const layer=(d,paint)=>{ const n=d.p.length/3,L=new Array(n);
+    for(let i=0;i<n;i++){ const a=i*3,y0=d.p[a+1]; let x=d.p[a],y=y0,z=d.p[a+2],nx=d.q[a],ny=d.q[a+1],nz=d.q[a+2]; const r=Math.round(d.r[i]*255),sg=d.d[i]>.5?1:-1,P=paint(i,r,x,y,z,nz,sg); if(!P) continue;
+      const k=(.38+.62*Math.pow(d.o[i],1.1))*(P.k??1),o=P.o||0; x+=nx*o; y+=ny*o; z+=nz*o;
+      let arm=d.a[i]*(two?-1:sg),hip=d.h[i]*sg,knee=d.k[i],part=20;
+      if(ride){ part=22; const rx=(py,pz,t)=>{ const q=Math.cos(t),e=Math.sin(t),dy=y-py,dz=z-pz,a2=ny; y=py+dy*q-dz*e; z=pz+dy*e+dz*q; ny=a2*q-nz*e; nz=a2*e+nz*q; }; const H=Math.abs(hip); rx(KNEE,.03,1.25*knee); rx(HIP,0,-1.05*H); x+=sg*H*Math.min(.24,Math.max(0,HIP+.05-y)*.75+.05); hip=0; knee=0; }
+      L[i]=[x,y,z,nx,ny,nz,P.R*k,P.G*k,P.B*k,part,P.m,arm,hip,knee,d.u[i*2],d.u[i*2+1],r,d.d[i]>.5?1:0]; }
+    for(let t=0;t<d.i.length;t+=3){ const A=L[d.i[t]],B=L[d.i[t+1]],C=L[d.i[t+2]]; if(!A||!B||!C||only&&!only(A)) continue; for(const V of[A,B,C]){ const w=V.slice(0,16); w[10]=A[10]; if(A[10]!==11&&A[10]!==10){ w[6]=A[6]; w[7]=A[7]; w[8]=A[8]; } b.v(...w); if(only) (b.side??=[]).push(V[17]); } } };
+  const rgb=(c,m,o)=>{ Cc.set(c); return{R:Cc.r,G:Cc.g,B:Cc.b,m,o}; };
+  const d=model(nm+lod);
+  layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0;
+    if(r===6||r===9){ if(pants||r===9&&shirt&&y>.99) return y<.36&&tall?rgb(boot,3,.02):null; if(!bare||r===9&&tunic){ c=r===9&&bare?(s.skirt||s.body):s.legs; m=metal(c); o=.014; } }
+    else if(r===7){ if(tall&&pants){ return y<.37?rgb(boot,3,.022+.009*Math.max(0,(y-.1)/.27)):null; } if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&y<(bare?.16:.33)&&!(bare&&s.crest&&y>.13)){ c=boot; m=3; o=.013; } }
+    else if(r===8){ if(pants) return null; if(bare){ if(y<.022||y>.07&&y<.085){ c=boot; m=3; o=.004; } } else { c=metal(s.legs)===2?s.legs:boot; m=metal(c)||3; o=-.012; } }
+    else if(r===2){ if(shirt) return null; if(tunic){ c=s.body; m=metal(c); o=.016; } }
+    else if(r===3){ if(sl) return null; if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; } }
+    else if(r===4){ if(sl) return y<1.085&&Math.hypot(x-sg*.2,z-.2)<.09?undefined:null; if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; } else if(s.crest){ c=0x5a3a24; m=3; o=.007; } }
+    else if(r===5&&s.gloves){ c=s.gloves; m=3; o=.003; }
+    if(c!==null) return rgb(c,m,o);
+    if(d.e[i]>.5){ const iris=nz>.93,v=iris?.018:.5; return{R:v,G:v,B:v,m:10,o:0}; }
+    Cc.set(sk); let R=Cc.r/S0.r,G=Cc.g/S0.g,B=Cc.b/S0.b; if(r===0){ const hair=y>1.715&&z<.1||y>1.63&&z<.0&&Math.abs(x)<.085||y>1.69&&z<.045,beard=!s.clean&&y<1.605&&z>.02&&d.m[i]<.2&&y>1.5; if(hair||beard){ const f=hair?.9:.62; R+=(dark.r*1.3-R)*f; G+=(dark.g*1.5-G)*f; B+=(dark.b*1.7-B)*f; if(hair) o=.006; } if(s.helm&&y>1.705) o=-.014; }
+    return{R,G,B,m:11,o}; });
+  if(b.q&&pants&&!only) layer(model(nm+'shoe_'+lod),()=>rgb(boot,9,0));
+  if(b.q&&(shirt||pants||sl||short)) layer(model(nm+'cloth_'+lod),(i,r,x,y)=>{
+    if(r===2){ if(!shirt) return null; return rgb(s.body,fold(s.body),.004); }
+    if(r===3){ if(sl) return rgb(s.sleeve,fold(s.sleeve),.003); if(short){ const c=metal(s.body)===2?(s.skirt||s.body):s.body; return metal(c)===2?null:rgb(c,fold(c),.006); } return null; }
+    if(r===4) return sl?rgb(s.sleeve,fold(s.sleeve),.003):null;
+    return pants&&(!tall||y>.335)?rgb(s.legs,fold(s.legs),.004):null; });
+}
+const HORSE={k:1,x:0,y:0,z:0,f:1,back:1.5};
+{ const d=MODELS.horse_hi?model('horse_hi'):null; if(d){ let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<d.p.length;i++){ a[i%3]=Math.min(a[i%3],d.p[i]); b[i%3]=Math.max(b[i%3],d.p[i]); } HORSE.k=2.25/(b[1]-a[1]); HORSE.x=(a[0]+b[0])/2; HORSE.y=a[1]; let hz=0; for(let i=0;i<d.p.length;i+=3) if(d.p[i+1]>b[1]-.1*(b[1]-a[1])) hz=d.p[i+2]; HORSE.z=(a[2]+b[2])/2; HORSE.f=hz>HORSE.z?1:-1; HORSE.z-=HORSE.f*-.18/HORSE.k; let top=0; for(let i=0;i<d.p.length;i+=3) if(Math.abs((d.p[i+2]-HORSE.z)*HORSE.k)<.15) top=Math.max(top,(d.p[i+1]-HORSE.y)*HORSE.k); HORSE.back=top+.02; } }
 // Men face +z. Their right hand is at -x.
 function man(b,s,ride){
-  const sk=s.skin||SKIN,q=b.q,dark=new THREE.Color(s.body).multiplyScalar(.55),boot=s.boots||0x3a2a1c,bare=s.legs===sk||s.legs===SKIN,leg=bare?sk:s.legs;
-  for(const d of[1,-1]){
-    if(ride){ b.bone([d*.13,.86,0],[d*.34,.62,.3],.1,.08,leg,{part:9}); b.bone([d*.34,.62,.3],[d*.36,.2,.12],.075,.05,leg,{part:9}); b.box(.09,.08,.25,boot,d*.36,.16,.18,{part:9,m:3}); continue; }
-    const T=d>0?1:2,S=d>0?4:5,x=d*.105;
-    b.bone([x,.88,0],[x*1.1,.46,.015],.1,.07,leg,{part:T}); b.sph(.068,leg,x*1.1,.46,.015,{part:S});
-    b.bone([x*1.1,.46,.01],[x*1.15,.09,-.02],.068,.043,leg,{part:S});
-    if(q&&bare){ b.bone([x*1.1,.47,.03],[x*1.15,.14,.01],.068,.05,s.crest?BRONZE:boot,{part:S,m:s.crest?2:3}); }
-    else if(q) b.bone([x*1.1,.34,.01],[x*1.15,.08,-.02],.07,.058,boot,{part:S,m:3});
-    b.sph(.065,boot,x*1.15,.055,.045,{part:S,m:3,s:[.8,.75,1.85]});
-  }
-  const bm=s.body===sk?1:undefined;
-  b.lathe([[0,.8],[.15,.82],[.165,.92],[.15,1.03],[.185,1.2],[.2,1.32],[.165,1.43],[.07,1.49],[.055,1.56]],s.body,{s:[1.12,1,.76],m:bm});
-  if(q&&s.body===BRONZE||q&&s.hp){ b.sph(.085,s.body,.085,1.28,.1,{s:[1,.75,.5]}); b.sph(.085,s.body,-.085,1.28,.1,{s:[1,.75,.5]}); }
-  if(s.skirt){ b.cyl(.165,.25,.38,s.skirt,0,.77,0,{open:true,s:[1.1,1,.9],seg:12}); if(q&&bare) for(let i=0;i<14;i++){ const a=i/14*6.283; b.box(.065,.26,.018,0x6e4a2c,Math.sin(a)*.225,.84,Math.cos(a)*.185,{ry:a,rx:0,m:3}); } }
-  b.cyl(.178,.178,.055,s.belt||0x4a3020,0,.95,0,{s:[1.06,1,.8],m:3}); if(q) b.box(.05,.05,.02,BRONZE,0,.95,.145);
-  if(s.cross){ b.box(.045,.56,.012,s.cross,0,1.2,.152,{rz:.62}); b.box(.045,.56,.012,s.cross,0,1.2,.155,{rz:-.62}); if(q) for(let i=0;i<5;i++) b.sph(.012,BRONZE,0,1.05+i*.075,.16); }
-  if(s.cape) b.add(new THREE.CylinderGeometry(.2,.4,1.05,q?12:5,q?4:1,true,1.9,2.5),s.cape,0,.95,.02,{}).add(new THREE.CylinderGeometry(.19,.39,1.05,q?12:5,1,true,1.9,2.5).scale(-1,1,1),s.cape,0,.95,.02,{});
-  if(s.pack){ b.box(.3,.34,.15,s.pack,0,1.23,-.22,{m:3}); b.cyl(.06,.06,.36,0x8b8474,0,1.45,-.22,{rz:1.5708}); }
-  if(s.vest){ b.lathe([[.17,.98],[.2,1.02],[.222,1.2],[.215,1.34],[.15,1.44]],s.vest,{s:[1.12,1,.86]}); if(q) for(const x of[-.11,0,.11]) b.box(.085,.15,.06,0x4f5539,x,1.08,.195); }
-  const sl=s.sleeve||sk,two=/musket|rifle|mg|bow|pike/.test(s.weapon||''),hand=(p,part)=>b.sph(.045,sk,...p,{part});
-  for(const d of[1,-1]) b.sph(.078,s.sleeve||(s.body===sk?sk:s.body),d*.215,1.4,0,{part:d>0?6:3});
-  const RE=[-.32,1.13,.02],RH=[-.3,1.1,.3]; b.bone([-.225,1.4,0],RE,.06,.048,sl,{part:3}); b.bone(RE,RH,.047,.034,sl,{part:3}); hand(RH,3);
-  const LE=two?[.27,1.16,.14]:[.32,1.13,.04],LH=two?[-.08,1.2,.5]:[.2,1.1,.27],Lp=two?3:6; b.bone([.225,1.4,0],LE,.06,.048,sl,{part:Lp}); b.bone(LE,LH,.047,.034,sl,{part:Lp}); hand(LH,Lp);
-  b.sph(.1,sk,0,1.645,.005,{s:[.86,1.18,1]});
-  if(q){ b.sph(.022,sk,0,1.63,.108,{s:[.8,1.4,1]}); for(const d of[1,-1]){ b.sph(.013,0x17120f,d*.034,1.662,.092,{m:1}); b.box(.035,.008,.012,0x2a1a10,d*.034,1.685,.094); }
-    if(s.helm!=='mich'&&s.helm!=='shako') b.sph(.072,s.skin?0x14100e:0x3a2616,0,1.575,.04,{s:[.95,.9,.9]}); else b.box(.045,.009,.01,0x8a4b3c,0,1.588,.095,{m:1}); }
-  b.M=new THREE.Matrix4().makeTranslation(0,1.645,0).multiply(new THREE.Matrix4().makeScale(.64,.72,.68)).multiply(new THREE.Matrix4().makeTranslation(0,-1.67,0));
+  const sk=s.skin||SKIN,q=b.q,boot=s.boots||0x2f2218,bare=s.legs===sk||s.legs===SKIN,two=/musket|rifle|mg|bow|pike/.test(s.weapon||'');
+  body(b,s,ride,two,sk,boot,bare);
+  if(!ride&&!bare&&(s.legs===STEEL||!q)) for(const d of[1,-1]){ const S={part:d>0?4:5,m:s.legs===STEEL?2:3},c=s.legs===STEEL?STEEL:boot; b.sph(.052,c,d*.222,.05,.085,{...S,s:[.95,.95,2.55],ry:d*.32}); b.cyl(.05,.058,.12,c,d*.2,.1,.0,S); b.box(.1,.018,.26,0x120d09,d*.222,.01,.082,{...S,ry:d*.32,m:3}); }
+  if(s.sleeve===STEEL&&q) for(const d of[1,-1]){ b.sph(.088,STEEL,d*.2,1.43,.015,{s:[1.05,.8,1]}); b.sph(.062,STEEL,d*.157,.525,.07,{part:d>0?1:2,s:[1,1.1,.7]}); }
+  if(q&&!ride&&!bare&&!s.camo&&s.legs!==STEEL) for(const d of[1,-1]) b.cyl(.088,.08,.085,boot,d*.179,.35,.004,{part:d>0?4:5,m:3,seg:18});
+  const bm=s.body===sk?1:undefined,plate=s.body===BRONZE||s.body===0xc4ccd0||s.body===0x9aa3a9;
+  if(plate&&q){ b.cyl(.168,.19,.05,s.body,0,1.015,.012,{s:[1.06,1,.84],seg:20,open:true}); for(const d of[1,-1]) b.bone([d*.1,1.47,-.07],[d*.1,1.4,.13],.032,.032,s.body,{s:[1.5,1,.4]}); }
+  if(s.skirt){ const SL=s.sl||.42,g=new THREE.CylinderGeometry(.18,.18+.25*SL,SL,q>1?40:q?18:7,q?5:1,true),P=g.attributes.position; for(let i=0;i<P.count;i++){ const a=Math.atan2(P.getX(i),P.getZ(i)),t=(SL/2-P.getY(i))/SL,k=1+t*.1*Math.sin(a*11+Math.sin(a*3))+t*.05*Math.sin(a*23); P.setX(i,P.getX(i)*k); P.setZ(i,P.getZ(i)*k); } g.computeVertexNormals(); b.add(g,s.skirt,0,1.02-SL/2,.0,{s:[1.06,1,.9],part:21});
+    if(q&&bare&&plate) for(let i=0;i<18;i++){ const a=i/18*6.283; b.box(.058,.25,.014,0x6e4a2c,Math.sin(a)*.232,.87,Math.cos(a)*.198,{ry:a,m:3,part:21}); b.sph(.011,BRONZE,Math.sin(a)*.24,.77,Math.cos(a)*.206,{part:21,seg:5}); } }
+  b.cyl(.168,.17,.05,s.belt||0x4a3020,0,1.0,.008,{s:[1.07,1,.84],m:3,seg:24,open:true}); if(q) b.box(.05,.045,.015,BRONZE,0,1.0,.155);
+  if(s.cross){ for(const r of[.6,-.6]) b.box(.042,.52,.01,s.cross,0,1.24,.158,{rz:r,m:3}); if(q) for(let i=0;i<5;i++) b.sph(.011,BRONZE,0,1.08+i*.07,.172); b.box(.09,.06,.02,BRONZE,0,1.24,.166); }
+  if(s.cape){ const g=new THREE.CylinderGeometry(.2,.42,1.08,q>1?30:q?14:6,q?8:1,true,1.85,2.58),P=g.attributes.position; for(let i=0;i<P.count;i++){ const a=Math.atan2(P.getX(i),P.getZ(i)),t=(.54-P.getY(i))/1.08,k=1+t*.13*Math.sin(a*9+t*1.5)+t*.06*Math.sin(a*19-t*3); P.setX(i,P.getX(i)*k); P.setZ(i,P.getZ(i)*k); } g.computeVertexNormals(); b.add(g,s.cape,0,.96,.02,{}); const h=g.clone(); const I=h.index.array; for(let i=0;i<I.length;i+=3){ const t=I[i]; I[i]=I[i+1]; I[i+1]=t; } const N=h.attributes.normal.array; for(let i=0;i<N.length;i++) N[i]*=-1; b.add(h,s.cape,0,.96,.02,{}); for(const d of[1,-1]) b.sph(.028,BRONZE,d*.13,1.45,.1); }
+  if(s.pack){ b.box(.3,.34,.15,s.pack,0,1.27,-.2,{m:3}); b.cyl(.06,.06,.36,0x8b8474,0,1.49,-.2,{rz:1.5708,seg:14}); for(const d of[1,-1]){ b.bone([d*.11,1.46,-.1],[d*.12,1.47,.07],.02,.02,s.pack,{m:3}); b.bone([d*.12,1.47,.07],[d*.14,1.2,.15],.02,.018,s.pack,{m:3}); } }
+  if(s.vest){ const v=s.vest; b.lathe([[.172,1.03],[.19,1.06],[.2,1.2],[.205,1.33],[.17,1.45],[.12,1.47]],v,{s:[1.06,1,.9]}); if(q){ for(let i=0;i<5;i++) b.box(.3,.014,.01,0x4b5036,0,1.1+i*.06,.186); for(const x of[-.1,0,.1]){ b.box(.08,.14,.045,0x565c40,x,1.12,.2); b.box(.082,.05,.05,0x4b5036,x,1.18,.2); } b.box(.1,.08,.04,0x565c40,.1,1.32,.19); b.box(.06,.12,.04,0x1c1f1c,-.12,1.33,.19,{m:3}); b.cyl(.004,.004,.2,0x111111,-.13,1.46,.17,{m:3}); for(const d of[1,-1]) b.box(.06,.16,.2,0x565c40,d*.2,1.1,.0); } }
+  b.M=new THREE.Matrix4().makeTranslation(0,1.672,.033).multiply(new THREE.Matrix4().makeScale(.6,.66,.66)).multiply(new THREE.Matrix4().makeTranslation(0,-1.67,0));
   const h=s.hc||STEEL,hm={m:2},hs=s.helm;
   if(hs==='corinth'){ b.sph(.205,h,0,1.74,-.02,{...hm,s:[1,1.05,1.08]}); for(const d of[1,-1]) b.box(.1,.26,.14,h,d*.115,1.56,.13,{...hm,ry:d*.5}); b.box(.035,.17,.03,h,0,1.68,.21,hm); b.cyl(.2,.23,.14,h,0,1.55,-.06,{...hm,open:true}); }
   if(hs==='dome'){ b.sph(.2,h,0,1.74,-.01,{...hm,s:[1,.95,1.05]}); b.cyl(.215,.25,.03,h,0,1.68,-.01,hm); for(const d of[1,-1]) b.box(.03,.2,.13,h,d*.185,1.58,.05,hm); b.box(.3,.02,.14,h,0,1.55,-.2,{...hm,rx:-.4}); }
@@ -69,7 +101,7 @@ function man(b,s,ride){
   if(hs==='shako'){ b.cyl(.225,.185,.34,h,0,1.88,0,{m:3}); b.cyl(.23,.23,.03,0x0d0e10,0,2.05,0,{m:3}); b.box(.28,.02,.15,0x0b0b0b,0,1.72,.19,{rx:.25,m:3}); b.cyl(.045,.025,.24,s.plume||0xb02424,0,2.16,.18,{m:0}); b.cyl(.07,.07,.02,BRONZE,0,1.87,.205,{rx:1.5708}); }
   if(hs==='bear'){ b.sph(.25,0x120e0b,0,1.94,0,{m:0,s:[.95,1.25,.95]}); b.cyl(.04,.02,.34,0xb02424,.22,2.05,0,{m:0}); b.cyl(.07,.07,.02,BRONZE,0,1.88,.24,{rx:1.5708}); }
   if(hs==='bicorne'){ b.sph(.3,0x0f1114,0,1.84,0,{m:0,s:[1.25,.75,.45]}); b.sph(.03,0xc9c9c9,.16,1.86,.13,{m:0}); }
-  if(hs==='mich'){ b.sph(.215,h,0,1.75,-.02,{m:0,s:[1,.98,1.08]}); for(const d of[1,-1]) b.box(.05,.15,.16,h,d*.2,1.62,-.02,{m:0}); b.box(.07,.07,.05,0x101214,0,1.83,.2,{m:3}); b.box(.3,.1,.05,0x0b1214,0,1.69,.17,{m:2}); }
+  if(hs==='mich'){ b.sph(.215,h,0,1.75,-.02,{m:0,s:[1,.98,1.08]}); for(const d of[1,-1]) b.box(.05,.15,.16,h,d*.2,1.62,-.02,{m:0}); b.box(.07,.07,.05,0x101214,0,1.83,.2,{m:3}); b.cyl(.2,.2,.09,0x0b1214,0,1.83,.03,{m:2,open:true,s:[1,1,1.05]}); }
   if(s.crest){ const g=new THREE.TorusGeometry(.235,.055,q?6:3,q?14:6,2.9); g.rotateY(1.5708); g.rotateX(.05); g.scale(.55,1.15,1.1); b.add(g,s.crest,0,1.76,-.03,{m:0,rx:-1.5}); }
   b.M=null;
   const SH=s.shield,sc=s.sc,bo=s.boss||BRONZE,L={part:6};
@@ -80,30 +112,27 @@ function man(b,s,ride){
     else for(let i=0;i<5;i++) b.box(.5,.03,.03,bo,.2,.62+i*.19,.365,L); }
   if(SH==='oval'){ b.sph(.33,sc,.2,1.02,.3,{...L,s:[1,1.7,.16],seg:16,m:3}); b.box(.045,.8,.03,bo,.2,1.02,.35,L); b.sph(.07,bo,.2,1.02,.365,L); }
   if(SH==='kite'){ const sh=new THREE.Shape(); sh.moveTo(0,-.68); sh.quadraticCurveTo(.3,-.1,.27,.2); sh.absarc(0,.2,.27,0,Math.PI); sh.quadraticCurveTo(-.3,-.1,0,-.68); const g=new THREE.ExtrudeGeometry(sh,{depth:.025,bevelEnabled:false,curveSegments:q?10:3}); b.add(g,sc,.2,1.14,.3,{...L,m:3}); b.box(.05,.85,.012,bo,.2,1.08,.335,{...L,m:0}); b.box(.48,.05,.012,bo,.2,1.28,.335,{...L,m:0}); }
-  const W=s.weapon,P={part:3},x=-.3;
+  const W=s.weapon,P={part:3},x=two?-.09:-.294;
   const pole=(len,y,t)=>{ b.cyl(.016,.016,len,WOOD,x,y,.3,{rx:t,seg:5,...P}); const k=len/2; b.cyl(0,.032,.24,STEEL,x,y+Math.cos(t)*(k+.1),.3+Math.sin(t)*(k+.1),{rx:t,raw:4,s:[1,1,.5],...P}); };
-  if(W==='spear') pole(2.4,1.25,.62); if(W==='pike') pole(4.8,1.5,1.12); if(W==='lance') pole(2.9,1.15,1.38);
+  if(W==='spear') pole(2.4,1.25,.62); if(W==='pike') pole(4.8,1.35,1.2); if(W==='lance') pole(2.9,1.15,1.38);
   if(W==='sword'){ b.box(.045,.66,.012,STEEL,x,1.48,.42,{rx:.3,...P}); b.box(.15,.03,.04,BRONZE,x,1.16,.32,P); b.cyl(.016,.016,.13,WOOD,x,1.09,.3,{rx:.3,...P}); b.sph(.027,BRONZE,x,1.02,.28,P); }
   if(W==='axe'){ b.cyl(.018,.018,1.25,WOOD,x,1.4,.42,{rx:.35,seg:5,...P}); const g=new THREE.CylinderGeometry(.19,.19,.016,q?10:5,1,false,-.75,1.5); g.rotateZ(1.5708); g.rotateX(-1.5708); b.add(g,STEEL,x,1.92,.58,P); }
-  if(W==='bow'){ b.add(new THREE.TorusGeometry(.95,.016,4,q?16:6,1.9),WOOD,-.08,1.2,-.25,{rz:-.95,ry:-1.5708,part:3}); b.box(.006,1.52,.006,0xd8cfb8,-.08,1.2,.3,P); b.cyl(.06,.05,.5,0x5a3a20,-.1,1.25,-.2,{rz:.45,m:3}); if(q) for(let i=0;i<5;i++) b.box(.03,.12,.005,0xe6e0d2,-.24+i*.022,1.53,-.2+i*.008,{rz:.45}); }
-  if(W==='musket'){ b.box(.04,.055,1.05,WOOD,-.2,1.2,.55,P); b.box(.045,.12,.3,WOOD,-.2,1.15,-.02,{rx:-.25,...P}); b.cyl(.011,.011,1.1,STEEL,-.2,1.235,.75,{rx:1.5708,seg:6,...P}); b.cyl(.001,.012,.42,STEEL,-.2,1.225,1.5,{rx:1.5708,raw:4,...P}); }
-  if(W==='rifle'||W==='mg'){ const k=W==='mg'?1.25:1; b.box(.05*k,.09*k,.4*k,0x16191b,-.2,1.24,.3,{...P,m:3}); b.box(.045,.1,.2,0x6f6246,-.2,1.23,.02,P); b.box(.045*k,.06*k,.32*k,0x6f6246,-.2,1.245,.62,P); b.cyl(.011*k,.011*k,.34*k,0x16191b,-.2,1.25,.92*k,{rx:1.5708,...P,m:2}); b.box(.03,.18,.06,0x16191b,-.2,1.12,.38,{rx:-.2,...P}); b.cyl(.024,.024,.16,0x16191b,-.2,1.32,.34,{rx:1.5708,...P}); if(k>1) b.box(.14,.14,.15,0x59603f,-.1,1.16,.35,P); }
-  if(s.flag){ b.cyl(.02,.02,3.2,WOOD,.3,2.1,-.15,{part:9}); b.add(new THREE.PlaneGeometry(1.25,.85,q?10:2,1).rotateY(1.5708),s.flag,.3,3.25,-.79,{part:9}); b.add(new THREE.PlaneGeometry(1.25,.85).rotateY(-1.5708),s.flag,.3,3.25,-.79,{part:9}); b.sph(.05,BRONZE,.3,3.74,-.15,{part:9}); }
+  if(W==='bow'){ b.add(new THREE.TorusGeometry(.95,.016,4,q?16:6,1.9),WOOD,-.08,1.12,-.47,{rz:-.95,ry:-1.5708,part:3}); b.box(.005,1.52,.005,0xd8cfb8,-.08,1.12,.08,P); b.cyl(.06,.05,.5,0x5a3a20,-.1,1.25,-.2,{rz:.45,m:3}); if(q) for(let i=0;i<5;i++) b.box(.03,.12,.005,0xe6e0d2,-.24+i*.022,1.53,-.2+i*.008,{rz:.45}); }
+  if(W==='musket'){ const k=-.085,y=1.125,t={rx:-.06,...P}; b.box(.034,.045,.95,WOOD,k,y,.5,t); b.bone([k,y-.04,.06],[k,y-.07,-.2],.024,.045,WOOD,{m:3,...P}); b.cyl(.01,.011,1.1,STEEL,k,y+.055,.7,{rx:1.5108,seg:8,...P}); b.cyl(.001,.011,.42,STEEL,k,y+.095,1.45,{rx:1.5108,raw:4,...P}); for(const z of[.35,.62,.9]) b.cyl(.026,.026,.02,BRONZE,k,y+.01+z*.05,z,{rx:1.5108,...P}); b.box(.02,.05,.07,STEEL,k-.025,y+.02,.13,P); }
+  if(W==='rifle') b.raw('m4_lo',0x202326,2,-.085,1.165,.3,Math.PI,3);
+  if(W==='mg'){ b.part=3; b.ox-=.085; b.oy+=1.16; b.oz+=.28; gunMG(b); b.ox+=.085; b.oy-=1.16; b.oz-=.28; b.part=0; b.fixBase(); }
+  if(s.flag){ b.cyl(.02,.02,3.2,WOOD,.3,2.1,-.15,{part:9}); { const g=new THREE.BoxGeometry(.02,.85,1.25,1,1,q?16:3),P=g.attributes.position; for(let i=0;i<P.count;i++){ const z=P.getZ(i); P.setX(i,P.getX(i)+Math.sin(z*6)*.07*(.62-z)); } g.computeVertexNormals(); b.add(g,new THREE.Color(s.flag).lerp(new THREE.Color(0xffffff),.18).getHex(),.3,3.25,-.79,{part:9}); } b.sph(.05,BRONZE,.3,3.74,-.15,{part:9}); }
 }
 function horse(b,c,cloth){
-  const R={part:9,m:3},mane=0x17110d;
-  b.sph(.34,c,0,1.2,0,{...R,s:[.86,1,2.3]}); b.sph(.35,c,0,1.25,-.58,{...R,s:[.85,1,1]}); b.sph(.32,c,0,1.22,.6,{...R,s:[.85,1.1,1]});
-  b.bone([0,1.35,.68],[0,1.98,1.1],.22,.12,c,R); b.sph(.13,c,0,2.02,1.14,{...R,s:[.8,1,1.1]}); b.bone([0,2.03,1.16],[0,1.76,1.56],.115,.065,c,R); b.sph(.068,mane,0,1.75,1.57,R);
-  for(const d of[1,-1]){ b.cyl(.005,.035,.15,c,d*.06,2.2,1.08,{...R,rz:-d*.2}); if(b.q) b.sph(.018,0x050505,d*.09,2.02,1.26,{part:9,m:1}); }
-  b.box(.05,.72,.13,mane,0,1.78,.8,{part:9,rx:.58}); b.bone([0,1.42,-.88],[0,.72,-1.12],.06,.09,mane,{part:9});
-  for(const[x,z,p]of[[.17,.6,11],[-.17,.6,12],[.17,-.62,12],[-.17,-.62,11]]){ b.bone([x,1.12,z],[x,.58,z+.02],.13,.06,c,{part:p,hip:1.12,m:3}); b.bone([x,.58,z+.02],[x,.1,z],.055,.036,c,{part:p,hip:1.12,m:3}); b.cyl(.045,.065,.1,0x120e0b,x,.05,z+.02,{part:p,hip:1.12,m:3}); }
-  b.sph(.36,cloth||0x4a2f1d,0,1.27,-.12,{part:9,m:cloth?0:3,s:[.9,.98,1.25]});
+  const d=model(b.q>1?'horse_hi':b.q?'horse_hi':'horse_lo'),C=new THREE.Color(c),k=HORSE.k; // tint the photographed coat
+  for(const i of d.i){ const a=i*3,x=(d.p[a]-HORSE.x)*k,y=(d.p[a+1]-HORSE.y)*k,z=(d.p[a+2]-HORSE.z)*k*HORSE.f; const leg=Math.max(0,Math.min(1,(.98-y)/.22)),front=z>0; b.v(x*HORSE.f,y,z,d.q[a]*HORSE.f,d.q[a+1],d.q[a+2]*HORSE.f,C.r*2.6,C.g*2.6,C.b*2.6,leg>0?((x*HORSE.f>0)===front?11:12):9,5,leg,front?1:-1,0,d.u[i*2],d.u[i*2+1]); }
+  b.sph(.33,cloth||0x3c2517,0,HORSE.back-.1,-.02,{part:9,m:cloth?0:3,s:[.9,.62,1.1]}); if(cloth) for(const s of[1,-1]) b.box(.02,.42,.66,cloth,s*.33,HORSE.back-.32,-.08,{part:9,rz:s*.12}); b.cyl(.14,.16,.1,0x2a1a10,0,HORSE.back+.1,-.22,{part:9,m:3,s:[1.3,1,.5]});
 }
 function elephant(b){
-  const c=0x5f5b57,d=0x4b4845; b.part=9;
-  b.sph(1.15,c,0,2.2,-.2,{s:[1,1.02,1.45],seg:10,seg2:7}); b.sph(.72,c,0,2.75,1.75,{seg:8,seg2:6});
-  for(const s of[1,-1]){ b.sph(.72,d,s*.8,2.75,1.45,{s:[.16,1,.85],ry:s*.5,seg:8}); b.cyl(.02,.09,1.15,0xf1ead8,s*.36,1.95,2.65,{rx:1.15}); }
-  b.cyl(.27,.2,.9,c,0,2.15,2.35,{rx:-.2}); b.cyl(.2,.11,1.2,c,0,1.2,2.5,{rx:.1});
+  const c=0x77716a,d=0x6a645e; b.part=9;
+  b.sph(1.15,c,0,2.2,-.2,{m:3,s:[1,1.02,1.45],seg:10,seg2:7}); b.sph(.72,c,0,2.75,1.75,{m:3,seg:8,seg2:6});
+  for(const s of[1,-1]){ b.sph(.72,d,s*.8,2.75,1.45,{m:3,s:[.14,1,.8],ry:s*-.75,seg:18}); b.cyl(.02,.09,1.15,0xf1ead8,s*.36,1.95,2.65,{rx:1.15}); }
+  b.bone([0,2.75,2.2],[0,1.95,2.62],.33,.23,c,{m:3}); b.sph(.23,c,0,1.95,2.62,{m:3}); b.bone([0,1.95,2.62],[0,1.05,2.6],.23,.14,c,{m:3}); b.sph(.14,c,0,1.05,2.6,{m:3}); b.bone([0,1.05,2.6],[0,.55,2.82],.14,.08,c,{m:3});
   for(const[x,z,p]of[[.58,.8,1],[-.58,.8,2],[.58,-1.1,2],[-.58,-1.1,1]]) b.cyl(.34,.3,1.7,d,x,.85,z,{part:p+10,hip:1.7,m:3});
   b.box(1.9,.1,1.7,0xa1262b,0,3.3,-.3); b.box(1.5,.8,1.4,0x7a5230,0,3.75,-.3); b.box(1.6,.12,1.5,BRONZE,0,4.15,-.3);
   b.part=0; b.part=0; b.part=0; const o=b.oy; b.oy=3.1; man(b,{legs:0xe7dcc2,body:0xe7dcc2,helm:'dome',hc:BRONZE,weapon:'spear'}); b.oz=-.6; b.ox=.35; man(b,{legs:0xa1262b,body:0xa1262b,helm:'dome',hc:BRONZE,weapon:'bow'}); b.oy=o; b.oz=b.ox=0;
@@ -113,7 +142,7 @@ function cannon(b,s){
   for(const x of[.55,-.55]){ b.add(new THREE.TorusGeometry(.55,.07,5,12),0x4d6b4b,x,.6,.1,{ry:1.5708}); b.box(.05,1.05,.07,0x4d6b4b,x,.6,.1); b.box(.05,.07,1.05,0x4d6b4b,x,.6,.1); }
   b.part=0; b.part=0; b.part=0; for(const[x,z]of[[1.25,-.3],[-1.25,-.5],[.9,-1.6]]){ b.ox=x; b.oz=z; man(b,{...s,weapon:null}); } b.ox=b.oz=0;
 }
-const FR={legs:0xeee9dc,body:0x24407f,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};
+const FR={legs:0xeee9dc,body:0x24407f,skirt:0x24407f,sl:.24,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};
 // hp, spd, atk (chance to fell per strike), cd, r = body radius, h = height
 const UNITS = {
   hoplite:{n:'Spartan hoplites',atk:.5,def:.68,s:{legs:SKIN,body:BRONZE,skirt:0xa3201f,cape:0xa3201f,helm:'corinth',hc:BRONZE,crest:0xb8221f,shield:'round',sc:0xb8221f,weapon:'spear'}},
@@ -123,7 +152,7 @@ const UNITS = {
   legionary:{n:'Roman legionaries',atk:.42,def:.5,s:{legs:SKIN,body:0x9aa3a9,skirt:0xa52a22,helm:'dome',hc:BRONZE,crest:0x2a2320,shield:'scutum',sc:0xa52a22,weapon:'sword'}},
   phalangite:{n:'Pike phalanx',atk:.42,def:.3,reach:3,s:{legs:SKIN,body:0xe4dcc6,skirt:0x2c5a9c,helm:'dome',hc:BRONZE,crest:0xe4dcc6,shield:'round',sc:0x2c5a9c,weapon:'pike'}},
   celt:{n:'Gauls and Iberians',atk:.36,def:.12,s:{legs:0x58734c,body:SKIN,skirt:0x8b5a2b,belt:BRONZE,helm:'dome',hc:BRONZE,shield:'oval',sc:0x3e7a5e,weapon:'sword'}},
-  african:{n:'Carthaginian infantry',atk:.42,def:.28,s:{skin:0x8d5c3e,legs:0x8d5c3e,body:0xf0e8d6,skirt:0xf0e8d6,helm:'dome',hc:BRONZE,crest:0x5d2c83,shield:'round',sc:0x5d2c83,weapon:'spear'}},
+  african:{n:'Carthaginian infantry',atk:.42,def:.28,s:{skin:0xa06a48,legs:0xa06a48,body:0xf0e8d6,skirt:0xf0e8d6,helm:'dome',hc:BRONZE,crest:0x5d2c83,shield:'round',sc:0x5d2c83,weapon:'spear'}},
   cavalry:{n:'Ancient cavalry',hp:2.5,spd:8,atk:.5,def:.3,r:.8,h:2.5,horse:0x6a4327,s:{legs:SKIN,body:0xf0e8d6,skirt:0x5d2c83,helm:'dome',hc:BRONZE,weapon:'lance'}},
   elephant:{n:'War elephants',hp:42,spd:3.8,atk:.95,def:.9,r:1.7,h:4.2,cd:.7,sweep:3.2,fear:0},
   huscarl:{n:'English huscarls',atk:.5,def:.55,s:{legs:0x6b5a3d,body:0x848d92,sleeve:0x848d92,skirt:0x848d92,helm:'cone',hc:STEEL,shield:'round',sc:0xd6a63a,boss:0x8f2d22,weapon:'axe'}},
@@ -133,7 +162,7 @@ const UNITS = {
   manatarms:{n:'French men-at-arms',atk:.45,def:.55,spd:2.6,s:{legs:STEEL,body:0x2746a0,sleeve:STEEL,skirt:0x2746a0,belt:0xe0b63c,helm:'great',hc:STEEL,plume:0,weapon:'axe'}},
   english:{n:'English men-at-arms',atk:.45,def:.4,s:{legs:STEEL,body:0xf0ece2,sleeve:STEEL,skirt:0xc22f2b,belt:0xc22f2b,helm:'great',hc:0x8b959b,weapon:'axe'}},
   longbow:{n:'English longbowmen',atk:.25,def:.05,rng:{k:'arrow',d:78,cd:3.8},s:{legs:0x8a3a2b,body:0xf0ece2,sleeve:0x55693d,skirt:0x55693d,belt:0xc22f2b,helm:'hood',hc:0x55693d,weapon:'bow'}},
-  russian:{n:'Russian infantry',atk:.42,def:.35,rng:{k:'ball',d:48,cd:6.5},s:{legs:0xeee9dc,body:0x2f6a45,sleeve:0x2f6a45,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,plume:0xf2eee2,pack:0x3a2a20,weapon:'musket'}},
+  russian:{n:'Russian infantry',atk:.42,def:.35,rng:{k:'ball',d:48,cd:6.5},s:{legs:0xeee9dc,body:0x2f6a45,skirt:0x2f6a45,sl:.24,sleeve:0x2f6a45,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,plume:0xf2eee2,pack:0x3a2a20,weapon:'musket'}},
   french:{n:'French line infantry',atk:.38,def:.25,rng:{k:'ball',d:38,cd:7.5},s:FR},
   guard:{n:'Imperial Guard',hp:1.5,atk:.5,def:.45,rng:{k:'ball',d:38,cd:6.5},s:{...FR,helm:'bear'}},
   cuirassier:{n:'Cuirassiers',hp:3,spd:8.5,atk:.55,def:.4,r:.8,h:2.5,horse:0x241a15,cloth:0x24407f,s:{legs:0xeee9dc,body:0xc4ccd0,sleeve:0x24407f,helm:'dome',hc:STEEL,crest:0xb8221f,weapon:'sword'}},
@@ -150,31 +179,33 @@ function unitGeo(k,q){
   const id=k+q; if(geoCache[id]) return geoCache[id];
   const u=UNITS[k],b=new Build(q);
   if(k==='elephant') elephant(b); else if(k==='cannon') cannon(b,u.s);
-  else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=.72; man(b,u.s,true); }
+  else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
   else man(b,u.s);
   return geoCache[id]=b.done();
 }
 const CAMO=0x6e7350;
-function marineGeo(mg){ const b=new Build(); man(b,{legs:CAMO,body:CAMO,vest:0x59603f,sleeve:CAMO,boots:0x7a6547,helm:'mich',hc:0x646a48,pack:0x4c5238,belt:0x3c412c,weapon:mg?'mg':'rifle'}); return b.done(); }
+function marineGeo(mg){ const b=new Build(2); man(b,{camo:1,legs:CAMO,body:CAMO,vest:0x555b3e,sleeve:CAMO,boots:0x6b5740,gloves:0x2a2822,clean:1,helm:'mich',hc:0x5c6244,pack:0x474c35,belt:0x3a3f2b,weapon:mg?'mg':'rifle'}); for(const d of[1,-1]) b.sph(.066,0x33362a,d*.157,.53,.075,{part:d>0?1:2,s:[1,1.15,.75],m:3}); return b.done(); }
 function tankModel(){
-  const g=new THREE.Group(),m=machineMat(),T=0xb39a6b,D=0x8f7a52,K=0x2a2724;
-  let b=new Build();
-  b.box(2.5,.75,7.2,T,0,1.15,0); b.box(3.6,.28,6.9,D,0,1.5,-.1); b.box(2.5,.5,1.4,T,0,1.28,3.7,{rx:.5});
-  for(const s of[1,-1]){ b.box(.62,.8,7.1,K,s*1.48,.55,0); b.box(.12,.62,6.3,T,s*1.84,1.15,-.1); for(let i=0;i<7;i++) b.cyl(.34,.34,.12,D,s*1.82,.42,-2.8+i*.93,{rz:1.5708,seg:10}); }
-  b.box(2.3,.14,1.3,K,0,1.68,-2.9); const hull=new THREE.Mesh(b.done(),m);
-  b=new Build(); b.box(2.9,.72,3.3,T,0,.4,-.35); b.box(2.3,.62,1.3,T,0,.38,1.6,{rx:.22}); b.box(2.7,.5,.8,D,0,.45,-2.35); b.cyl(.3,.3,.18,D,-.6,.85,-.2); b.cyl(.34,.34,.2,D,.6,.85,-.4);
-  b.box(.12,.14,1,K,.6,1.12,.2); b.cyl(.02,.02,1.9,K,-1.2,1.6,-1.7); b.box(2.5,.07,.07,K,0,.75,-2.9); for(const x of[-1.2,-.4,.4,1.2]) b.box(.05,.5,.05,K,x,.5,-2.9); b.cyl(.2,.2,1.9,0x5a5b42,0,.85,-2.5,{rz:1.5708,m:0}); b.box(.6,.35,.4,0x59603f,.8,.9,-2.1); b.box(.5,.3,.45,0x6a5a3c,-.75,.9,-2.1); for(const s of[1,-1]) for(let i=0;i<6;i++) b.cyl(.05,.05,.2,K,s*1.5,.55,.5+i*.13,{rz:s*-.9});  const tur=new THREE.Mesh(b.done(),m); tur.position.y=1.65;
-  b=new Build(); b.cyl(.1,.14,4.9,T,0,0,2.9,{rx:1.5708,seg:10}); b.cyl(.19,.19,.9,D,0,0,2.7,{rx:1.5708,seg:10}); b.cyl(.13,.13,.2,K,0,0,5.3,{rx:1.5708,seg:10});
-  const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,.42,1.6); tur.add(gun); g.add(hull,tur);
+  const g=new THREE.Group(),m=machineMat(),T=0x85744e,D=0x6c5d40,K=0x24221f,put=(b,k,c,mm=0)=>b.add(modelGeo('t_'+k),c,0,0,0,{m:mm});
+  let b=new Build(2); put(b,'hull',T,1); put(b,'wheel',D,1); put(b,'track',K,3); const hull=new THREE.Mesh(b.done(),m);
+  b=new Build(2); put(b,'tur',T,1); put(b,'dark',K,3);
+  b.cyl(.17,.17,1.7,0x5a5b42,0,.62,-2.95,{rz:1.5708,m:0}); b.box(.6,.35,.4,0x59603f,.7,.8,-2.2); b.box(.5,.3,.45,0x6a5a3c,-.6,.8,-2.15);
+  const tur=new THREE.Mesh(b.done(),m); tur.position.set(0,1.72,-.2);
+  b=new Build(2); put(b,'gun',T,1); const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,.4,.2); tur.add(gun); g.add(hull,tur);
   g.traverse(o=>o.castShadow=true); return {g,hull,tur,gun};
 }
+// Skin stretched over cross-sections [z, centre height, half width, half height], nose to tail.
+function loft(b,S,col,o={},x=0){ const N=28,P=[],I=[]; for(const[z,y,w,h]of S) for(let i=0;i<=N;i++){ const a=i/N*6.2832,c=Math.cos(a),q=Math.sin(a),e=.72; P.push(x+w*Math.sign(c)*Math.abs(c)**e,y+h*Math.sign(q)*Math.abs(q)**e,z); }
+  for(let j=0;j<S.length-1;j++) for(let i=0;i<N;i++){ const a=j*(N+1)+i,d=a+N+1; I.push(a,a+1,d,a+1,d+1,d); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); b.add(g,col,0,0,0,{m:1,...o}); }
 function apacheModel(){
-  const g=new THREE.Group(),m=machineMat(),T=0x59604a,D=0x434938,K=0x1f2322,C=0x6fa3b5;
+  const g=new THREE.Group(),m=machineMat(),T=0x4d5340,D=0x434938,K=0x1f2322,C=0x3c5560;
   let b=new Build();
-  b.box(1.1,1.35,4.6,T,0,0,.2); b.cyl(.42,.62,1.5,T,0,-.15,3.1,{rx:1.5708,seg:8}); b.box(.9,.75,1.3,C,0,.8,1.65,{rx:.12}); b.box(.9,.6,1.2,C,0,.45,2.65,{rx:.3}); b.box(.95,.06,2.5,D,0,1.13,1.6,{rx:.13});
-  b.box(1,.7,2.3,D,0,1,-.6); for(const s of[1,-1]){ b.cyl(.36,.32,2.1,D,s*.78,.65,-.9,{rx:1.5708,seg:8}); b.cyl(.28,.28,.1,K,s*.78,.65,.2,{rx:1.5708}); }
-  b.cyl(.5,.2,5.6,T,0,.12,-4.6,{rx:1.5708,seg:7}); b.box(.14,1.9,1,T,0,1,-7.5,{rx:-.3}); b.box(2.9,.08,.7,T,0,.1,-7.3);
-  b.box(5,.14,.95,T,0,-.1,.1);
+  loft(b,[[4.15,-.1,.02,.02],[4.05,-.1,.24,.24],[3.5,-.08,.4,.42],[2.6,-.05,.5,.58],[1.4,.02,.56,.7],[0,.1,.58,.8],[-1.4,.2,.56,.75],[-2.4,.25,.44,.55],[-4,.3,.28,.36],[-7.2,.42,.17,.24],[-7.9,.5,.05,.12]],T);
+  loft(b,[[3.3,.3,.02,.02],[3.05,.42,.3,.2],[2.4,.62,.4,.36],[1.75,.75,.43,.45],[1.5,1.0,.43,.42],[.9,1.15,.44,.42],[.3,1.1,.4,.4],[.1,1.0,.3,.3]],C,{m:2});
+  for(const[z,y,h]of[[2.4,.63,.38],[1.66,.84,.47],[.95,1.15,.45],[.3,1.1,.43]]) loft(b,[[z+.03,y,.44,h],[z-.03,y,.44,h]],K); for(const s of[1,-1]) b.bone([s*.34,.66,3],[s*.38,1.5,.3],.025,.025,K);
+  loft(b,[[.6,1.0,.1,.2],[.3,1.05,.42,.45],[-.6,1.1,.5,.5],[-1.6,1,.42,.42],[-2.9,.7,.15,.2]],D); for(const s of[1,-1]){ loft(b,[[.5,.62,.02,.02],[.45,.62,.3,.3],[.1,.62,.38,.38],[-1,.62,.37,.36],[-1.9,.62,.26,.26],[-2,.62,.02,.02]],D,{},s*.82); b.cyl(.2,.2,.06,K,s*.82,.62,.47,{rx:1.5708}); b.cyl(.2,.2,.1,K,s*.82,.62,-1.96,{rx:1.5708}); loft(b,[[2.9,-.5,.02,.05],[2.7,-.5,.16,.2],[.4,-.5,.2,.24],[-.4,-.45,.03,.05]],D,{},s*.58); }
+  b.sph(.2,K,0,-.05,4.15,{s:[1.5,.9,1]}); b.sph(.17,K,0,.28,3.75); b.box(.13,2,.95,T,0,1.25,-7.65,{rx:-.35}); b.box(2.9,.07,.7,T,0,.42,-7.6);
+  b.box(4.9,.13,.95,T,0,-.1,.1); b.cyl(.35,.35,.35,D,0,2.28,-.4);
   for(const s of[1,-1]){ b.cyl(.27,.27,1.5,D,s*1.5,-.5,.2,{rx:1.5708,seg:9}); b.cyl(.22,.22,.04,K,s*1.5,-.5,.97,{rx:1.5708,seg:9}); for(const[x,y]of[[2.2,-.35],[2.5,-.35],[2.2,-.68],[2.5,-.68]]) b.cyl(.08,.08,1.5,K,s*x,y,.2,{rx:1.5708,seg:6}); b.cyl(.06,.06,.9,D,s*.75,-1,1.6,{rz:s*.4}); b.cyl(.28,.28,.2,K,s*.95,-1.4,1.6,{rz:1.5708,seg:10}); }
   b.cyl(.1,.14,.7,K,0,1.6,-.4); b.sph(.24,K,0,-.15,3.9); const body=new THREE.Mesh(b.done(),m);
   b=new Build(); for(let i=0;i<4;i++) b.box(.3,.04,6.6,K,Math.sin(i*1.5708)*3.4,0,Math.cos(i*1.5708)*3.4,{ry:i*1.5708}); b.cyl(.3,.3,.16,K,0,0,0); const rot=new THREE.Mesh(b.done(),m); rot.position.set(0,1.98,-.4);
@@ -184,22 +215,13 @@ function apacheModel(){
   body.add(rot,tail,gun,disc); g.add(body); body.traverse(o=>o.castShadow=o!==disc); return {g,body,rot,tail,gun};
 }
 function jetGeo(){ const b=new Build(),c=0x7d868a; b.cyl(.7,.5,11,c,0,0,0,{rx:1.5708,seg:8}); b.sph(.7,c,0,0,5.5,{s:[1,1,1.7]}); b.sph(.55,0x33505c,0,.6,3.6,{s:[1,.8,1.8]}); b.box(16,.25,2.4,c,0,-.2,.2); for(const s of[1,-1]){ b.cyl(.85,.75,3,0x6a7276,s*1.5,1.2,-2.6,{rx:1.5708,seg:10}); b.box(.2,2.3,1.7,c,s*2.5,.9,-5.5); } b.box(5.2,.2,1.6,c,0,0,-5.5); return b.done(); }
-function viewGun(mg){
-  const b=new Build(),K=0x1b1e20,K2=0x2a2d2f,T=0x5d5340,A=0x4f5339,G=0x2c2a24,Z={rx:1.5708,m:3},M={rx:1.5708,m:2};
-  const ring=(z,R)=>b.add(new THREE.TorusGeometry(R,.004,6,28),K,0,.095,z,{m:3});
-  if(mg){ b.box(.058,.09,.46,K,0,0,.02,{m:3}); b.box(.05,.02,.4,K2,0,.055,.04,{m:3}); b.bone([0,-.005,-.2],[0,-.035,-.5],.034,.048,K,{m:3}); b.cyl(.012,.014,.56,K2,0,.018,.55,{...M}); b.cyl(.02,.02,.09,K,0,.018,.85,M); b.cyl(.011,.011,.4,K2,0,-.022,.44,M); b.cyl(.03,.03,.2,K,0,-.01,.34,Z);
+function gunMG(b){ const K=0x1b1e20,K2=0x2a2d2f,Z={rx:1.5708,m:3},M={rx:1.5708,m:2}; b.box(.058,.09,.46,K,0,0,.02,{m:3}); b.box(.05,.02,.4,K2,0,.055,.04,{m:3}); b.bone([0,-.005,-.2],[0,-.035,-.5],.034,.048,K,{m:3}); b.cyl(.012,.014,.56,K2,0,.018,.55,{...M}); b.cyl(.02,.02,.09,K,0,.018,.85,M); b.cyl(.011,.011,.4,K2,0,-.022,.44,M); b.cyl(.03,.03,.2,K,0,-.01,.34,Z);
     b.bone([0,-.05,-.12],[0,-.15,-.16],.018,.02,K,{m:3}); b.box(.004,.045,.006,K,0,.06,.78,{m:3}); b.box(.03,.01,.01,K2,0,.1,-.08,{m:3}); b.box(.006,.05,.01,K2,.014,.085,-.08,{m:3}); b.box(.006,.05,.01,K2,-.014,.085,-.08,{m:3});
     b.box(.11,.11,.14,0x474c35,.09,-.085,.08,{m:3}); for(let i=0;i<8;i++){ b.cyl(.006,.006,.055,BRONZE,.036+i*.006,.035-i*.011,.08,M); } for(const s of[1,-1]) b.bone([s*.015,-.02,.66],[s*.03,-.03,.44],.007,.006,K2,{m:2}); b.bone([.02,.07,.16],[.05,.11,.24],.008,.008,K,{m:3}); }
-  else { b.box(.036,.055,.24,K,0,.005,0,{m:3}); b.box(.032,.04,.17,K,0,-.035,.02,{m:3}); b.cyl(.016,.016,.2,K2,0,.005,-.2,Z); b.box(.03,.085,.13,T,0,-.015,-.3,{m:3}); b.box(.032,.02,.15,T,0,.02,-.27,{m:3}); b.box(.026,.1,.02,K,0,-.018,-.37,{m:3});
-    b.cyl(.027,.027,.3,T,0,.008,.29,{raw:8,...Z}); b.box(.02,.012,.52,K2,0,.039,.17,{m:3}); for(let i=0;i<22;i++) b.box(.022,.005,.008,K,0,.046,-.07+i*.0235,{m:3}); b.cyl(.0085,.0085,.2,K2,0,.008,.52,M); b.cyl(.013,.013,.055,K,0,.008,.63,M); b.box(.006,.03,.012,K,0,.06,.4,{m:3});
-    b.bone([0,-.05,.06],[0,-.13,.085],.019,.019,K2,{m:3,s:[.7,1,1.5]}); b.bone([0,-.13,.085],[0,-.19,.12],.019,.02,K2,{m:3,s:[.7,1,1.5]}); b.bone([0,-.05,-.08],[0,-.125,-.115],.016,.018,K,{m:3});
-    b.cyl(.021,.021,.17,K,0,-.04,.35,Z); b.cyl(.023,.023,.03,K2,0,-.04,.45,Z);
-    // open red-dot sight you can look through
-    b.box(.026,.03,.06,K,0,.062,.03,{m:3}); ring(.01,.026); ring(.055,.026); for(let i=0;i<20;i++){ const a=i/20*6.283; b.box(.009,.004,.046,K,Math.sin(a)*.0275,.095+Math.cos(a)*.0275,.033,{rz:-a,m:3}); } b.cyl(.008,.008,.02,K2,-.034,.095,.033,{rz:1.5708,m:3}); }
-  // gloves and sleeves. In the gun's own space the right hand side is -x.
-  const R=mg?-.15:-.115; b.sph(.036,G,-.004,R+.018,-.1,{s:[.9,1.15,1.1],m:3}); for(let i=0;i<4;i++) b.bone([-.026,R+.04-i*.019,-.095],[.02,R+.042-i*.019,-.072],.0095,.0085,G,{m:3});
-  b.bone([-.008,R+.005,-.13],[-.035,R-.05,-.26],.03,.04,G,{m:3}); b.bone([-.03,R-.04,-.23],[-.16,R-.2,-.62],.045,.07,A,{}); 
-  const lz=mg?.3:.3,ly=mg?-.045:-.03; b.sph(.036,G,.018,ly-.012,lz,{s:[1.1,.8,1.5],m:3}); for(let i=0;i<4;i++) b.bone([.03,ly-.012,lz-.035+i*.021],[-.029,ly+.018,lz-.03+i*.021],.0095,.008,G,{m:3}); b.bone([.032,ly+.0,lz-.05],[.03,ly+.045,lz+.01],.011,.009,G,{m:3});
-  b.bone([.03,ly-.02,lz-.04],[.07,ly-.06,lz-.16],.03,.038,G,{m:3}); b.bone([.065,ly-.055,lz-.14],[.21,ly-.25,lz-.62],.043,.07,A,{}); b.cyl(.041,.041,.025,0x0e0f10,.082,ly-.076,lz-.19,{rx:1.15,ry:.3,m:3});
-  return b.done();
-}
+// First person: the same arms and hands the soldier model uses, cut out and moved to the gun.
+function viewArms(mg){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:CAMO,gloves:0x24221d},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
+  // swing the forearms down out of the eye line, pivoting at each wrist
+  const W=[[-.06,-.055,-.17],[.035,-.06,.1]]; for(let i=0;i<b.p.length;i+=3){ const w=W[b.side[i/3]],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
+  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; if(mg) gunMG(b);
+  else { const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
+  return b.done(); }
