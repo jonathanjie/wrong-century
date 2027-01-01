@@ -208,7 +208,7 @@ function stepFar(s,i){
   // blows
   if(q&&s.flinch<.5&&(s.st==='adv'||ranked)&&dd<reach+(s.tp?1.2:0)){ if(s.cd<.3&&!(time-s.hitAt<1.05)) s.hitAt=time; if(s.cd<0){ s.cd=d.cd*2*rnd(.8,1.3); s.atk=1;
       if(s.tp){ if(playerBody()&&d.atk) stab(s); } else if(foe) blow(s,q); } }
-  const lim=LANE()+(s.st==='flee'?2:0); if(s.x>lim&&vx>0||s.x<-lim&&vx<0) vx=0; if(Math.abs(s.x)>lim) s.x=clamp(s.x,-lim,lim);
+  const lim=LANE()+(s.st==='flee'?2:0); if(s.x>lim&&vx>0||s.x<-lim&&vx<0) vx=0; hem(s,e);
   if(OB.size&&(vx||vz)){ const up=climb(s,e,Math.hypot(vx,vz)); s.up=up; } else if(s.up) s.up=Math.max(0,s.up-e*3);
   const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw); glide(s,lerp(s.mx,vx,.65),lerp(s.mz,vz,.65),face,max,next); s.sp=s.mx*sy+s.mz*cy; s.ls=Math.abs(s.mx*cy-s.mz*sy); if(d.horse) s.y+=0;
   if(d.rng&&s.rcd<0&&q&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&dd<d.rng.d&&dd>5&&Math.abs(turnBy(Math.atan2(dx,dz),s.yaw))<.4&&time>2.5&&(d.rng.k!=='ball'||Math.abs(s.sp)<.7)){ s.rcd=volley(s); fire(s,q,dd); }

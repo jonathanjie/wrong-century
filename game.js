@@ -73,7 +73,7 @@ function stepMan(s,i,dt){
   s.sp=lerp(s.sp,v,1-Math.exp(-dt*5)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt);
   // push apart, and notice who around you is running
   let fr=0,fl=0; const cx=gi(s.x),cz=gi(s.z); for(let a=cz-1;a<=cz+1;a++) for(let b=cx-1;b<=cx+1;b++){ if(a<0||b<0||a>=GN||b>=GN) continue; for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ if(j===i) continue; const q=men[j],ex=s.x-q.x,ez=s.z-q.z,e=ex*ex+ez*ez,R=(d.r+q.d.r)*.98; if(q.side===s.side){ q.st==='flee'||q.st==='cower'?fl++:fr++; } if(e<R*R&&e>1e-5){ const l=Math.sqrt(e),k=(R-l)/l*.3*(q.d.r>=d.r?1:.15); s.x+=ex*k; s.z+=ez*k; } } } s.fr=fr; s.fl=fl;
-  const L=LANE()+(s.st==='flee'?2:0); s.x=clamp(s.x,-L,L); if(playerBody()&&kitId!=='apache'){ const R=d.r+(kitId==='tank'?2.3:.5),ex=s.x-P.x,ez=s.z-P.z,l=Math.hypot(ex,ez); if(l<R&&l>.01){ s.x=P.x+ex/l*R; s.z=P.z+ez/l*R; } if(!s.side&&l<2.2&&l>.01) OWN.room(s,ex/l,ez/l,l-d.r,dt); }
+  hem(s,dt); if(playerBody()&&kitId!=='apache'){ const R=d.r+(kitId==='tank'?2.3:.5),ex=s.x-P.x,ez=s.z-P.z,l=Math.hypot(ex,ez); if(l<R&&l>.01){ s.x=P.x+ex/l*R; s.z=P.z+ez/l*R; } if(!s.side&&l<2.2&&l>.01) OWN.room(s,ex/l,ez/l,l-d.r,dt); }
   s.y=H(s.x,s.z)+climb(s,dt,v)+(s.sd||0)+(d.horse?rearing(s):0);
   // fight
   if(s.st==='adv'&&T&&s.flinch<.5){

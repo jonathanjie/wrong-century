@@ -2,6 +2,8 @@
 // army.js decides what a company does and what a man wants (fight, hold, cower, run). This file decides where that puts him.
 
 /* ---------- things in the way ---------- */
+// The edge of the field. A man who ran past it and has his nerve back walks in again.
+function hem(s,dt){ const flee=s.st==='flee',o=Math.abs(s.x)-LANE()-(flee?2:0); if(o>0) s.x-=Math.sign(s.x)*(flee?o:Math.min(o,Math.max(o-2.2,dt*2.5))); }
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.
 let OB=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
 const rockSize={};
@@ -12,7 +14,7 @@ function layObstacles(){ OB=new Map(); for(const o of T.solid||[]){ let r,top;
 // Keeps a man out of a wall, or lets him climb it if it is low. Returns how high off the ground he stands.
 function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4) for(const o of c){ let ex=s.x-o.x,ez=s.z-o.z; const R=o.r+s.d.r*.8,l2=ex*ex+ez*ez; if(l2>R*R) continue; const l=Math.sqrt(l2)||.01,h=o.top-H(s.x,s.z),up=s.up||0; if(h<.25) continue; if(up>h-.3){ want=Math.max(want,h); continue; }
       const into=-(ex*Math.sin(s.yaw)+ez*Math.cos(s.yaw))/l; if(v>.3&&into>.35&&h<(s.d.h>2?.6:1.5)) want=Math.max(want,h);
-      const k=(R-l)/l,side=s.seed<.5?1:-1; s.x+=ex*k; s.z+=ez*k; if(h>1.5||s.d.h>2){ s.x+=ez/l*side*dt*1.6; s.z-=ex/l*side*dt*1.6; } } // too tall: feel the way round
+      const k=Math.min(R-l,.2+dt*2)/l,side=s.seed<.5?1:-1; s.x+=ex*k; s.z+=ez*k; if(h>1.5||s.d.h>2){ s.x+=ez/l*side*dt*1.6; s.z-=ex/l*side*dt*1.6; } } // too tall: feel the way round
   const up=s.up||0; s.up=want>up?Math.min(want,up+dt*(want<.55?3:1.35)):Math.max(want,up-dt*3.6); return s.up; }
 // What a bullet meets first: a wall, or nothing.
 function raySolid(o,d,max){ let best=max,hit=null; for(const b of T.solid||[]){ const r=b.k==='drum'?b.r:b.k==='rock'?(rockSize[b.m]?.r||.5)*b.s:(b.x2+b.z2)/2,dx=b.x-o.x,dz=b.z-o.z,f=d.x*d.x+d.z*d.z; if(f<1e-4) continue; const t=(dx*d.x+dz*d.z)/f; if(t<.3||t-r>best) continue; const ex=o.x+d.x*t-b.x,ez=o.z+d.z*t-b.z,e=ex*ex+ez*ez; if(e>r*r) continue; const tt=Math.max(.2,t-Math.sqrt((r*r-e)/f)),y=o.y+d.y*tt,top=b.k==='drum'?b.y+b.h/2:b.k==='rock'?b.y+(rockSize[b.m]?.h||.5)*b.s*.9:b.y+b.y2; if(y>top||tt>=best) continue; best=tt; hit=b; } return {t:best,b:hit}; }
@@ -76,7 +78,7 @@ function amok(s,dt){ if((s.am=(s.am||0)-dt)>0) return; s.am=.7; let n=0; for(con
 const hittable=s=>live(s)||s.st==='hurt';
 function maim(s,o){ if(s.st==='hurt'||s.boss||s.d.h>2||s.u==='cannon'||o&&(o.v||o.hy>1.45)||Math.random()>(o&&o.p?.13:.2)) return false; tally(s,o||{}); s.st='hurt'; s.hp=.1; s.out=1; s.lw=rnd(1)<.62?rnd(7,26):0; s.end=Math.random()<.5?rnd(14,45):1e9; s.fh=(s.g?s.g.hh:s.hd)+Math.PI+rnd(-.4,.4); s.flinch=1; s.via=null; s.rally=0; return true; }
 function stepHurt(s,dt){ s.end-=dt; if(s.end<0){ kill(s,{}); return; } s.lw-=dt; const go=s.lw>0&&s.cr<.75,w=go?.55+.5*Math.max(0,Math.sin(s.ph)):0; s.flinch=Math.max(0,(s.flinch||0)-dt*.8);
-  const da=((s.fh-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(go) s.yaw+=clamp(da,-dt*1.6,dt*1.6); s.sp=lerp(s.sp,w,1-Math.exp(-dt*6)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt); s.x=clamp(s.x,-LANE(),LANE()); s.y=H(s.x,s.z)+climb(s,dt,0); if(offField(s.x,s.z)){ s.st='gone'; return; }
+  const da=((s.fh-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(go) s.yaw+=clamp(da,-dt*1.6,dt*1.6); s.sp=lerp(s.sp,w,1-Math.exp(-dt*6)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt); hem(s,dt); s.y=H(s.x,s.z)+climb(s,dt,0); if(offField(s.x,s.z)){ s.st='gone'; return; }
   s.gv=s.sp; s.ph+=dt*6.2832*ANIM.rate(s.sp,false,s.seed)/s.sc; s.stride=lerp(s.stride,go?.34:0,.1); s.atk=0; s.cr=lerp(s.cr,go?.3+.14*Math.max(0,Math.sin(s.ph)):1.02,1-Math.exp(-dt*(go?6:2.6))); s.fear=lerp(s.fear,go?.1:.02,.1); s.roll=go?.07*Math.sin(s.ph):s.roll*.95; }
 
 /* ---------- drill ---------- */
