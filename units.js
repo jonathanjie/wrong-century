@@ -258,6 +258,6 @@ function viewMG(b){ const K=0x1a1c1e,K2=0x292c2f,P=0x1d1e1c,Z={rx:1.5708,m:3},M=
 function viewArms(mg){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:CAMO,gloves:0x24221d},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
   // swing the forearms down out of the eye line, pivoting at each wrist
   const W=[[-.06,-.055,-.17],[.035,-.06,.1]]; for(let i=0;i<b.p.length;i+=3){ const w=W[b.side[i/3]],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
-  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; if(mg) viewMG(b);
+  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const side=[...b.side]; if(mg) viewMG(b);
   else { const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
-  return b.done(); }
+  const g=b.done(); g.userData.side=side; return g; }
