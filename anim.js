@@ -164,18 +164,23 @@ const ANIM=(()=>{
   /* ---- horses ---- */
   // Each foot: when it lands and how much of the stride it stays down, for walk, trot and gallop. Order: left fore, right fore, left hind, right hind.
   const GAIT=[[[.25,.75,0,.5],.62],[[.5,0,0,.5],.4],[[.5,.36,.12,0],.25]],LEG=[[.17,1,0],[-.17,1,1],[.17,0,2],[-.17,0,3]],hq={seat:P3(),M:M(),lean:0,bob:0},hb=P3();
+  // hip z, knee x y z, fetlock x y z, heel and toe z: of the modelled horse, and of the one shown until it has arrived
+  const LIMB=[[.10,.167,.54,.052,.167,.17,.045,.085,.225],[-.95,.163,.56,-1.264,.163,.17,-1.235,-1.20,-1.075]],LIMB0=[[.14,.245,.52,.08,.244,.07,.07,.04,.17],[-.95,.245,.52,-1.32,.244,.07,-1.26,-1.37,-1.21]];
   function horsePose(A,out,o){
     const v=Math.abs(A.v),ph=A.ph/PI2,s=A.s,t=A.t+s*30,go=sm(.15,.9,v),tr=sm(1.9,2.8,v),ga=sm(4,5.6,v),wk=1-tr,tt=tr*(1-ga),L=TAB(v,HSTEP),k=ph*PI2; let w=[wk,tt,ga];
     const y=go*(-.012*wk*Math.cos(2*k)+.028*tt*Math.cos(2*k+.6)+ga*(.055*Math.cos(k+1.3)-.045))-.01*(1-go)+.004*Math.sin(t*1.3),pit=go*(.012*wk*Math.sin(2*k)+ga*.075*Math.sin(k+2.6))-.72*A.rear,roll=.018*go*(1-ga)*Math.sin(k)+(1-go)*.02*Math.sin(t*.35);
-    const c=Math.cos(pit/2),q=Math.sin(pit/2),rz=Math.sin(roll/2),cz=Math.cos(roll/2); ofQ(mP,q*cz,q*rz,c*rz,c*cz); const piv=[0,1.25,-.45]; hb[0]=.012*Math.sin(k)*go; hb[1]=1.25+y-.07*A.rear; hb[2]=-.45; lay(out,o,16,mP,hb,piv);
+    const c=Math.cos(pit/2),q=Math.sin(pit/2),rz=Math.sin(roll/2),cz=Math.cos(roll/2); ofQ(mP,q*cz,q*rz,c*rz,c*cz); const piv=[0,1.25,-.45]; hb[0]=.012*Math.sin(k)*go; hb[1]=1.25+y-.07*A.rear-(FAUNA.live.horse?.03*go:0); hb[2]=-.45; lay(out,o,16,mP,hb,piv);
     // the head swings against the body
     const nod=go*(.05*wk*Math.sin(2*k+1)+.03*tt*Math.sin(2*k)+ga*(.11*Math.sin(k+5.2)+.16))+(1-go)*(.08+.1*Math.sin(t*.4+s*7)+.05*Math.sin(t*1.1)+.35*sm(.72,.95,Math.sin(t*.13+s*6)))-pit*.5,yaw=(1-go)*.16*Math.sin(t*.27+s*5)+(A.look||0)*.25; ofQ(mT,Math.sin(nod/2),Math.sin(yaw/2),0,Math.cos(nod/2)*Math.cos(yaw/2)); axes(mA,mT[1],mT[4],mT[7],mT[0],mT[3],mT[6]); mul(mC,mP,mA); put(t0,hb,mP,0,1.42-1.25,.2+.45); lay(out,o,17,mC,t0,[0,1.42,.2]);
-    for(let i=0;i<4;i++){ const[x,fr]=LEG[i],hx=x,hy=1.1,hz=fr?.14:-.95,kx=x/.17*.245,ky=.52,kz=fr?.08:-1.32,ax=x/.17*.244,ay=.07,az=fr?.07:-1.26; let z=0,up=0,cu=0;
+    for(let i=0;i<4;i++){ const[x,fr]=LEG[i],J=(FAUNA.live.horse?LIMB:LIMB0)[fr?0:1],gx=x/.17,hx=x,hy=1.1,hz=J[0],kx=gx*J[1],ky=J[2],kz=J[3],ax=gx*J[4],ay=J[5],az=J[6]; let z=0,up=0,cu=0;
       for(let g=0;g<3;g++){ if(w[g]<=.001) continue; const[on,du]=GAIT[g],u=((ph-on[i])%1+1)%1,S=Math.min(du*L,g===2?1.15:1.0); let a,b,h=0; if(u<du){ a=.5-u/du; b=0; h=g===2?.3*sm(.7,1,u/du):.16*sm(.72,1,u/du); } else { const e=(u-du)/(1-du),m=e*e*(3-2*e); a=-.5+m; a+=-.1*Math.sin(e*Math.PI)*(1-e); b=Math.sin(Math.PI*Math.pow(e,.8)); h=1-e; } z+=a*S*w[g]; up+=(b*(g===2?fr?.34:.3:g===1?fr?.24:.17:fr?.15:.1)+.11*(u<du?h:h*.6*(1-sm(0,.7,(u-du)/(1-du)))))*w[g]; cu+=b*w[g]; }
       z=z*go+(fr?0:.0)*go; up*=go; const rest=(1-go)*(i===(s*4|0)?sm(.2,.6,Math.sin(t*.11+s*20)):0); up+=rest*(fr?0:.05); z+=rest*(fr?0:.12);
-      const rk=A.rear; if(rk>0&&!fr) z+=.3*rk; const lead=Math.max(-.12,Math.min(.12,z*.3)); put(hp,hb,mP,hx,hy-1.25,hz+.45+lead); tg[0]=ax*(1-.25*go); tg[1]=ay+up+(A.g?A.g[fr?0:1]:0); tg[2]=az+z; if(rk>0&&fr){ put(t0,hb,mP,ax*.9,.66-1.25+.1*Math.sin(t*8+i*2.4)*rk,.5+.45); for(let j=0;j<3;j++) tg[j]+=(t0[j]-tg[j])*sm(0,.5,rk); } const l1=Math.hypot(kx-hx,ky-hy,kz-hz),l2=Math.hypot(ax-kx,ay-ky,az-kz); reach(hp,tg,l1,l2,x*.3,fr?mP[5]*rk:0,fr?1:-1,kn,an,mA,mB);
-      const f=(A.kit.hl??=[])[i]??=(()=>{ const n=fr?[0,1]:[0,-1],u=[kx-hx,ky-hy,kz-hz],f=[ax-kx,ay-ky,az-kz],d=V(ax-hx,ay-hy,az-hz).normalize(),p=V(x*.3,0,n[1]),h=p.addScaledVector(d,-p.dot(d)).cross(d); return[axes(M(),...u,h.x,h.y,h.z),axes(M(),...f,h.x,h.y,h.z)]; })();
-      lay(out,o,18+i*2,mulT(mD,mA,f[0]),hp,[hx,hy,hz]); lay(out,o,19+i*2,mulT(mD,mB,f[1]),kn,[kx,ky,kz]); }
+      const rk=A.rear; if(rk>0&&!fr) z+=.3*rk; const nw=FAUNA.live.horse,lead=nw?Math.max(-.22,Math.min(.22,z*.45)):Math.max(-.12,Math.min(.12,z*.3)); put(hp,hb,mP,hx,hy-1.25,hz+.45+lead); tg[0]=ax*(1-.25*go); tg[1]=ay+up+(A.g?A.g[fr?0:1]:0); tg[2]=az+z; if(rk>0&&fr){ put(t0,hb,mP,ax*.9,.66-1.25+.1*Math.sin(t*8+i*2.4)*rk,.5+.45); for(let j=0;j<3;j++) tg[j]+=(t0[j]-tg[j])*sm(0,.5,rk); } const l1=Math.hypot(kx-hx,ky-hy,kz-hz),l2=Math.hypot(ax-kx,ay-ky,az-kz); reach(hp,tg,l1,l2,x*.3,fr?mP[5]*rk:0,fr?1:-1,kn,an,mA,mB);
+      if(A.kit.hlive!==FAUNA.live.horse){ A.kit.hlive=FAUNA.live.horse; A.kit.hl=[]; } const f=A.kit.hl[i]??=(()=>{ const n=fr?[0,1]:[0,-1],u=[kx-hx,ky-hy,kz-hz],f=[ax-kx,ay-ky,az-kz],d=V(ax-hx,ay-hy,az-hz).normalize(),p=V(x*.3,0,n[1]),h=p.addScaledVector(d,-p.dot(d)).cross(d); return[axes(M(),...u,h.x,h.y,h.z),axes(M(),...f,h.x,h.y,h.z)]; })();
+      lay(out,o,18+i*2,mulT(mD,mA,f[0]),hp,[hx,hy,hz]); mulT(mD,mB,f[1]);
+      // the hoof is rigid with the shank: heel and toe are measured and the leg placed again, so that it stands on the ground where it was put down
+      if(!(rk>0&&fr)){ const at=(r,z)=>kn[r]+mD[r*3]*(ax-kx)+mD[r*3+1]*-ky+mD[r*3+2]*(z-kz),h0=at(1,J[7]),h1=at(1,J[8]),want=up+(A.g?A.g[fr?0:1]:0); tg[1]+=want-Math.min(h0,h1); tg[2]+=az+z+(J[7]+J[8])/2-az-(at(2,J[7])+at(2,J[8]))/2; reach(hp,tg,l1,l2,x*.3,0,fr?1:-1,kn,an,mA,mB); lay(out,o,18+i*2,mulT(mD,mA,f[0]),hp,[hx,hy,hz]); mulT(mD,mB,f[1]); }
+      lay(out,o,19+i*2,mD,kn,[kx,ky,kz]); }
     // the seat, and a rider who gives with it
     put(hq.seat,hb,mP,0,ROOT+A.kit.oy-1.25,.45+HORSE.sit); hq.M.set(mP); const late=go*(.02*tt*Math.cos(2*k)+.03*ga*Math.cos(k+.6)); hq.seat[1]+=late*.6; hq.lean=.05+go*(.06*tt+.3*ga+.05*ga*Math.sin(k+2))-pit*.6; A.bob=late*1.4; A.H=hq;
   }
