@@ -7,9 +7,9 @@ const SCALE=()=>gfx==='high'?1:gfx==='medium'?.8:.55;
 
 /* ---------- soldiers ---------- */
 function soldier(u,side,x,z,yaw,w){ u=dressed(u); const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0}; }
-function formation(u,n,cols,gap){ const d=UNITS[u],g=gap||(d.h>4?7:d.h>2.3?2.3:1.25),o=[]; for(let i=0;i<n;i++){ const r=i/cols|0,inRow=Math.min(cols,n-r*cols); o.push([((i%cols)-(inRow-1)/2)*g+rnd(-.18,.18),-r*g*1.15+rnd(-.2,.2)]); } return o; }
+function formation(u,n,cols,gap){ const d=UNITS[u],g=gap||(d.gun?9:d.h>4?7:d.h>2.3?2.3:1.25),o=[]; for(let i=0;i<n;i++){ const r=i/cols|0,inRow=Math.min(cols,n-r*cols); o.push([((i%cols)-(inRow-1)/2)*g+rnd(-.18,.18),-r*g*1.15+rnd(-.2,.2)]); } return o; }
 function loadBattle(b){
-  battle=b; setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=[]; shots=[]; shells=[]; timers=[]; boss=null; time=0; slow=1; concuss=0; shake=0;
+  battle=b; setSky(b.sky); setLand(b); clearMarks(); men=[]; dressed.n={}; waves=[]; shots=[]; shells=[]; timers=[]; boss=null; time=0; slow=1; concuss=0; shake=0;
   PERF.clear(); for(const k in types) for(const m of types[k]) scene.remove(m),m.dispose(); types={};
   const q=SCALE(),L=LANE();
   for(const a of b.allies) for(const[fx,fz]of formation(a.u,allyN(a,q),a.w,a.gap)){ const s=soldier(a.u,0,fx+(a.x||0),fz+(a.z||0)+(b.terrain==='hill'?-6:b.advance?2:6),0); s.st='hold'; men.push(s); }
@@ -21,6 +21,7 @@ function loadBattle(b){
     else { const a=(w.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a); for(const[fx,fz]of formation(w.u,n,w.w||20,w.gap)){ const d=w.d-fz,x=sa*d-ca*fx,z=ca*d+sa*fx; men.push(soldier(w.u,1,clamp(x,-L,L),z,a+Math.PI,W)); } } }
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t*.8-shift)<Math.abs(p.t-bd.t*.8-shift)?w:p,waves[0]); boss=soldier(bd.u,1,Math.sin(a)*bd.d,Math.cos(a)*bd.d,a+Math.PI,W); boss.boss=bd.name; men.push(boss); }
   const cnt={}; for(const s of men) cnt[s.u]=(cnt[s.u]||0)+1;
+  for(const k in cnt) if(UNITS[k].gun) cnt[k+'_x']=cnt[k];
   for(const k in cnt){ const mk=q=>{ const g=lend(unitGeo(k,q)),n=cnt[k],m=new THREE.InstancedMesh(g,crowdMat,n); g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(n*2),2).setUsage(THREE.DynamicDrawUsage)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial=crowdDepth; m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m; }; types[k]=[mk(2),mk(1),mk(0)]; } PERF.crowd(types);
   muster(); clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0}; for(const w of waves) if(w.t<=0) arrive(w);
@@ -69,7 +70,7 @@ function stepMan(s,i,dt){
   const d=s.d;
   if(s.st==='gone'||s.st==='wait') return; if(s.st==='hurt'){ stepHurt(s,dt); return; }
   if(s.st==='dead'){ if(s.done) return; s.dt+=dt;
-    if(d.bed){ s.air=false; s.roll=.06*Math.min(1,s.dt*2)*(s.spin>0?1:-1); s.y=H(s.x,s.z)-.05; s.done=s.dt>.5; return; } // a gun bedded in timber settles, it does not fall over
+    if(d.gun){ if(!d.wreck&&types[s.u+'_x']){ s.u+='_x'; s.d=UNITS[s.u]; for(let i=0;i<9;i++) puff(s.x+rnd(-1.3,1.3),s.y+rnd(.1,1.1),s.z+rnd(-1.3,1.3),rnd(-.8,.8),rnd(.1,.8),rnd(-.8,.8),{c:DUST(),s:.7,gr:1.6,l:rnd(.7,1.4),a:.5}); } s.air=false; s.pitch=0; s.roll=.04*Math.min(1,s.dt*3)*(s.spin>0?1:-1); s.y=H(s.x,s.z)-.03; s.done=s.dt>.5; return; } // a gun settles on its broken wheel and its crew lie beside it
     if(s.air){ s.vy-=15*dt; s.x+=s.vx*dt; s.z+=s.vz*dt; s.y+=s.vy*dt; s.pitch+=s.spin*dt; const g=H(s.x,s.z); if(s.y<g+.1&&s.vy<0){ s.air=false; s.y=g; s.dt=.5; s.pitch=(Math.round(s.pitch/Math.PI-.5)+.5)*Math.PI; if(Math.random()<.5) puff(s.x,g+.2,s.z,0,.5,0,{c:DUST(),s:.8,gr:1.4,l:.9,a:.35}); s.done=true; } }
     else { const k=clamp(s.dt/(d.h>4?1.5:.62),0,1),e=k*k*(3-2*k); if(d.h>2.3){ s.roll=e*1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+e*d.r*.25; } else { const f=Math.cos(s.fall-s.yaw)>=0?1:-1; s.pitch=f*1.5*e; s.roll=s.twist*e; s.y=H(s.x,s.z)+e*.14; s.x+=Math.sin(s.yaw)*-f*-.9*dt*(1-k); } if(k>=1) s.done=true; }
     return; }
@@ -255,7 +256,7 @@ function hud(dt){ const ch=$('cross'); ch.style.setProperty('--g',(6+P.bloom*13+
 
 /* ---------- battle builder ---------- */
 const FU=Object.keys(UNITS).filter(k=>!UNITS[k].boss&&!UNITS[k].of);
-function clean(o){ try{ if(!o||typeof o!=='object') return null; const t=(v,n,d='')=>String(v??d).slice(0,n),u=v=>FU.includes(v)?v:'persian',N=(v,a,b)=>clamp(Math.round(+v)||a,a,b); const A=UNITS[u(o.au)].noally?'union':u(o.au),E=u(o.eu),E2=o.eu2==='none'?'none':u(o.eu2),at=['front','flanks','ring','rear'].includes(o.at)?o.at:'front',n1=N(o.en,10,500),n2=N(o.en2,1,200),cap=(k,n)=>UNITS[k].h>4?Math.min(n,24):UNITS[k].gun?Math.min(n,12):n; const mk=(t0,k,n,a,x={})=>({t:t0,u:k,n:Math.max(1,cap(k,n)),a,d:92,w:UNITS[k].gun?6:34,...(k==='cannon'?{gap:9,hold:1}:{}),...x});
+function clean(o){ try{ if(!o||typeof o!=='object') return null; const t=(v,n,d='')=>String(v??d).slice(0,n),u=v=>FU.includes(v)?v:'persian',N=(v,a,b)=>clamp(Math.round(+v)||a,a,b); const A=UNITS[u(o.au)].noally?'union':u(o.au),E=u(o.eu),E2=o.eu2==='none'?'none':u(o.eu2),at=['front','flanks','ring','rear'].includes(o.at)?o.at:'front',n1=N(o.en,10,500),n2=N(o.en2,1,200),cap=(k,n)=>UNITS[k].h>4?Math.min(n,24):UNITS[k].gun?Math.min(n,12):n; const mk=(t0,k,n,a,x={})=>({t:t0,u:k,n:Math.max(1,cap(k,n)),a,d:92,w:UNITS[k].gun?6:34,...(UNITS[k].gun?{gap:9,hold:1}:{}),...x});
     const g1=a=>at==='flanks'?[mk(a,E,n1/4|0,60),mk(a,E,n1/4|0,-60)]:at==='ring'?[mk(a,E,n1/2|0,0,{ring:1,d:78})]:at==='rear'?[mk(a,E,n1/4|0,0),mk(a+14,E,n1/4|0,180,{msg:'Behind you'})]:[mk(a,E,n1/2|0,0)];
     return {custom:1,src:{name:t(o.name,40,'Untitled battle'),year:t(o.year,16,'Once'),win:t(o.win,300),au:A,an:N(o.an,0,300),eu:E,en:n1,eu2:E2,en2:n2,at,terrain:TERRAINS[o.terrain]?o.terrain:'plain',sky:SKIES[o.sky]?o.sky:'noon',cm:t(o.cm,30)},
       name:t(o.name,40,'Untitled battle')||'Untitled battle',year:t(o.year,16,'Once'),place:'A battle from the workshop',side:UNITS[A].n,foe:UNITS[E].n,terrain:TERRAINS[o.terrain]?o.terrain:'plain',sky:SKIES[o.sky]?o.sky:'noon',fact:`${UNITS[A].n} face ${n1} ${UNITS[E].n.toLowerCase()}${E2!=='none'?' and '+cap(E2,n2)+' '+UNITS[E2].n.toLowerCase():''}.`,goal:'Break them.',allies:[{u:A,n:Math.max(4,cap(A,N(o.an,4,300))),w:30}],waves:[...g1(0),...(E2!=='none'?[mk(28,E2,n2,at==='ring'?180:20,{msg:UNITS[E2].n})]:[]),...g1(55)],boss:t(o.cm,30)?{name:t(o.cm,30),t:55,a:0,d:112,u:'pcommander'}:null,barks:['“What in the name of every god is that?”','“Nobody mentioned this at training.”'],win:['History has been edited',t(o.win,300)||'Scholars are still arguing about the footprints.'],lose:['History holds','Nothing changed, except for one very confusing burial.']}; }catch{ return null; } }

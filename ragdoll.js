@@ -26,10 +26,10 @@ const RAG=(()=>{
     const st=(d,bit=PROP)=>world.createCollider(d.setCollisionGroups(grp(bit,0xffff)).setFriction(1).setRestitution(.02));
     st(R.ColliderDesc.heightfield(GN2,GN2,rise,{x:GS,y:1,z:GS}),STAT);
     for(const o of T.solid||[]){ let d; if(o.k==='rock'){ const P=model(o.m).p,pt=[],n=P.length/3,e=Math.max(1,n/70|0); for(let i=0;i<n;i+=e) pt.push(P[i*3]*o.s,P[i*3+1]*o.s,P[i*3+2]*o.s); d=R.ColliderDesc.convexHull(new Float32Array(pt)); } else if(o.k==='drum') d=R.ColliderDesc.cylinder(o.h/2,o.r); else d=R.ColliderDesc.cuboid(o.x2,o.y2,o.z2); if(!d) continue; q0.setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,0)); st(d.setTranslation(o.x,o.y,o.z).setRotation(q0)); }
-    for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&u!=='cannon') spec(u);
+    for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&!UNITS[u].gun) spec(u);
     world.step(); }
   // The browser runs code slowly until it has seen it at work, so the first explosion used to stall. Rehearse one while loading, then wipe it.
-  let hot=false; function rehearse(){ if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&u!=='cannon'),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
+  let hot=false; function rehearse(){ if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&!UNITS[u].gun),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
     for(let i=0;i<n;i++){ const s=soldier(us[i%us.length],1,x+i%4*.9,z+(i>>2)*.9,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; make(s,i%2?{v:[rnd(-5,5),rnd(3,7),rnd(-5,5)]}:{bx:0,bz:1,hy:1.3,f:3}); } throwClods(x,z,5); for(let i=0;i<50;i++){ if(i===25) blast(x+1,H(x,z),z+1,5,1); step(1/60); } draw(); reset();
   }
 
@@ -85,7 +85,7 @@ const RAG=(()=>{
     if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; s.late=true; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
     return make(s,o); }
   const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
-  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
+  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.d.gun) return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
   function make(s,o){
     s.late=false; if(!world||!near(s)||!room()) return false; fresh++;
     const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y,s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=ANIM.bones(s),head=o.hy>1.5&&s.d.h<2,drop={};
