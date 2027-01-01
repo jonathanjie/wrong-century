@@ -223,7 +223,9 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 /* ---------- blows and shots ---------- */
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
 const DEADLY=.11;
-const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?OWN.on()?.5:.68:OWN.on()?1.3:1.1); // with friendly fire on you must hold your fire more often, so your own side stands a little better
+const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal());
+// With friendly fire on you must often hold your fire. In return your own side fights harder while you keep felling the enemy. Stand idle and it does not.
+const zeal=()=>OWN.on()?stats.zeal:0;
 function blow(s,q){ if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
 // An elephant's swing: one or two go flying, the others only reel.
 function sweep(s){ s.cd*=2; let n=0; const R=s.d.sweep,a=gi(s.x),b=gi(s.z); for(let j=b-2;j<=b+2;j++) for(let c=a-2;c<=a+2;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)||Math.hypot(q.x-s.x,q.z-s.z)>R) continue; if(q.d.h<2&&n<2&&Math.random()<.45){ n++; kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); } else { shove(q,q.x-s.x,q.z-s.z,2); q.flinch=Math.max(q.flinch||0,.8); q.nv-=.06; } } } }
@@ -234,7 +236,7 @@ function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); retu
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
   if(time<bangT||time-bangT>.13){ bangT=time; Snd.musket(e,s.x,s.z); }
   if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
-  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?OWN.on()?.044:.06:OWN.on()?.13:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
+  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06-.024*zeal():.11+.035*zeal())*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */
 let beat=0;

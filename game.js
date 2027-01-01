@@ -13,7 +13,7 @@ function loadBattle(b){
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
   HORDE.load(new Set([...men.map(s=>s.u),...b.waves.map(w=>w.u),...(men.some(s=>s.u==='cannon')?['wreck','french']:[])])); // bodies for every kind of soldier who will come; more men may join at any time
   clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
-  stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0,ff:0}; for(const w of waves) if(w.t<=0) arrive(w);
+  stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0,ff:0,zeal:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
 function arrive(w){ w.done=true; if(w.late){ for(const c of GR) if(c.w===w){ c.on=c.free=true; for(const s of c.all) if(s.st==='wait') s.st='adv'; } sortSides(); return; } for(const s of men) if(s.w===w&&!s.g&&live(s)) s.st=s.hold?'stand':'adv'; if(mode==='play'&&w.msg){ HUD.note('in',w.ring?undefined:(w.a||0)*Math.PI/180); Snd.horn(w.u==='elephant'?98:130); } }
 const live=s=>s.st!=='dead'&&s.st!=='hurt'&&s.st!=='gone'&&s.st!=='wait';
@@ -34,7 +34,7 @@ function silence(s,o){ const c=Math.cos(s.yaw),n=Math.sin(s.yaw),v=o.v; s.u='wre
 // With thousands on the field more men cry out than an ear can tell apart. Those near you are heard, of the rest a few.
 let cryT=0; function wail(d,big,x,z){ if(cryT>time) cryT=0; if(time-cryT<(d<25?.1:.4)) return; cryT=time; Snd.cry(d,big,x,z); }
 function tally(s,o){ const byP=o.p; if(byP&&!s.side) OWN.felled(s);
-  if(s.side){ if(byP){ stats.kills++; P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s.boss){ stats.boss=byP||stats.boss; HUD.note('boss'); shock(s.x,s.z,400,.75,'boss',1); Snd.horn(74); } }
+  if(s.side){ if(byP){ stats.kills++; stats.zeal=Math.min(1,stats.zeal+.05); P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s.boss){ stats.boss=byP||stats.boss; HUD.note('boss'); shock(s.x,s.z,400,.75,'boss',1); Snd.horn(74); } }
 }
 function hurt(s,dmg,o){ if(!hittable(s)) return false; s.hp-=dmg; s.nv-=.12*(1.2-s.disc); if(s.hp<=0){ maim(s,o)||kill(s,o); return true; } return false; }
 
@@ -152,7 +152,7 @@ function stepShells(dt){ for(let i=shells.length-1;i>=0;i--){ const s=shells[i];
 const stick={x:0,y:0}; const crate=new THREE.Group();
 function stepPlayer(dt){
   const f=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,-1,1),r=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,-1,1); const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),l=Math.max(1,Math.hypot(f,r)); let L=Math.min(185,LANE()-.5);
-  P.hurtT+=dt; if(P.alive&&P.hurtT>4.5) P.hp=Math.min(K.hp,P.hp+(K.eye?13:3)*dt); P.streakT-=dt; if(P.streakT<=0) P.streak=0; P.hitT-=dt; P.qcd-=dt; P.fcd-=dt; P.cd-=dt; P.bloom=Math.max(0,P.bloom-dt*1.6);
+  P.hurtT+=dt; if(P.alive&&P.hurtT>4.5) P.hp=Math.min(K.hp,P.hp+(K.eye?13:3)*dt); P.streakT-=dt; stats.zeal=Math.max(0,stats.zeal-dt*.04); if(P.streakT<=0) P.streak=0; P.hitT-=dt; P.qcd-=dt; P.fcd-=dt; P.cd-=dt; P.bloom=Math.max(0,P.bloom-dt*1.6);
   if(!P.alive){ P.dieT+=dt; return; }
   if(K.eye){ const run=(keys.ShiftLeft||stick.run)&&f>.5&&!P.ads2, sp=(run?6.6:3.9)*(kitId==='gunner'?.82:1)*(1-P.ads*.4); const tx=(sy*f-cy*r)/l*sp,tz=(cy*f+sy*r)/l*sp,a=1-Math.exp(-dt*(P.ground?11:2)); P.vx=lerp(P.vx,tx,a); P.vz=lerp(P.vz,tz,a); P.x+=P.vx*dt; P.z+=P.vz*dt; const g=footing(); if(P.ground&&keys.Space){ P.vy=5; P.ground=false; } if(!P.ground){ P.vy-=14*dt; P.y+=P.vy*dt; if(P.y<=g){ P.y=g; P.ground=true; P.land=Math.min(.16,-P.vy*.025); P.vy=0; } } else if(g<P.y-.4){ P.ground=false; P.vy=0; } else P.y=g; P.run=run; const v=Math.hypot(P.vx,P.vz),o=P.bob; P.bob+=v*dt*1.75; if(P.ground&&v>1&&(o/Math.PI|0)!==(P.bob/Math.PI|0)) Snd.noise(0,.09,run?900:600,150,run?.16:.08); P.land=(P.land||0)*Math.exp(-dt*7); P.ads2=keys.aim; P.ads=lerp(P.ads,keys.aim&&P.rel<=0&&!LN.down()?1:0,1-Math.exp(-dt*13)); P.pitch-=P.rec*.5*(1-Math.exp(-dt*9)); P.rec*=Math.exp(-dt*9);
     if(Math.hypot(P.x-crate.position.x,P.z-crate.position.z)<2.6&&(P.res<K.p.res||P.q<K.q.max)){ P.res=K.p.res; P.q=K.q.max; HUD.note('crate'); Snd.noise(0,.1,2000,900,.3,'bandpass',3); } }
