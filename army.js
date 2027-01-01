@@ -115,7 +115,7 @@ function command(g,dt){
   // officers turn and try to stop a rout
   if(g.run>.12) for(const s of g.all) if(s.off&&!s.stood&&inRank(s)&&near>5){ s.stood=1; s.rally=rnd(6,11); }
   waver(g,dt,near,cx,cz); }
-const pace=(g,near)=>{ const s=g.d.spd,slow=battle.stakes?.72:1; return g.ride?near<48?s:s*.5:near<17?s*slow:near<45?s*.72*slow:(g.res===2||battle.terrain==='pass'?.68:.6)*s*slow; };
+const pace=(g,near)=>{ const s=g.d.spd,slow=battle.stakes?.72:1; return g.ride?near<48?s:s*.5:g.side&&battle.whip?s*(near<17?1.1:near<90?1:.85):near<17?s*slow:near<45?s*.72*slow:(g.res===2||battle.terrain==='pass'?.68:.6)*s*slow; };
 
 // Men fight while their company holds. It holds on numbers, nerve, steady neighbours and a safe back; when it goes, all of it goes.
 function waver(g,dt,near,cx,cz){
