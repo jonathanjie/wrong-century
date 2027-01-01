@@ -7,7 +7,7 @@ const keys={},m4=new THREE.Matrix4(),col=new THREE.Color();
 /* ---------- soldiers ---------- */
 function soldier(u,side,x,z,yaw,w){ const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0,far:false,nx:0,nl:0,mx:0,my:0,mz:0,wy:0,pv:0,gv:0,level:false,mov:true,g:null,row:-1,col:0,jx:0,jz:0,td:99,pd:99,flinch:0,turn:0,ls:0,up:0,sd:0,hv:0,kx:0,kz:0,rear:0,rally:0,veer:null,via:null,set:false,shf:false,off:0,stood:0,ran:0,lostCo:0,out:0,hot:0,hitAt:undefined,shotAt:undefined,fh:undefined,done:false,air:false,rag:undefined,an:null,prow:undefined,chg:0,bg:null,side2:false}; }
 function loadBattle(b){
-  battle=b; ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; crest=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
+  battle=b; ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; crest=0; stabT=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
   PERF.clear(); for(const k in types) for(const m of types[k]) scene.remove(m),m.dispose(); types={};
   enlist(); held=men.reduce((n,s)=>n+(s.side&&s.st!=='wait'?1:0),0);
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
@@ -75,7 +75,7 @@ function stepMan(s,i,dt){
   if(s.st==='adv'&&T&&s.flinch<.5){
     if(s.cd<.3&&dd<d.reach+(T.d?.r||.4)&&!(time-s.hitAt<1.05)) s.hitAt=time; // the swing starts before the blow lands
     if(s.cd<0&&dd<d.reach+(s.tp?(K.arm.melee<.5?2.2:.5):(T.d?.r||.4))){ s.cd=d.cd*(s.tp?1:1.9)*rnd(.8,1.3); s.atk=1; if(!(time-s.hitAt<1.05)) s.hitAt=time-.3; if(d.h<4) shove(s,Math.sin(s.yaw),Math.cos(s.yaw),1.5);
-      if(s.tp){ if(playerBody()&&d.atk) timers.push({t:.18,f:()=>{ if(live(s)&&P.alive) damage((d.h>4?55:d.h>2?17:9)*K.arm.melee,s); }}); }
+      if(s.tp){ if(playerBody()&&d.atk) timers.push({t:.18,f:()=>{ if(live(s)&&P.alive) stab(s); }}); }
       else if(d.sweep) sweep(s);
       else { const q=T; timers.push({t:.16,f:()=>{ if(!live(s)||!live(q)) return; shove(q,Math.sin(s.yaw),Math.cos(s.yaw),d.h>2?4:rnd(.6,2.1)); q.flinch=Math.max(q.flinch||0,rnd(.1,.38)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }}); if((s.x-P.x)**2+(s.z-P.z)**2<2000&&Math.random()<.3) Snd.clash(s.x,s.z,!!q.d.s?.shield&&Math.random()<.6); } } }
   s.rcd-=dt; if(d.rng&&s.rcd<0&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&T&&dd<d.rng.d&&dd>5&&Math.abs(da)<.4&&time>2.5&&!s.veer&&!(s.rally>0)&&(d.rng.k!=='ball'||s.sp<.7)){ s.rcd=volley(s); loose(s,T,dd); }
@@ -122,7 +122,7 @@ function burst(x,y,z,r,pow=1,side=1,small){ let n=0; RAG.blast(x,y,z,r,small); f
   if(small){ flashAt(x,y+.1,z,rnd(1.1,1.7),.05,5); for(let i=0;i<2;i++) puff(x+rnd(-1,1)*q,y+rnd(.2,1.4)*q,z+rnd(-1,1)*q,rnd(-5,5)*q,rnd(1,8)*q,rnd(-5,5)*q,{c:[7,2.6,.5],s:rnd(1.6,3)*q,gr:5*q,l:rnd(.12,.28),a:.95,cool:6,k:3}); for(let i=0;i<5;i++){ const a=rnd(6.28),v=rnd(2,13)*q; puff(x,g+.3,z,Math.cos(a)*v,rnd(3,17)*q,Math.sin(a)*v,{c:DUST().map(c=>c*.7),s:rnd(.3,1.4)*q,gr:1.6*q,l:rnd(.4,1),a:.8,g:13,k:.7}); } }
   else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z); flashL.position.set(x,g+3,z); flashL.intensity=9*q; const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
   if(small&&Math.random()<.5) Snd.boom(D,.32,x,z);
-  if(side===0&&P.alive&&D<r+2) damage(38*K.arm.ball*(1-D/(r+2))+6,{x,z}); return n; }
+  if(side===0&&P.alive&&D<r+2) damage(38*K.arm.ball*(1-D/(r+2))+6*Math.min(1,K.arm.ball),{x,z}); return n; }
 
 /* ---------- player ---------- */
 let tank,heli,guy={},vm,muzzle; const opts={blood:store.get('blood',true),sens:store.get('sens',1)};
