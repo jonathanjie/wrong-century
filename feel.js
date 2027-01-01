@@ -65,7 +65,7 @@ function wears(s,y,d){ const k=s.d.s; if(!k) return s.d.gun?'metal':'flesh'; if(
 
 /* ---------- blasts ---------- */
 const FL=7,flashes=Array.from({length:FL},()=>{ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false})); m.visible=false; m.renderOrder=6; scene.add(m); m.material.map.repeat.set(.5,.5); m.material.map.needsUpdate=true; return m; }); let flI=0;
-function flashAt(x,y,z,s,l=.07,k=5){ const f=flashes[flI]; flI=(flI+1)%FL; f.position.set(x,y,z); f.scale.setScalar(s); f.material.rotation=rnd(6.3); f.material.color.setRGB(k,k*.86,k*.66); f.material.map.offset.set(pick([0,.5]),pick([0,.5])); f.userData={l,L:l,s,k}; f.visible=true; }
+function flashAt(x,y,z,s,l=.07,k=5){ WX.spark(x,y,z,s*k*.35); const f=flashes[flI]; flI=(flI+1)%FL; f.position.set(x,y,z); f.scale.setScalar(s); f.material.rotation=rnd(6.3); f.material.color.setRGB(k,k*.86,k*.66); f.material.map.offset.set(pick([0,.5]),pick([0,.5])); f.userData={l,L:l,s,k}; f.visible=true; }
 function blastLook(x,y,z,r,q,D){ const g=H(x,z),hi=gfx==='high'?1:gfx==='medium'?.65:.35,big=r>6; flashAt(x,y+.5,z,r*(big?2.1:1.7),.075,7);
   for(let i=0;i<(big?10:6);i++) puff(x+rnd(-.8,.8)*q,y+rnd(.1,1)*q,z+rnd(-.8,.8)*q,rnd(-7,7)*q,rnd(1,9)*q,rnd(-7,7)*q,{c:[8,3,.6],s:rnd(1.2,2.4)*q,gr:6*q,l:rnd(.16,big?.55:.34),a:.95,cool:big?7:11,k:4});
   // earth thrown up in fingers

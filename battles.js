@@ -129,12 +129,26 @@ const BATTLES = [
   boss:{name:'General Yamagata',t:104,a:0,d:116,u:'yamagata'},
   barks:['“Three guns. That is the signal.” “Then what was that?”','“Is it modern?” “Very.” “I thought we were against that.”','“Eighty to one.” “Then there is plenty for everyone.”'],
   win:['The hill keeps its garrison','Saigo went home to his dogs and his hunting, which was all he had asked for. The government sent a very polite letter. Hollywood still made the film and still got the armour wrong.'],
-  lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] }
+  lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] },
+// The plan of the fight is real, squeezed from a day and a night into some five minutes. What is not known for sure is listed in README.md.
+{ id:'berezina', name:'The Berezina', year:'1812', place:'Studyanka, Belarus', side:'Napoleon’s rearguard', foe:'the Russians',
+  terrain:'berezina', sky:'snow', cross:1,
+  // how hard it snows: [second, 0..1]
+  air:[[0,.3],[70,.34],[130,.9],[185,.95],[225,.45],[300,.4],[360,.72]],
+  fact:'What was left of the Grande Armée had to cross a half-frozen river in the last days of November. Four hundred engineers stood in the water to build two bridges; few of them saw the spring. Marshal Victor held the hill with some ten thousand men against thirty thousand. In the morning the bridges were burned, with thousands of people still on the wrong side.',
+  goal:'Hold the hill. Keep the bridges open. Be across before they burn.',
+  allies:[{u:'rearguard',n:560,c:4,w:30,d:18},{u:'baden',n:330,c:2,w:28,a:-68,d:66},{u:'rearguard',n:330,c:2,w:28,a:68,d:66},{u:'rearguard',n:300,c:2,w:26,d:-6,res:1},{u:'bhussar',n:84,c:2,w:14,x:0,d:-20,space:36,res:1}],
+  waves:[{t:0,u:'rcannon',n:7,d:126,w:7,hold:1,gap:12},{t:0,u:'jaeger',n:430,c:5,w:24,d:88},{t:34,u:'rusgreat',n:430,c:3,w:24,a:46,d:160,msg:'On the left'},{t:72,u:'rusgreat',n:640,c:4,w:28,d:172,msg:'Columns'},
+    {t:112,u:'wcossack',n:120,c:3,w:13,a:-62,d:165,msg:'Cossacks by the river'},{t:140,u:'rusgreat',n:520,c:3,w:26,a:-40,d:172},{t:188,u:'rusgreat',n:760,c:4,w:30,d:182,msg:'The whole line'},{t:222,u:'wcossack',n:130,c:3,w:13,a:64,d:170}],
+  boss:{name:'Wittgenstein',t:188,a:0,d:192,u:'wittgenstein'},
+  barks:['“How much does that thing weigh?” “More than the bridge.”','“Is it ours?” “It is pointing the other way.” “Then it is ours.”','“Keep to the middle, please. Do not stop on the planks.”'],
+  win:['The far bank','By morning there was nobody left on the wrong side. Snow covered the carriages. Sixty years later Charles Minard drew his famous map of the army as a line that gets thinner with every mile, and had to draw it a little thicker at the end.'],
+  lose:['The bridges are gone','The bridges were burned in the morning, with thousands of people still on the east bank. Two centuries later, in French, a bérézina is still the word for a disaster.'] }
 ];
 const SKIES = {
   dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
   noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.84,tint:0xe6e2b8,grass:0xd6d79c},
-  dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c},
+  dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c,air:'dust'},
   overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
   rain:{n:'Rain',top:0x5d7281,hor:0xaab7b8,sun:0xdfe6e6,si:.65,amb:.85,g1:0x7c6a4c,g2:0x6c7546,fog:.0095,az:.7,el:.7,tint:0xb5b49a,grass:0xa9ab84,rain:1},
   smoke:{n:'Gun smoke',top:0x6f8fa6,hor:0xe7d3c0,sun:0xffe3bd,si:1.05,amb:.72,g1:0x8a9450,g2:0x66803f,fog:.0068,az:-1.2,el:.26,tint:0xd6d6ae,grass:0xc9c795},

@@ -157,16 +157,16 @@ const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>cl
 let stabT=0;
 function stab(s){ stabT=Math.max(stabT,time-.6); if(stabT>time) return; stabT+=s.d.h>4?.3:.12; damage((s.d.h>4?55:s.d.h>2?17:9)*K.arm.melee,s); }
 function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0); let shooters=0;
-  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'){ if(s.done&&!(s.rag>=0)&&!s.late) RAG.lay(s); continue; } if(st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
+  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'){ if(s.done&&!(s.rag>=0)&&!s.late) RAG.lay(s); continue; } if(st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt'&&!s.cw) SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
   const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,12/(shooters+1)); }
 function farFoe(s){ const Q=SQ[1-s.side],a=ci(s.x),b=ci(s.z); let best=null,bd=1e9,stop=CN2; for(let r=0;r<stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=CN2) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=CN2) continue; const k=Q[j*CN2+i]; if(k<0) continue; const q=men[k]; if(!q||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd){ bd=e; best=q; if(stop===CN2) stop=r+2; } } } return best; }
-function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
+function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||q.cw||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
 // The enemy a man has in mind: one close by, or the one opposite in the company his own is facing.
 function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<16&&s.row<4||s.tp){ const q=nearFoe(s,in_?4:6); if(q&&(q.st!=='flee'||!in_)) return q; } const f=in_?g.foe:null; if(f&&f.on){ const c=clamp(Math.round(((s.x-f.x)*Math.cos(f.hd)-(s.z-f.z)*Math.sin(f.hd))/f.cg+(f.files.length-1)/2),0,f.files.length-1),L=f.files[c]; for(let i=0;i<L.length;i++) if(live(L[i])) return L[i]; } const e=farFoe(s); return e; }
 
 /* ---------- one man's mind, about twice a second, near or far ---------- */
 function think(s){
-  const d=s.d,A=army[s.side],g=s.g,ranked=g&&g.on&&s.row>=0,best=seek(s);
+  const d=s.d,A=army[s.side],g=s.g,ranked=g&&g.on&&s.row>=0,best=d.gun&&s.side&&CROSS.mark(s)||seek(s);
   s.tg=best; s.td=best?Math.hypot(best.x-s.x,best.z-s.z):99; s.tp=false;
   if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
   // nerve
@@ -248,6 +248,6 @@ function stepMen(dt){ beat=(beat+1)%6; const two=dt*2,px=P.x,pz=P.z;
     if(s.far&&st!=='dead'){
       if(s.mov){ // beyond a hundred metres every second frame is smooth enough
         const ex=s.x-px,ez=s.z-pz,q=ex*ex+ez*ez>1e4; if(!q||(i+beat&1)===0){ const t=q?two:dt; s.x+=s.mx*t; s.z+=s.mz*t; s.y+=s.my*t; s.yaw+=s.wy*t; s.ph+=s.pv*t; if(s.atk>0) s.atk=Math.max(0,s.atk-t*3.2); } }
-      if(s.kx||s.kz) slide(s,dt); if(time>=s.nx) stepFar(s,i); continue; }
+      if(s.kx||s.kz) slide(s,dt); if(time>=s.nx) s.cw?CROSS.man(s):stepFar(s,i); continue; }
     if(st!=='dead'&&(s.nl-=dt)<0){ s.nl=.35+.2*s.seed; const ex=s.x-px,ez=s.z-pz; if(ex*ex+ez*ez>nearR2*1.25+20&&!(s.hot>time)&&!s.veer){ s.far=true; s.nx=0; s.nl=time; s.mx=Math.sin(s.yaw)*s.sp; s.mz=Math.cos(s.yaw)*s.sp; s.my=s.wy=0; s.mov=true; s.level=false; s.pitch=s.roll=0; s.x+=s.mx*dt; s.z+=s.mz*dt; s.y=H(s.x,s.z); continue; } }
     stepMan(s,i,dt); } }

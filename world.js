@@ -61,12 +61,12 @@ float mS(){ return vM>13.5?6.:vM>11.5?5.:vM>10.5?1.:vM>9.5?1.:vM>8.5?3.:vM>5.5?0
 float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 function patch(m,depth){
-  m.onBeforeCompile=s=>{ s.uniforms.tDet=TEX.det; s.uniforms.tHorse=TEX.horse; s.uniforms.tSkin=TEX.skin; s.uniforms.tCloth=TEX.cloth; s.uniforms.tRag=RAGT; s.uniforms.tGear=TEX.gear; s.uniforms.tGearN=TEX.gearN;
+  m.onBeforeCompile=s=>{ s.uniforms.tDet=TEX.det; s.uniforms.uCap=capU; s.uniforms.tHorse=TEX.horse; s.uniforms.tSkin=TEX.skin; s.uniforms.tCloth=TEX.cloth; s.uniforms.tRag=RAGT; s.uniforms.tGear=TEX.gear; s.uniforms.tGearN=TEX.gearN;
     s.vertexShader=POSE+'\n'+s.vertexShader;
     if(depth) s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position; pose(transformed);');
     else {
       s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 pP=position; pose(pP); vec3 objectNormal=normal; { float c=cos(pAng),q=sin(pAng); objectNormal.yz=vec2(normal.y*c-normal.z*q,normal.y*q+normal.z*c); if(dot(pN,pN)>.5) objectNormal=pN; }').replace('#include <begin_vertex>','vec3 transformed=pP;');
-      s.fragmentShader=FRAG_HEAD+'\n'+s.fragmentShader
+      s.fragmentShader='uniform float uCap;\n'+FRAG_HEAD+'\n'+s.fragmentShader
         .replace('#include <color_fragment>',`#include <color_fragment>
           vec3 tw=pow(abs(normalize(vNo)),vec3(3.)); tw/=tw.x+tw.y+tw.z; float ts=mS()<.5?5.5:mS()<1.5?3.:2.2; vec3 dt=texture2D(tDet,vO.zy*ts+vSeed).rgb*tw.x+texture2D(tDet,vO.xz*ts+vSeed).rgb*tw.y+texture2D(tDet,vO.xy*ts+vSeed).rgb*tw.z; dt*=2.;
           float hgt=0.; if(mS()<.5) hgt=dt.r*.00008+.012*n3(vO*vec3(13.,5.,13.)+vSeed*30.)+.006*n3(vO*vec3(29.,14.,29.)); else if(mS()<1.5) hgt=dt.g*.00012; else if(mS()<2.5) hgt=dt.b*.00012+.0025*n3(vO*26.); else if(mS()<3.5) hgt=dt.g*.0003;
@@ -92,10 +92,12 @@ function patch(m,depth){
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; if(vM>11.5&&vM<13.5) roughnessFactor=cN.b; if(vM>13.5) roughnessFactor=.86; if(vM>9.5&&vM<10.5) roughnessFactor=.22; if(mS()>1.5&&mS()<2.5) roughnessFactor=clamp(roughnessFactor-.12*vTx.x+.3*vTx.y,.16,.95); roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=(mS()>1.5&&mS()<2.5)?.72*(1.-mud*.8):(mS()>3.5&&mS()<4.5)?.6*(1.-mud):0.;')
         .replace('#include <normal_fragment_maps>',`{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec2 dh=vec2(dFdx(hgt),dFdy(hgt)); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dd=dot(sx,r1); vec3 gr=sign(dd)*(dh.x*r1+dh.y*r2); if(abs(dd)>1e-14) normal=normalize(abs(dd)*normal-gr*smoothstep(30.,4.,vViewPosition.z)); // a sliver of a triangle far away has no slope to work from
-          if(vM>6.5&&vM<9.5||vM>11.5&&vM<13.5){ vec2 a0=dFdx(vTx),a1=dFdy(vTx); vec3 N=normal,p1=cross(sy,N),p0=cross(N,sx),T=p1*a0.x+p0*a1.x,B=p1*a0.y+p0*a1.y; float de=max(dot(T,T),dot(B,B)); vec2 m2=(cN.xy*2.-1.)*1.5; if(de>0.) normal=normalize((T*m2.x+B*m2.y)*(gl_FrontFacing?1.:-1.)*inversesqrt(de)+N); } }`);
+          if(vM>6.5&&vM<9.5||vM>11.5&&vM<13.5){ vec2 a0=dFdx(vTx),a1=dFdy(vTx); vec3 N=normal,p1=cross(sy,N),p0=cross(N,sx),T=p1*a0.x+p0*a1.x,B=p1*a0.y+p0*a1.y; float de=max(dot(T,T),dot(B,B)); vec2 m2=(cN.xy*2.-1.)*1.5; if(de>0.) normal=normalize((T*m2.x+B*m2.y)*(gl_FrontFacing?1.:-1.)*inversesqrt(de)+N); }
+          if(uCap>.01&&vSeed>=0.){ float up=(vec4(normal,0.)*viewMatrix).y,c=smoothstep(.78-.4*uCap,1.,up+(sN-.5)*.5+(sF-.5)*.25)*min(1.,uCap*1.3)*(vM>9.5&&vM<11.5?.25:1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.81,.85),c*.92); roughnessFactor=mix(roughnessFactor,.9,c); metalnessFactor*=1.-c; } /* snow on shoulders, hats and packs, and on the dead */ }`);
     }
   }; return m;
 }
+const capU={value:0}; // how much snow lies on shoulders, hats and packs: weather.js
 const crowdMat=patch(new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.8}));
 const crowdDepth=patch(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),true);
 let _mm; function machineMat(){ return _mm||(_mm=patch(new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.9}))); }
@@ -171,7 +173,7 @@ function setLand(b){
   const rk=[[],[],[]]; for(let i=0;i<(W?W.rocks:k==='pass'?170:70);i++){ const x=rnd(-L-6,L+6)*(L>100?.75:1),z=rnd(-130,150); if(W&&(!W.green(x,z)||Math.abs(x)<46&&z>-30&&z<126)) continue; if(k!=='pass'&&Math.hypot(x,z)<14||k==='pass'&&(x<-24||x>27)) continue; rk[i%3].push({x:k==='pass'&&i<130?(Math.random()<.6?-rnd(20,24):rnd(21,27)):x,z,s:rnd(.18,k==='pass'?2.1:.7)*rnd(.5,1),rx:rnd(-.25,.25),ry:rnd(6.3),sink:1}); }
   ['rock07','rock09','namaqualand05'].forEach((r,i)=>{ for(const o of rk[i]) T.solid.push({...o,k:'rock',m:r,y:H(o.x,o.z)-o.s*.35}); plant(modelGeo(r),new THREE.MeshStandardMaterial({map:flip(r+'_c.jpg',1),normalMap:flip(r+'_n.jpg'),roughness:.9}),rk[i],1); });
   woodland(k,s);
-  if(W){ W.build(hi); plumesDone(); if(W.seaY!==undefined){ const w=new THREE.Mesh(new THREE.PlaneGeometry(1900,1900).rotateX(-1.5708),waterMat); w.position.y=W.seaY; land.add(w); } }
+  if(W){ W.build(hi); plumesDone(); if(W.seaY!==undefined){ const w=new THREE.Mesh(new THREE.PlaneGeometry(1900,1900).rotateX(-1.5708),waterMat); w.position.y=W.seaY; waterMat.color.set(W.water??0x0d3038); land.add(w); } }
   if(k==='pass'){ const w=new THREE.Mesh(new THREE.PlaneGeometry(500,700,1,1).rotateX(-1.5708),waterMat); w.position.set(277,-2.6,0); land.add(w);
     const wl=[]; for(let x=-23;x<23;x+=1.1) if(Math.abs(x-3)>3.5) for(let j=0;j<2;j++) wl.push({x:x+rnd(.3),z:-9+rnd(.3),y:H(x,-9)+.3+j*.5,s:rnd(.5,.66),ry:rnd(6.3),c:0xa49983}); for(const o of wl) T.solid.push({...o,k:'box',x2:.85*o.s,y2:.47*o.s,z2:.65*o.s}); plant(rough(new THREE.BoxGeometry(1.7,.95,1.3,3,2,3),.05),new THREE.MeshStandardMaterial({map:getT('g_cliff.webp',1),normalMap:getT('g_cliff_n.jpg'),roughness:1}),wl.map(o=>({...o,c:0xffffff})),1); }
   if(b.stakes){ const st=[]; for(let i=0;i<150;i++){ const q=i%2?1:-1; st.push({x:q*rnd(16,50),z:rnd(76,79),s:1,ry:0,rx:-.85,c:0x7a5a3a}); } plant(new THREE.CylinderGeometry(.01,.06,2.2,6).translate(0,.6,0),new THREE.MeshStandardMaterial({roughness:1}),st,1); }

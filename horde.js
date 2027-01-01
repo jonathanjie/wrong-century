@@ -83,7 +83,7 @@ const HORDE=(()=>{
 
   /* ---- the material ---- */
   // The colour rules are those of crowdMat in world.js with every noise at its middle value, worked out once per corner instead of per pixel.
-  const px={value:.001},HU={tRag:RAGT,tDet:TEX.det,tHorse:TEX.horse,tSkin:TEX.skin,tCloth:TEX.cloth,tGear:TEX.gear,uPx:px,uT:U.t,wind:{value:V(.93,0,.36)}};
+  const px={value:.001},HU={tRag:RAGT,tDet:TEX.det,tHorse:TEX.horse,tSkin:TEX.skin,tCloth:TEX.cloth,tGear:TEX.gear,uPx:px,uT:U.t,uCap:capU,wind:{value:V(.93,0,.36)}};
   const PLACE=`attribute vec3 color; attribute vec4 iA,iB,aM; attribute vec2 iC; uniform highp sampler2D tRag; uniform float uPx,uT; uniform vec3 wind;
    void place(out vec3 P,out vec3 N){ float c=cos(iA.w),s=sin(iA.w),cp=cos(iC.x),sp=sin(iC.x),cr=cos(iC.y),sr=sin(iC.y); mat3 R=mat3(c*cr+s*sp*sr,cp*sr,-s*cr+c*sp*sr,-c*sr+s*sp*cr,cp*cr,s*sr+c*sp*cr,s*cp,-sp,c*cp); P=position; N=normal;
     if(iB.x>=0.){ int y=int(iB.x+.5),a=int(aM.x+.5)*3; vec4 r0=texelFetch(tRag,ivec2(a,y),0),r1=texelFetch(tRag,ivec2(a+1,y),0),r2=texelFetch(tRag,ivec2(a+2,y),0),q=vec4(P,1.); P=vec3(dot(r0,q),dot(r1,q),dot(r2,q)); N=vec3(dot(r0.xyz,N),dot(r1.xyz,N),dot(r2.xyz,N)); }
@@ -91,8 +91,8 @@ const HORDE=(()=>{
     if(k>.5&&k<2.5){ vec3 E=cameraPosition-P,sd=cross(N,E); float l=length(sd); sd=l>1e-4?sd/l:vec3(1.,0.,0.); float w=max(abs(aM.w),(k>1.5?.42:.5)*uPx*length(E))*sign(aM.w); vec3 F=cross(sd,N); F*=sign(dot(F,E)); P+=sd*w; N=normalize(F+sd*sign(aM.w)*.7); }
     else if(k>4.5&&k<5.5){ float t=uT*2.1+iB.y*40.,d=uv.y; P+=N*d*(.10*sin(t+position.x*3.)+.05*sin(t*1.9+d*4.)); }
     else if(k>5.5){ float d=uv.x,t=uT*4.2+iB.y*40.; vec3 W=normalize(wind+vec3(.25*sin(uT*.37+iB.y*9.),0.,.25*cos(uT*.31))),S=vec3(-W.z,0.,W.x); float a=aM.w*iB.z,f=sin(t-d*6.)*.13*d+sin(t*.6-d*3.)*.1*d; P+=W*d*a*.93+S*f*a+vec3(0.,-.16*d*d*a+.03*sin(t-d*5.)*d,0.); N=normalize(S+W*cos(t-d*6.)*.55); } }`;
-  function dress(m,depth){ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,HU); s.vertexShader=PLACE+`\n varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear;
-   void hue(){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,aM.z>4.5?.25:0.);
+  function dress(m,depth){ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,HU); s.vertexShader=PLACE+`\n varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear; uniform float uCap;
+   void hue(vec3 wn){ vec3 k=color; float m=aM.y,s=fract(iB.y),dye=floor(iB.y),y=position.y; float c=m>13.5?6.:m>11.5?5.:m>9.5?1.:m>8.5?3.:m>5.5?0.:m; vec3 dt=textureLod(tDet,vec2(.5),9.).rgb*2.; float ro=.62,me=0.; hT=uv; hM=vec4(0.,0.,1.,aM.z>4.5?.25:0.);
      if(m>11.5&&m<13.5){ k*=.84+.3*s; k*=.98; if(aM.z>3.5&&aM.z<4.5) hM.w=1.; else k*=textureLod(tGear,uv,5.).rgb; ro=.7; }
      else if(m>6.5&&m<9.5){ float l=textureLod(tCloth,uv,6.).b; k*=(m>8.5?.5+.7*l:.34+.95*l*l)*.98*mix(1.,dt.r,.25)*(.84+.32*s); ro=.85; }
      else if(m>10.5){ float tn=fract(s*3.7); k*=textureLod(tSkin,uv,5.).rgb*mix(vec3(1.04,1.,.97),vec3(.78,.68,.6),tn*tn)*.97; ro=.58; }
@@ -101,7 +101,7 @@ const HORDE=(()=>{
      if(c<1.5&&m<9.5){ float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,c<.5?.74:.86)*(c<.5?.78:.9); }
      if(dye>.5&&aM.z<4.5&&(c<.5||m>11.5&&m<12.5&&uv.x>.25&&uv.x<.5&&uv.y<.25)){ float a=(fract(s*31.7)-.5)*dye*.5,e=cos(a),q=sin(a)*.57735,g=dot(k,vec3(.33333))*(1.-e); k=max(vec3(.01),k*e+g+q*(k.gbr-k.brg)); }
      if(c<.5||m>11.5&&m<12.5){ vec3 f=aM.z>4.5?vec3(.5,.7,.5):fract(s*vec3(5.3,9.1,23.7)); k=mix(k,dot(k,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.18+.36*f.x*f.x)*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
-     float mud=aM.z>4.5?0.:smoothstep(.75,0.,y+.07); k=mix(k,vec3(.13,.095,.06)*.95,mud*.72); ro=mix(ro,.95,mud*.7); me*=1.-mud*.9; hC=k; hM.x=ro; hM.y=me; hM.z=iB.w; }\n`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 hP,objectNormal; place(hP,objectNormal); hue();').replace('#include <begin_vertex>','vec3 transformed=hP;');
+     float mud=aM.z>4.5?0.:smoothstep(.75,0.,y+.07); k=mix(k,vec3(.13,.095,.06)*.95,mud*.72); ro=mix(ro,.95,mud*.7); me*=1.-mud*.9; if(aM.z<4.5){ float cp=smoothstep(.55-.35*uCap,1.,wn.y)*min(1.,uCap*1.3)*(m>9.5&&m<11.5?.25:1.); k=mix(k,vec3(.74,.77,.81),cp*.85); me*=1.-cp; } hC=k; hM.x=ro; hM.y=me; hM.z=iB.w; }\n`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 hP,objectNormal; place(hP,objectNormal); hue(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=hP;');
     s.fragmentShader='varying vec3 hC; varying vec4 hM; varying vec2 hT; uniform sampler2D tGear;\n'+s.fragmentShader.replace('#include <color_fragment>',`{ float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(hM.z<.999&&(hM.z>=0.?d>=hM.z:d<-hM.z)) discard; } diffuseColor.rgb=hC; if(hM.w>.5) diffuseColor.rgb=gl_FrontFacing?hC*texture2D(tGear,hT).rgb:vec3(.085,.055,.032);`)
      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
@@ -144,6 +144,7 @@ const HORDE=(()=>{
     return {hoplite:hung((u,v)=>box(u,v,.08)?gold:red,.7,.7),persian:hung(X(gold,red)),parcher:hung(X(gold,grn)),immortal:hung(X(gold,pur)),legionary:hung((u,v)=>v>.84?gold:box(u,v,.07)||v>.42&&v<.52?gold:red),phalangite:hung(sun(blu,gold)),celt:hung((u,v)=>(v*5|0)%2?grn:wht,.6,.9),african:hung(sun(pur,wht)),cavalry:hung(sun(pur,gold),.6,.6),huscarl:norm(gold,red),norman:norm(wht,blu),narcher:norm(wht,red),knight:norm(red,gold),
       manatarms:{...fly(()=>blu,1.3,1.25),lily:gold},english:geo,longbow:geo,russian:fly((u,v)=>Math.abs(u-.5)<.16||Math.abs(v-.5)<.16?wht:Math.hypot(u-.5,v-.5)<.25?gold:grn,1.5,1.4),french:tri,guard:tri,cuirassier:fly(tri.f,.8,.8),romancav:hung((u,v)=>v>.84||box(u,v,.07)?gold:red,.55,.6),fyrd:norm(wht,red),frknight:{...fly(()=>blu,.9,.9),lily:gold},frcrossbow:{...fly(()=>blu,1.3,1.25),lily:gold},cossack:fly((u,v)=>box(u,v,.1)?wht:Math.abs(u-.4)<.07||Math.abs(v-.5)<.09?wht:blu,.9,.9,1),ruscuir:fly((u,v)=>Math.hypot(u-.5,v-.5)<.17?gold:box(u,v,.07)?gold:wht,.6,.6)}; })();
   // Armies with painted colours of their own (troops.js) have men to carry them; for the rest one is given to a man here.
+  FLAG.rearguard=FLAG.french; FLAG.rusgreat=FLAG.russian; FLAG.wcossack=FLAG.cossack;
   const flagOf=u=>FLAG[u]?u:FLAG[UNITS[u].of]?UNITS[u].of:null;
   const poles={}; function standard(u){ u=flagOf(u); if(poles[u]) return poles[u]; const f=FLAG[u],L=new Light(),oy=UNITS[u].horse?HORSE.back-.86:0,x=.15,z=-.17,Y=3.45+oy,y0=.8+oy,wood={c:[.13,.075,.04],t:[0,0],m:3},br={c:[.5,.3,.08],t:[.3,.1],m:2},col=q=>({c:[q.r,q.g,q.b],t:[0,0],m:0});
     const rod=(A,B,r,q,K=5)=>{ const d=B.map((v,i)=>v-A[i]),l=Math.hypot(...d),e=d.map(v=>v/l),s=Math.abs(e[1])>.5?[1,0,0]:[0,1,0],t=[e[1]*s[2]-e[2]*s[1],e[2]*s[0]-e[0]*s[2],e[0]*s[1]-e[1]*s[0]]; const R=[];for(let j=0;j<K;j++){ const a=j/K*2*PI,n=s.map((v,i)=>v*Math.cos(a)+t[i]*Math.sin(a)); R.push([L.v(A.map((v,i)=>v+n[i]*r),n,q,1),L.v(B.map((v,i)=>v+n[i]*r),n,q,1)]); } for(let j=0;j<K;j++){ const[a,b]=R[j],[c,d]=R[(j+1)%K]; L.I.push(a,c,d,a,d,b); } };

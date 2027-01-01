@@ -28,6 +28,9 @@ Three.js, no build step. Serve the folder and open it:
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
+| `weather.js` | Snow, rain, blown dust and ash: one draw for all of it, worked out on the graphics card. Also shelter under roofs, snow on shoulders and hats, and tracks that fill in |
+| `berezina.js` | The Berezina at Studyanka: ground, village, bridges, ice, waggons |
+| `cross.js` | The rules of a crossing: the crowd, the two bridges, panic, the order to fall back, the burning |
 | `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
@@ -56,6 +59,12 @@ Only the men who die near you fall with full physics. The rest take the pose of 
 With graphics on Auto (the default), a machine that falls behind first gets a slightly softer picture or slightly simpler soldiers, whichever it is short of, and then a lower level. It climbs back when it can. A level chosen by hand stays. Nobody is taken off the field in the middle of a battle. The next battle is drawn up with fewer men, and the numbers return once the machine keeps up.
 
 The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
+
+## The Berezina: what is known and what is not
+
+The day is 28 November 1812 on the east bank at Studyanka. The two bridges, who built them and from what, Victor's small rearguard with its right on the river, the guns that reached the bridges around midday, the panic, the crossing at night and the burning next morning are in every account. The game squeezes that day and night into about five minutes and draws the distances in.
+
+Sources do not agree on: how many men either side had (the rearguard is given as about 8,000 to 12,000), the distance between the bridges (100 to 200 m), the width and depth of the water, the hour the fight began, and how many stragglers were left behind (from some thousands to tens of thousands). How hard it snowed at each hour of the 28th is a guess; that it was fought in snow is not. The dress of any one man in the crowd is invented, from what survivors wrote about furs, blankets and looted silk. Baden's troops had just had new coats from home, so they look better than the rest.
 
 ## Rebuilding the assets
 
