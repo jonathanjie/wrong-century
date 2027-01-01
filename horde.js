@@ -160,14 +160,14 @@ const HORDE=(()=>{
   function pass(){
     ANIM.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes();
     for(const k in crew){ const q=crew[k]; q.near[0].count=q.near[1].count=q.near[2].count=0; if(q.light) q.light[0].n=q.light[1].n=0; if(q.std) q.std.n=0; } blob.n=0;
-    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sx=sunL.target.position.x,sz=sunL.target.position.z,sh=renderer.shadowMap.enabled,T=time; let hid=0,u0=null,Q=null,a3=1,a4=1;
+    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sx=sunL.target.position.x,sz=sunL.target.position.z,sh=renderer.shadowMap.enabled,T=time; const still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1); /* in a crush the living keep the detail and the dead give it up */ let hid=0,u0=null,Q=null,a3=1,a4=1;
     px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio());
     for(let i=0,N=men.length;i<N;i++){ const s=men[i],st=s.st; if(st==='gone'||st==='wait') continue; const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
       // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
       const r=d2>8100?-3.2:d2>676||!sh?-6:-2.6,off=ex*PL[0]+ey*PL[1]+ez*PL[2]<r||ex*PL[4]+ey*PL[5]+ez*PL[6]<r||ex*PL[8]+ey*PL[9]+ez*PL[10]<r||ex*PL[12]+ey*PL[13]+ez*PL[14]<r; if(off&&(d2>676||!sh)) continue;
-      const d=Math.sqrt(d2),big=s.d.h>2,f=big?1.4:1; if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); }
+      const d=Math.sqrt(d2),big=s.d.h>2,f0=big?1.4:1,f=st==='dead'?f0*still:f0; if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); }
       // a little slack at each ring, so that nobody flickers between two bodies
-      const was=s.dSeen===turn-1||s.dSeen===turn-2?s.dLv:-1; let lv=d<R1*f*(was===0?1.05:1)?0:d<R2*f*(was===1?1.05:was===2?.98:1)?1:d<R3*f*(was===2?1.05:1)?2:d<R4*f*(was===3?1.05:1)?3:4; if(Q.lone){ if(lv>2||off) lv=2; } else if(off){ s.dSeen=turn; s.dLv=2; s.dOld=-1; s.dRow=s.rag>=0?-1:ANIM.row(s,99); hide[hid++]=s; continue; }
+      const was=s.dSeen===turn-1||s.dSeen===turn-2?s.dLv:-1; let lv=d<R1*f*(was===0?1.05:1)?0:d<R2*f*(was===1?1.05:was===2?.98:1)?1:d<R3*f0*(was===2?1.05:1)?2:d<R4*f0*(was===3?1.05:1)?3:4; if(Q.lone){ if(lv>2||off) lv=2; } else if(off){ s.dSeen=turn; s.dLv=2; s.dOld=-1; s.dRow=s.rag>=0?-1:ANIM.row(s,99); hide[hid++]=s; continue; }
       if(lv<3) for(;lv<3;lv++){ const m=Q.near[lv]; if(m.count<m.userData.cap) break; if(Q.lone){ more(u0,lv); break; } }
       const pr=s.rag>=0?s.dRow=-1:lv>2&&was===lv&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,d),y=s.y; s.dSeen=turn; // far poses change every other frame
       if(was!==lv){ s.dOld=was>=0&&(was>2||lv>2)?was:-1; s.dAt=T; s.dLv=lv; } let fade=1; if(s.dOld>=0){ fade=.03+(T-s.dAt)*3; if(fade>=1||fade<0){ s.dOld=-1; fade=1; } else { const o=s.dOld; if(o>2) Q.light[o-3].put(s,pr,y,-fade); else { const m=Q.near[o]; if(m.count<m.userData.cap) near(m,s,pr,y); } } }
