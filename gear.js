@@ -332,7 +332,7 @@ const GEAR=(()=>{
   }
   const units={man:(b,s)=>dress(b,s)};
   // Filled in by troops.js: extra clothing by name, and weapons by name (the `gun` of a soldier's description).
-  const ADD={},RACK={},tools={ADD,RACK,KIT,HELMS,FAR,SHIELDS,S,at,G,tri,hash,mix,sm,nm,cr,V3,rgb,sheet,tube,curve,stud,pad,helm,bowl,rim,brim,coif,mane,knob,disc,tuft,chin,crest,torso,over,on,shell,edgeOf,neckRing,belt,sash,strap,pole,leaf,sword,blade,shield,circle,sq,kite,rimW,hair,wrapTh,seat,SKR,noseGuard,ST,IRON,BRS,LE,DK,GOLD,ASH,WAL,MAIL};
+  const ADD={},RACK={},tools={ADD,RACK,KIT,HELMS,FAR,SHIELDS,S,at,G,tri,hash,mix,sm,nm,cr,V3,rgb,sheet,tube,curve,stud,pad,helm,bowl,rim,brim,coif,mane,knob,disc,tuft,chin,crest,torso,over,on,shell,edgeOf,neckRing,belt,sash,strap,pole,leaf,sword,blade,shield,circle,sq,kite,rimW,hair,hide,skinHit,wrapTh,seat,SKR,noseGuard,ST,IRON,BRS,LE,DK,GOLD,ASH,WAL,MAIL};
   return {man,far,elephant,cannon,saddle,horseMesh,horseHead,tools};
 })();
 function dress(b,s){ man(b,s); } // the whole soldier, from units.js

@@ -188,8 +188,8 @@ function unitGeo(k,q){
   if(UNITS[k].wreck) q=Math.min(q,1); if(UNITS[k].boss) q=q||1; // one of a kind, so no plain version
   const id=k+q; if(geoCache[id]) return geoCache[id];
   const u=UNITS[k],b=new Build(q);
-  if(k==='elephant') GEAR.elephant(b); else if(u.gun) TROOPS.gun(b,u.gun,q,u.wreck,u.bed);
-  else if(u.horse){ b.tack=u.tack; horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
+  if(k==='elephant') GEAR.elephant(b); else if(u.beast) CARRHAE.beast(b,u.beast); else if(u.gun) TROOPS.gun(b,u.gun,q,u.wreck,u.bed);
+  else if(u.horse){ b.tack=u.tack; horse(b,u.horse,u.cloth); u.after?.(b,u); b.one=u.ride; b.oy=HORSE.back-.86; man(b,u.s,true); }
   else { b.one=1; man(b,u.s); }
   return geoCache[id]=b.done();
 }

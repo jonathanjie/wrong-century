@@ -14,17 +14,21 @@ Three.js, no build step. Serve the folder and open it:
 | `troops.js` | More of the same: the soldiers, horse, guns, flags and commanders of Bunker Hill, Fredericksburg, Constantinople and Shiroyama, and what the older battles lacked |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `lands.js` | The four fields with their own ground: Breed's Hill, Marye's Heights, the land walls of Constantinople and Shiroyama. Shape of the ground, buildings, walls, ships, trees and standing smoke |
+| `carrhae.js` | Carrhae, 53 BC: the steppe and its light, the dress of Crassus's square and of Surena's riders, standards, drums, camels and mules |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `ranks.js` | Formations, walls and bodies in the way, shoving, horses, the wounded, routs |
+| `riders.js` | Horse archers who ride in parties and shoot from the saddle, quivers and the camels that refill them, armoured lancers, the hollow square, arrows left in the ground |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `game.js` | Soldier behaviour, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
+
+Carrhae has no new pictures: its sky is `sky_june` with its own light and haze. No source gives the colours of either army, the look of the camels or the exact field, so the dyes, badges and the lie of the ground are guesses. The crossed jackets, scale armour and proportions follow what is known of Parthian and late Republican dress.
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 

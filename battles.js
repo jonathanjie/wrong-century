@@ -2,6 +2,8 @@
 // waves: t = seconds until it arrives, u = unit (see units.js), n = men, a = bearing in degrees
 // (0 = ahead, 180 = behind, 90 = your left), d = distance in metres, w = men per rank,
 // ring = spread all the way around you, hold = stands its ground instead of advancing.
+// once = comes in the first pass only, veil = armour hidden under hides for so many seconds. square = the allies form a hollow square (by the
+// role of each unit), drums = drums instead of a horn when a wave arrives. one (on allies) = not scaled with the graphics setting.
 // allies: x, z = where the front rank stands, if not in the usual place.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
@@ -40,6 +42,18 @@ const BATTLES = [
   barks:['“We have them surrounded.” “Do we?”','“Hannibal says hold. Hannibal is also running.”','“Jupiter has chosen a side and he has poor manners.”'],
   win:['Hannibal reconsiders','Military academies now teach Cannae as the classic example of surrounding the wrong man. Rome named a month after you. Nobody can pronounce it.'],
   lose:['The ring closes','Hannibal got his masterpiece, with one extra helmet in the trophy pile that no scholar has ever been able to explain.'] },
+{ id:'carrhae', name:'Carrhae', year:'53 BC', place:'The steppe south of Harran, Mesopotamia', side:'the Romans', foe:'the Parthians',
+  terrain:'steppe', sky:'steppe', square:1, drums:1,
+  fact:'Crassus led some 40,000 Romans onto open steppe. Surena met them with about 10,000 riders and camels loaded with spare arrows. The Romans closed their shields and waited for the quivers to empty. They were refilled. Plutarch reports 20,000 dead and 10,000 captured.',
+  goal:'Hold the square. Find the camels and stop the arrows.',
+  allies:[{u:'legion53',n:256,w:16},{u:'romlight',n:24,w:6},{u:'gaulcav',n:23,w:2},{u:'publius',n:1,w:1,one:1},{u:'crassus',n:1,w:1,one:1},{u:'cassius53',n:1,w:1,one:1},{u:'aquila53',n:1,w:1,one:1},{u:'vexil53',n:1,w:1,one:1},{u:'mule53',n:8,w:4,one:1}],
+  waves:[{t:0,u:'cataphract',n:30,a:0,d:108,w:15,veil:12},{t:20,u:'harcher',n:60,a:50,d:112,w:12,msg:'They are riding around us'},{t:20,u:'harcher',n:60,a:-50,d:112,w:12,once:1},
+    {t:45,u:'harcher',n:48,a:180,d:112,w:12,once:1,msg:'Horse archers behind you. The ring is closed'},{t:50,u:'pcamel',n:12,a:24,d:122,w:4,gap:4,hold:1,once:1,msg:'Camels behind the rise. They are carrying arrows'},
+    {t:95,u:'osrhoene',n:30,a:165,d:110,w:10,once:1,msg:'Our guides have changed sides'},{t:125,u:'cataphract',n:40,a:0,d:112,w:20,msg:'The armoured horse comes in'}],
+  boss:{name:'Surena',t:125,a:0,d:122,u:'surena'},
+  barks:['“They will run out of arrows.” “Then who are the camels for?”','“They are running away!” “They are still shooting.” “Backwards?”','“The guide said there would be shade.” “Where is the guide?”','“Lock shields!” “Against which side?” “Yes!”','“Is that thunder?” “It has bells on.”'],
+  win:['The arrows run out','Surena went home with a great many camels and a great deal to explain. Rome kept its eagles, so Augustus never had to negotiate for them, and had to find something else to put on the coins.'],
+  lose:['The camels come back','They kept coming back, all afternoon, fully loaded. Somewhere in Ctesiphon a clerk listed the day’s finds: eagles, shields, and one green helmet, purpose unknown.'] },
 { id:'hastings', name:'Hastings', year:'1066', place:'Senlac Hill, England', side:'the English', foe:'the Normans',
   terrain:'hill', sky:'overcast',
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',

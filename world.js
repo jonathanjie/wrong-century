@@ -115,7 +115,7 @@ const flashL=new THREE.PointLight(0xffb060,0,70,1.6); scene.add(flashL);
 const pmrem=new THREE.PMREMGenerator(renderer); let envRT;
 function setSky(k){
   const s=SKIES[k],D=SKYDATA[k],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
-  u.map.value=getT('sky_'+k+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.rain||s.dim||k==='overcast'?.1:s.glow||1); u.ex.value=s.ex||1;
+  u.map.value=getT('sky_'+(s.pic||k)+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.rain||s.dim||k==='overcast'?.1:s.glow||1); u.ex.value=s.ex||1;
   const d=V(Math.sin(s.az)*Math.cos(s.el),Math.sin(s.el),Math.cos(s.az)*Math.cos(s.el)); u.dir.value.copy(d); sunL.userData.d=d;
   scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si*1.75; hemi.intensity=.1; hemi.color.copy(hz); hemi.groundColor.set(s.g2);
   // light everything with the photographed sky itself

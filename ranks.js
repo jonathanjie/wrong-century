@@ -34,10 +34,10 @@ function muster(){ GR=[]; layObstacles(); lainT=0;
   const add=(L,cols,gap,x,z,hd,w)=>{ if(L.length<5||L[0].d.gun||L[0].d.h>4) return; cols=Math.min(cols,L.length); L.filter(s=>s.d.s?.weapon==='flagpike').forEach((s,k)=>{ const i=L.indexOf(s),j=Math.min(L.length-1,(L.length>cols*1.6?cols:0)+(cols>>1)+(k%2?-1:1)*(k+1>>1)*Math.max(2,cols/6|0)),o=L[j]; if(!o||i===j||o.d.s.weapon==='flagpike') return; L[i]=o; L[j]=s; for(const a of['x','z','hx','hz']) [s[a],o[a]]=[o[a],s[a]]; }); // the colours go to the middle of the second rank
     const g={files:Array.from({length:Math.min(cols,L.length)},()=>[]),n:L.length,gap,cg:gap,rg:gap*1.15,x,z,hd,v:0,w,side:L[0].side,d:UNITS[L[0].d.of]||L[0].d,t:rnd(.25),on:true,inC:0,halt:0,near:99,run:0,heave:rnd(2,4),all:L}; L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%g.files.length]; s.row=f.length; f.push(s); });
     if(g.d.h<2&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(g.files.length-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; } GR.push(g); };
-  const gapOf=d=>d.h>4?7:d.h>2.3?2.3:1.25; let i=0; const mine=men.filter(s=>!s.side);
+  const gapOf=d=>d.h>4?7:d.h>2.3?2.3:1.25; let i=0; const mine=men.filter(s=>!s.side); if(RIDERS.square) RIDERS.muster(add); else
   if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+allyN(a,SCALE())); i+=L.length; if(L.length) add(L,a.w,a.gap||gapOf(L[0].d),...allyAt(battle,a),0,null); }
   const by=new Map(); for(const s of men) if(s.side&&!s.boss) (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s);
-  for(const[w,L]of by){ if(w.ring) continue; const a=(w.a||0)*Math.PI/180; add(L,w.w||20,w.gap||gapOf(L[0].d),Math.sin(a)*w.d,Math.cos(a)*w.d,a+Math.PI,w); } }
+  for(const[w,L]of by){ if(w.ring||L[0].free) continue; const a=(w.a||0)*Math.PI/180; add(L,w.w||20,w.gap||gapOf(L[0].d),Math.sin(a)*w.d,Math.cos(a)*w.d,a+Math.PI,w); } }
 const inRank=s=>s.st==='adv'||s.st==='hold'||s.st==='stand';
 function stepRanks(dt){ mapFallen(dt); for(const g of GR){
     if(g.w&&!g.w.done) continue; if(!g.on) continue; const fx=Math.sin(g.hd),fz=Math.cos(g.hd); g.x+=fx*g.v*dt; g.z+=fz*g.v*dt; if((g.t-=dt)>0) continue; g.t=.25;
@@ -53,8 +53,8 @@ function stepRanks(dt){ mapFallen(dt); for(const g of GR){
     const go=(g.side?adv>m*.4&&!(g.w&&g.w.hold):adv>m*.4&&battle.advance); let v=0;
     if(rng&&near<rng.d*.82&&g.halt<(rng.k==='ball'?26:1e9)&&near>6){ g.halt+=.25; g.firing=true; } else { g.firing=false; if(go&&!con) v=g.d.spd*(near<20&&!rng?1.12:.95)*clamp(1.1-lag*.32,.2,1); }
     if(con){ const k=clamp(pr,-.8,.8)*.5; g.x+=fx*k; g.z+=fz*k; }
-    g.v=v; if(go&&(ax||az)){ const a=Math.atan2(ax,az),e=((a-g.hd+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(Math.abs(e)<1.2) g.hd+=clamp(e,-.03,.03); }
-    if(!g.side&&!go&&!con&&near<34&&Math.cos(Math.atan2(ax,az)-g.hd)<-.6){ const k=(Math.ceil(n/g.files.length)-1)*g.rg; g.x-=fx*k; g.z-=fz*k; g.hd+=Math.PI; for(const f of g.files){ f.reverse(); f.forEach((s,i)=>{ s.row=i; s.hd=g.hd; }); } g.files.reverse(); } // enemy behind: about turn
+    if(g.d.charger) v=RIDERS.pace(g,v,near,con); g.v=v; if(go&&(ax||az)){ const a=Math.atan2(ax,az),e=((a-g.hd+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(Math.abs(e)<1.2) g.hd+=clamp(e,-.03,.03); }
+    if(!g.side&&!go&&!con&&near<34&&!battle.square&&Math.cos(Math.atan2(ax,az)-g.hd)<-.6){ const k=(Math.ceil(n/g.files.length)-1)*g.rg; g.x-=fx*k; g.z-=fz*k; g.hd+=Math.PI; for(const f of g.files){ f.reverse(); f.forEach((s,i)=>{ s.row=i; s.hd=g.hd; }); } g.files.reverse(); } // enemy behind: about turn
     const tight=g.d.s?.shield&&near<32&&!rng; g.cg=lerp(g.cg,g.gap*(tight?.84:1),.08); g.rg=lerp(g.rg,g.gap*(con?.78:v>0?1.3:tight?.95:1.15),.12);
     // a heave: the ranks behind throw their weight on the front
     if(con&&(g.heave-=.25)<0){ g.heave=rnd(1.8,4); for(const f of g.files) for(let i=0;i<Math.min(4,f.length);i++){ const s=f[i]; if((f[0].td||99)<4.5){ s.hv=.05+i*.07+rnd(.06); } } const c=g.files[g.files.length>>1][0]; if(c) Snd.shove?.(c.x,c.z); }
@@ -72,12 +72,13 @@ function watch(s,q){ const g=s.g; if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) re
 let SF=0,SV=0; const slot={x:0,z:0};
 // Takes what he wants (facing SF, speed SV) and bends it to his place in the line, the wall ahead, and the bodies underfoot.
 function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
-  s.ls=0; if(s.rear>0) s.rear-=dt;
+  s.ls=0; if(s.rear>0) s.rear-=dt; if((s.pt||d.meek)&&!s.veer&&s.st!=='flee'&&RIDERS.ride(s,T2,dt)) return;
   if(s.veer){ SF=s.veer.a; SV=s.rear>.25?0:d.spd*.95; if((s.veer.t-=dt)<0) s.veer=null; }
   else if(s.rally>0){ s.rally-=dt; const e=s.look; if(e&&e.st==='flee') SF=Math.atan2(e.x-s.x,e.z-s.z); SV=0; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); if(s.rally<=0&&g.run>.45) s.nv=0; }
-  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=ride?30:s.row<2?(g.inC>6?15:5):(g.inC>15?9:2.7);
+  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=d.charger?g.cm==='back'?-1:6.5:ride?30:s.row<2?(g.inC>6?15:5):(g.inC>15?9:2.7);
     if(hold||s.st==='stand'||dd>(s.tp?12:brk)||g.firing&&dd>7){ place(s,slot); const ex=slot.x-s.x,ez=slot.z-s.z,e=Math.hypot(ex,ez),vx=Math.sin(g.hd)*g.v+ex*1.3,vz=Math.cos(g.hd)*g.v+ez*1.3,v=Math.hypot(vx,vz),fwd=vx*Math.sin(g.hd)+vz*Math.cos(g.hd);
       const still=s.set?e<.5:e<.25; s.set=false; if(!g.v&&still||v<.25){ s.set=true; SV=0; SF=watch(s,T2); } else if(s.shf=e<(s.shf?2.8:2.2)&&(!g.v||v<(s.shf?1.3:.9)||fwd<(s.shf?.8:.3))){ SF=watch(s,T2); const lx=vx-Math.sin(g.hd)*fwd,lz=vz-Math.cos(g.hd)*fwd,l=Math.hypot(lx,lz)||1,m=Math.min(l,1.1)/l; SV=clamp(fwd,-1,1.5); s.x+=lx*m*dt; s.z+=lz*m*dt; s.ls=l*m; } else { SF=Math.atan2(vx,vz); SV=Math.min(v,d.spd*1.35); } } }
+  if(d.charger&&T2) RIDERS.lancer(s,T2,dd);
   if(s.via&&Math.abs(SV)>.4){ SF=Math.atan2(s.via.x-s.x,s.via.z-s.z); }
   // step round the fallen
   if(SV>1.2&&d.h<4){ const sx=Math.sin(s.yaw),sz=Math.cos(s.yaw),r=d.h>2?1.7:.9; if(dAt(s.x+sx*r,s.z+sz*r)){ const a=dAt(s.x+sx*r+sz*.9,s.z+sz*r-sx*.9),b=dAt(s.x+sx*r-sz*.9,s.z+sz*r+sx*.9),k=a<b?1:b<a?-1:s.seed<.5?1:-1; s.x+=sz*k*dt*1.1; s.z-=sx*k*dt*1.1; } const u=dAt(s.x,s.z); s.sd=lerp(s.sd||0,u?.14:0,1-Math.exp(-dt*9)); if(u) SV*=.72; } else if(s.sd&&!dAt(s.x,s.z)) s.sd*=.8;

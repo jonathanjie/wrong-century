@@ -319,4 +319,4 @@ const TROOPS=(()=>{
 // Pick one of the dresses of a kind of soldier, from fewer of them on small machines. Used where men are made (game.js).
 const dressed=(u,r=Math.random())=>{ let A=UNITS[u].alt; if(!A) return u; const n=dressed.n[u]=(dressed.n[u]||0)+1; let c=.5; for(const[k,w]of A) if(w<.05){ if(Math.floor(n*w+c)>Math.floor((n-1)*w+c)) return k; c+=.2; } A=A.filter(a=>a[1]>=.05); if(gfx==='low') A=A.slice(0,2); let s=0; for(const[,w]of A) s+=w; r*=s; for(const[k,w]of A) if((r-=w)<0) return k; return A[0][0]; }; dressed.n={};
 // How many of an ally's men take the field: guns are not scaled with the crowd.
-const allyN=(a,q)=>UNITS[a.u].gun||UNITS[a.u].h>4?a.n:Math.max(4,Math.round(a.n*q));
+const allyN=(a,q)=>a.one||UNITS[a.u].gun||UNITS[a.u].h>4?a.n:Math.max(4,Math.round(a.n*q));
