@@ -13,6 +13,7 @@ const loadT=new THREE.TextureLoader(); let pend=0,seen=0; const AN=Math.min(8,re
 function tex(f,srgb,rep=true){ const t=loadT.load('assets/'+f,()=>{ seen++; progress(); },undefined,()=>{ seen++; progress(); }); pend++; if(srgb) t.encoding=THREE.sRGBEncoding; if(rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=AN; return t; }
 function progress(){ const e=document.getElementById('load'); if(e){ e.textContent='Loading '+Math.round(seen/pend*100)+'%'; if(seen>=pend) e.hidden=true; } }
 const TEX={det:{value:tex('detail.jpg')},horse:{value:tex('horse.jpg',1)},skin:{value:tex('skin.webp',1,false)},cloth:{value:tex('cloth.jpg',0,false)}}; TEX.horse.value.flipY=true;
+TEX.gear={value:tex('gear_c.webp',1,false)}; TEX.gearN={value:tex('gear_n.jpg',0,false)}; // shields, wood, leather, linen, hair: tools/gear.py
 const lazy={}; const getT=(f,s,r)=>lazy[f]||(lazy[f]=tex(f,s,r));
 /* ---------- materials ---------- */
 // Skeletal posing in the vertex shader: iA = walk phase, stride, attack, crouch; iB = arms raised in fear, tint seed.
@@ -28,6 +29,10 @@ void RX(inout vec3 p,float py,float pz,float a){ float c=cos(a),s=sin(a); vec2 d
 void pose(inout vec3 p){ pAng=0.; pN=vec3(0.); vO=p; vNo=normal; vTx=uv; vM=aP.z; vSeed=-1.;
 #ifdef USE_INSTANCING
   vSeed=iB.y;
+  // no two men alike: jaw, cheeks, nose and brow move a little, and beards run from none to full (see gear.js)
+  if(vM>9.5&&vM<13.5&&(vM<11.5||vM>12.5)){ vec3 q=position; q.y-=aP.y; if(q.y>1.53&&abs(q.x)<.12){ vec4 f=fract(iB.y*vec4(7.13,13.71,29.3,47.9))-.5; float jaw=smoothstep(1.645,1.57,q.y),fr=smoothstep(.06,.11,q.z);
+    p.x+=q.x*(f.x*.2*jaw+f.y*.07); p.y-=jaw*fr*f.z*.014; p.z+=f.x*-.008*jaw*fr; float ns=smoothstep(.024,.004,abs(q.x))*smoothstep(.15,.178,q.z)*smoothstep(1.588,1.612,q.y)*smoothstep(1.672,1.635,q.y); p.z+=ns*f.w*.014; p.x+=q.x*ns*f.y*.5; p.y-=ns*f.z*.006; p.z+=smoothstep(.016,.004,abs(q.y-1.682))*fr*f.z*.006; }
+    if(vM>12.5){ float l=fract(iB.y*5.77); p+=aW*(l<.3?0.:.3+(l-.3)); } }
   if(iB.x>9.5){ int y=int(iB.x-9.5),a=int(aB.x+.5)*3,b=int(aB.y+.5)*3; vec4 r0=mix(texelFetch(tRag,ivec2(a,y),0),texelFetch(tRag,ivec2(b,y),0),aB.z),r1=mix(texelFetch(tRag,ivec2(a+1,y),0),texelFetch(tRag,ivec2(b+1,y),0),aB.z),r2=mix(texelFetch(tRag,ivec2(a+2,y),0),texelFetch(tRag,ivec2(b+2,y),0),aB.z);
     vec4 q=vec4(p,1.); p=vec3(dot(r0,q),dot(r1,q),dot(r2,q)); pN=normalize(vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal))); return; }
   float k=aP.x,b=aP.y,ph=iA.x,st=iA.y,at=iA.z,cr=iA.w;
@@ -51,12 +56,12 @@ void pose(inout vec3 p){ pAng=0.; pN=vec3(0.); vO=p; vNo=normal; vTx=uv; vM=aP.z
   }
 #endif
 }`;
-const FRAG_HEAD=`uniform sampler2D tDet,tHorse,tSkin,tCloth; vec3 cN; varying vec3 vNo; varying vec2 vTx; varying vec3 vO; varying float vM; varying float vSeed;
-float mS(){ return vM>10.5?1.:vM>9.5?1.:vM>8.5?3.:vM>5.5?0.:vM; }
+const FRAG_HEAD=`uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear,tGearN; vec3 cN; varying vec3 vNo; varying vec2 vTx; varying vec3 vO; varying float vM; varying float vSeed;
+float mS(){ return vM>13.5?6.:vM>11.5?5.:vM>10.5?1.:vM>9.5?1.:vM>8.5?3.:vM>5.5?0.:vM; }
 float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 function patch(m,depth){
-  m.onBeforeCompile=s=>{ s.uniforms.tDet=TEX.det; s.uniforms.tHorse=TEX.horse; s.uniforms.tSkin=TEX.skin; s.uniforms.tCloth=TEX.cloth; s.uniforms.tRag=RAGT;
+  m.onBeforeCompile=s=>{ s.uniforms.tDet=TEX.det; s.uniforms.tHorse=TEX.horse; s.uniforms.tSkin=TEX.skin; s.uniforms.tCloth=TEX.cloth; s.uniforms.tRag=RAGT; s.uniforms.tGear=TEX.gear; s.uniforms.tGearN=TEX.gearN;
     s.vertexShader=POSE+'\n'+s.vertexShader;
     if(depth) s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position; pose(transformed);');
     else {
@@ -67,21 +72,24 @@ function patch(m,depth){
           float hgt=0.; if(mS()<.5) hgt=dt.r*.00008+.012*n3(vO*vec3(13.,5.,13.)+vSeed*30.)+.006*n3(vO*vec3(29.,14.,29.)); else if(mS()<1.5) hgt=dt.g*.00012; else if(mS()<2.5) hgt=dt.b*.00012+.0025*n3(vO*26.); else if(mS()<3.5) hgt=dt.g*.0003;
           if(vM>7.5&&vM<8.5||vM>5.5&&vM<6.5){ float k1=n3(vO*vec3(13.,17.,13.)+3.),k2=n3(vO*vec3(17.,21.,17.)+31.),k3=n3(vO*vec3(25.,31.,25.)+77.); diffuseColor.rgb=vec3(.17,.16,.085); if(k1>.52) diffuseColor.rgb=vec3(.085,.1,.045); if(k2>.6) diffuseColor.rgb=vec3(.1,.066,.038); if(k3>.7) diffuseColor.rgb=vec3(.022,.024,.018); diffuseColor.rgb*=1.25; }
           float vS=vSeed<0.?.5:vSeed; float sN=n3(vO*9.+vSeed*40.),sF=n3(vO*70.+vSeed*9.);
-          if(vM>6.5&&vM<9.5){ cN=texture2D(tCloth,vTx).rgb; float l=cN.b; diffuseColor.rgb*=(vM>8.5?.5+.7*l:(.34+.95*l*l))*(.9+.16*sN)*mix(1.,dt.r,.25)*(.84+.32*vS); }
-          else if(vM>10.5){ vec3 sk=texture2D(tSkin,vTx).rgb; diffuseColor.rgb*=sk*(.8+.3*vS)*(.92+.12*sF); }
-          else if(vM>9.5){}
+          if(vM>13.5){ vec3 h1=texture2D(tDet,vO.zy*.55).rgb*tw.x+texture2D(tDet,vO.xz*.55).rgb*tw.y+texture2D(tDet,vO.xy*.55).rgb*tw.z; vec3 wo=vO+.14*n3(vO*4.)+.05*n3(vO*13.); float wr=n3(wo*vec3(8.,23.,8.)),w2=n3(wo*vec3(21.,11.,21.)); hgt=h1.g*.007+.007*wr+.004*w2; diffuseColor.rgb*=(.5+.55*h1.g)*(.84+.16*wr+.14*w2)*(.85+.3*n3(vO*1.7)); }
+          else if(vM>11.5){ cN=texture2D(tGearN,vTx).rgb; vec3 gt=texture2D(tGear,vTx).rgb; diffuseColor.rgb*=gt*(.84+.3*vS)*(.88+.2*sN);
+            if(vM>12.5){ float hs=fract(vS*11.3),th=fract(vS*3.7); diffuseColor.rgb=mix(vec3(.4,.235,.165)*mix(1.04,.7,th*th),gt*(hs<.45?vec3(.05,.033,.024):hs<.75?vec3(.13,.075,.042):hs<.9?vec3(.27,.17,.085):vec3(.3,.28,.26)),smoothstep(.1,.62,vColor.r+(gt.g-.45)*.5)); } }
+          else if(vM>6.5&&vM<9.5){ cN=texture2D(tCloth,vTx).rgb; float l=cN.b; diffuseColor.rgb*=(vM>8.5?.5+.7*l:(.34+.95*l*l))*(.9+.16*sN)*mix(1.,dt.r,.25)*(.84+.32*vS); }
+          else if(vM>10.5){ vec3 sk=texture2D(tSkin,vTx).rgb; float tn=fract(vS*3.7); diffuseColor.rgb*=sk*mix(vec3(1.04,1.,.97),vec3(.78,.68,.6),tn*tn)*(.9+.14*sF); diffuseColor.rgb*=1.-.3*smoothstep(.5,.85,sN); }
+          else if(vM>9.5){ float r=length(vTx),ec=fract(vS*17.1); vec3 ir=ec<.55?vec3(.07,.035,.016):ec<.8?vec3(.12,.16,.2):vec3(.1,.11,.06); diffuseColor.rgb=mix(ir*(.7+.6*smoothstep(.002,.005,r)),vec3(.42,.36,.33)*(1.-.5*smoothstep(.006,.014,abs(vTx.x))),smoothstep(.0054,.0062,r)); diffuseColor.rgb*=smoothstep(.0019,.0025,r)*.98+.02; diffuseColor.rgb*=smoothstep(.009,.001,vTx.y)*.75+.25; }
           else if(mS()<.5){ float wv=sin(vO.x*420.)*sin(vO.y*420.); diffuseColor.rgb*=(.62+.3*sN+.1*sF)*mix(1.,dt.r,.3); diffuseColor.rgb*=.82+.36*vS; }
           else if(mS()<1.5) diffuseColor.rgb*=(.84+.2*sN+.05*sF)*(.74+.36*vS)*mix(1.,dt.g,.22);
-          else if(mS()<2.5) diffuseColor.rgb*=(.6+.45*sN)*mix(1.,dt.b,.75);
+          else if(mS()<2.5) { diffuseColor.rgb*=(.6+.45*sN)*mix(1.,dt.b,.75); diffuseColor.rgb=diffuseColor.rgb*(1.+.45*vTx.x*(.4+sF))*(1.-.75*vTx.y*(.5+sN)); }
           else if(mS()<3.5) diffuseColor.rgb*=(.66+.4*n3(vO*vec3(34.,7.,34.)))*mix(1.,dt.g,.8);
           else if(vM>4.5&&vM<5.5) diffuseColor.rgb*=texture2D(tHorse,vTx).rgb*1.5;
-          else { vec2 r=fract(vec2(vO.x*38.+step(.5,fract(vO.y*19.))*.5,vO.y*38.))-.5; diffuseColor.rgb*=.42+.75*smoothstep(.5,.18,abs(length(r)-.3)*1.8+.1)*(.7+.4*sN); }
+          else { vec3 an=abs(vNo); vec2 q=an.x>an.z&&an.x>an.y?vO.zy:an.y>an.z?vO.xz:vO.xy; q*=115.; float fd=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y))); q.x+=step(.5,fract(q.y*.5))*.5; vec2 r=fract(q)-.5; float ring=smoothstep(.26,.06,abs(length(r*vec2(1.,.9))-.36)); hgt=ring*.0011*fd; diffuseColor.rgb*=mix(.5,.13+1.05*ring,fd)*(.62+.6*sN)*(.9+.2*sF); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.075,.035),.3*smoothstep(.55,.9,sN)); }
           if(mS()<1.5&&vM<9.5){ float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(lu),diffuseColor.rgb,mS()<.5?.74:.86)*(mS()<.5?.78:.9); }
           float mud=vSeed<0.?0.:smoothstep(.75,.0,vO.y+sN*.5-.18); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.095,.06)*(.7+.5*sF),mud*.72);`)
-        .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
+        .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; if(vM>11.5&&vM<13.5) roughnessFactor=cN.b; if(vM>13.5) roughnessFactor=.86; if(vM>9.5&&vM<10.5) roughnessFactor=.22; if(mS()>1.5&&mS()<2.5) roughnessFactor=clamp(roughnessFactor-.12*vTx.x+.3*vTx.y,.16,.95); roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=(mS()>1.5&&mS()<2.5)?.72*(1.-mud*.8):(mS()>3.5&&mS()<4.5)?.6*(1.-mud):0.;')
         .replace('#include <normal_fragment_maps>',`{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec2 dh=vec2(dFdx(hgt),dFdy(hgt)); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dd=dot(sx,r1); vec3 gr=sign(dd)*(dh.x*r1+dh.y*r2); normal=normalize(abs(dd)*normal-gr*smoothstep(30.,4.,vViewPosition.z));
-          if(vM>6.5&&vM<9.5){ vec2 a0=dFdx(vTx),a1=dFdy(vTx); vec3 N=normal,p1=cross(sy,N),p0=cross(N,sx),T=p1*a0.x+p0*a1.x,B=p1*a0.y+p0*a1.y; float de=max(dot(T,T),dot(B,B)); vec2 m2=(cN.xy*2.-1.)*1.5; if(de>0.) normal=normalize((T*m2.x+B*m2.y)*(gl_FrontFacing?1.:-1.)*inversesqrt(de)+N); } }`);
+          if(vM>6.5&&vM<9.5||vM>11.5&&vM<13.5){ vec2 a0=dFdx(vTx),a1=dFdy(vTx); vec3 N=normal,p1=cross(sy,N),p0=cross(N,sx),T=p1*a0.x+p0*a1.x,B=p1*a0.y+p0*a1.y; float de=max(dot(T,T),dot(B,B)); vec2 m2=(cN.xy*2.-1.)*1.5; if(de>0.) normal=normalize((T*m2.x+B*m2.y)*(gl_FrontFacing?1.:-1.)*inversesqrt(de)+N); } }`);
     }
   }; return m;
 }
