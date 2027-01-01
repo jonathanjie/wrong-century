@@ -3,9 +3,9 @@
 
 /* ---------- things in the way ---------- */
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.
-let OB=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
+let OB=new Map(),BIN=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
 const rockSize={};
-function layObstacles(){ OB=new Map(); for(const o of T.solid||[]){ let r,top;
+function layObstacles(){ OB=new Map(); binSolids(); for(const o of T.solid||[]){ let r,top;
     if(o.k==='rock'){ const e=rockSize[o.m]??=(()=>{ const p=model(o.m).p; let w=0,h=0,n=0; for(let i=0;i<p.length;i+=3){ h=Math.max(h,p[i+1]); w+=p[i]*p[i]+p[i+2]*p[i+2]; n++; } return {r:Math.sqrt(w/n)*1.15,h}; })(); r=e.r*o.s; top=o.y+e.h*o.s; }
     else if(o.k==='drum'){ r=o.r; top=o.y+o.h/2; } else { r=(o.x2+o.z2)/2; top=o.y+o.y2; }
     if(top-H(o.x,o.z)<.28) continue; const b={x:o.x,z:o.z,r,top},m=r+.9; for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
@@ -15,7 +15,13 @@ function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4
       const k=(R-l)/l,side=s.seed<.5?1:-1; s.x+=ex*k; s.z+=ez*k; if(h>1.5||s.d.h>2){ s.x+=ez/l*side*dt*1.6; s.z-=ex/l*side*dt*1.6; } } // too tall: feel the way round
   const up=s.up||0; s.up=want>up?Math.min(want,up+dt*(want<.55?3:1.35)):Math.max(want,up-dt*3.6); return s.up; }
 // What a bullet meets first: a wall, or nothing.
-function raySolid(o,d,max){ let best=max,hit=null; for(const b of T.solid||[]){ if(b.thin) continue; const r=b.k==='drum'?b.r:b.k==='rock'?(rockSize[b.m]?.r||.5)*b.s:(b.x2+b.z2)/2,dx=b.x-o.x,dz=b.z-o.z,f=d.x*d.x+d.z*d.z; if(f<1e-4) continue; const t=(dx*d.x+dz*d.z)/f; if(t<.3||t-r>best) continue; const ex=o.x+d.x*t-b.x,ez=o.z+d.z*t-b.z,e=ex*ex+ez*ez; if(e>r*r) continue; const tt=Math.max(.2,t-Math.sqrt((r*r-e)/f)),y=o.y+d.y*tt,top=b.k==='drum'?b.y+b.h/2:b.k==='rock'?b.y+(rockSize[b.m]?.h||.5)*b.s*.9:b.y+b.y2; if(y>top||tt>=best) continue; best=tt; hit=b; } return {t:best,b:hit}; }
+// Solids are filed by squares of eight metres and only the squares the line passes through are searched, so a wood costs no more than a wall.
+const BC=8,wideOf=b=>b.k==='drum'?b.r:b.k==='rock'?(rockSize[b.m]?.r||.5)*b.s:(b.x2+b.z2)/2;
+function binSolids(){ BIN=new Map(); for(const b of T.solid||[]){ if(b.thin) continue; const m=b.k==='rock'?2.5*b.s:wideOf(b); for(let i=Math.floor((b.x-m)/BC);i<=Math.floor((b.x+m)/BC);i++) for(let j=Math.floor((b.z-m)/BC);j<=Math.floor((b.z+m)/BC);j++){ const k=i*4096+j; (BIN.get(k)||BIN.set(k,[]).get(k)).push(b); } } }
+function raySolid(o,d,max){ let best=max,hit=null,i=Math.floor(o.x/BC),j=Math.floor(o.z/BC),t0=0; const si=d.x>0?1:-1,sj=d.z>0?1:-1,ti=Math.abs(BC/(d.x||1e-9)),tj=Math.abs(BC/(d.z||1e-9)); let ni=((i+(d.x>0?1:0))*BC-o.x)/(d.x||1e-9*si),nj=((j+(d.z>0?1:0))*BC-o.z)/(d.z||1e-9*sj);
+  for(let n=0;n<90&&t0<=best;n++){ const c=BIN.get(i*4096+j); if(ni<nj){ t0=ni; ni+=ti; i+=si; } else { t0=nj; nj+=tj; j+=sj; } if(c) for(const b of c){ const r=wideOf(b),dx=b.x-o.x,dz=b.z-o.z,f=d.x*d.x+d.z*d.z; if(f<1e-4) continue; const t=(dx*d.x+dz*d.z)/f; if(t<.3||t-r>best) continue; const ex=o.x+d.x*t-b.x,ez=o.z+d.z*t-b.z,e=ex*ex+ez*ez; if(e>r*r) continue; const tt=Math.max(.2,t-Math.sqrt((r*r-e)/f)),y=o.y+d.y*tt,top=b.k==='drum'?b.y+b.h/2:b.k==='rock'?b.y+(rockSize[b.m]?.h||.5)*b.s*.9:b.y+b.y2; if(y>top||tt>=best) continue; best=tt; hit=b; } } return {t:best,b:hit}; }
+// Is this point inside something tall? For missiles in a wood (fields with `dense`).
+function inTrunk(x,y,z,m=0){ const c=OB.get(oKey(x,z)); if(c) for(const o of c) if(y<o.top&&(x-o.x)**2+(z-o.z)**2<(o.r+m)**2) return true; return false; }
 
 // The fallen, as a coarse map of half-metre squares, so the living can step round them.
 const DN=600,DC=.5,lain=new Uint8Array(DN*DN); let lainT=0;
@@ -37,6 +43,7 @@ function muster(){ GR=[]; layObstacles(); lainT=0;
   const gapOf=d=>d.h>4?7:d.h>2.3?2.3:1.25; let i=0; const mine=men.filter(s=>!s.side);
   if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+allyN(a,SCALE())); i+=L.length; if(L.length) add(L,a.w,a.gap||gapOf(L[0].d),...allyAt(battle,a),0,null); }
   const by=new Map(); for(const s of men) if(s.side&&!s.boss) (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s);
+  for(const w of[...by.keys()]) if(w.amb) by.delete(w); // men in ambush keep no ranks: column.js
   for(const[w,L]of by){ if(w.ring) continue; const a=(w.a||0)*Math.PI/180; add(L,w.w||20,w.gap||gapOf(L[0].d),Math.sin(a)*w.d,Math.cos(a)*w.d,a+Math.PI,w); } }
 const inRank=s=>s.st==='adv'||s.st==='hold'||s.st==='stand';
 function stepRanks(dt){ mapFallen(dt); for(const g of GR){
@@ -63,7 +70,7 @@ function stepRanks(dt){ mapFallen(dt); for(const g of GR){
     if(n+lost>6&&lost>n*1.1&&g.side) for(const f of g.files) for(const s of f) if(!(s.rally>0)) s.nv-=.03*(1.25-s.disc);
   } }
 // Where the man in this place should stand.
-function place(s,o){ const g=s.g,fx=Math.sin(g.hd),fz=Math.cos(g.hd); if(s.col===undefined||g.files[s.col]?.[s.row]!==s){ s.col=g.files.findIndex(f=>f[s.row]===s); } const a=(s.col-(g.files.length-1)/2)*g.cg+(s.jx||0),b=-s.row*g.rg+(s.jz||0)+(s.off&&g.v>0&&g.near>16?2.2:0),L=LANE()-.4; o.x=clamp(g.x+fz*a*(g.side?1:1)+fx*b,-L,L); o.z=g.z-fx*a+fz*b; return o; }
+function place(s,o){ const g=s.g,fx=Math.sin(g.hd),fz=Math.cos(g.hd); if(s.col===undefined||g.files[s.col]?.[s.row]!==s){ s.col=g.files.findIndex(f=>f[s.row]===s); } const a=(s.col-(g.files.length-1)/2)*g.cg+(s.jx||0),b=-s.row*g.rg+(s.jz||0)+(s.off&&g.v>0&&g.near>16?2.2:0),L=LANE()-.4; o.x=laneX(g.x+fz*a*(g.side?1:1)+fx*b,-.4); o.z=g.z-fx*a+fz*b; return o; }
 
 // Which way a man in the ranks looks: with the line, turned a little to the enemy he has in mind, and fully to one close by or on the flank.
 function watch(s,q){ const g=s.g; if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) return g.hd; const a=Math.atan2(q.x-s.x,q.z-s.z),e=Math.atan2(Math.sin(a-g.hd),Math.cos(a-g.hd)); if(s.d.rng||s.td<7) return a; s.side2=Math.abs(e)>(s.side2?.9:1.2); return s.side2?a:g.hd+e*.35; }
@@ -72,7 +79,7 @@ function watch(s,q){ const g=s.g; if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) re
 let SF=0,SV=0; const slot={x:0,z:0};
 // Takes what he wants (facing SF, speed SV) and bends it to his place in the line, the wall ahead, and the bodies underfoot.
 function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
-  s.ls=0; if(s.rear>0) s.rear-=dt;
+  s.ls=0; if(s.rear>0) s.rear-=dt; if((s.mc||s.band)&&COLUMN.steer(s,T2,dd,dt)) return;
   if(s.veer){ SF=s.veer.a; SV=s.rear>.25?0:d.spd*.95; if((s.veer.t-=dt)<0) s.veer=null; }
   else if(s.rally>0){ s.rally-=dt; const e=s.look; if(e&&e.st==='flee') SF=Math.atan2(e.x-s.x,e.z-s.z); SV=0; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); if(s.rally<=0&&g.run>.45) s.nv=0; }
   else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=ride?30:s.row<2?(g.inC>6?15:5):(g.inC>15?9:2.7);
@@ -85,7 +92,7 @@ function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
 const shove=(s,x,z,f)=>{ f/=s.d.h>2?3:1; s.kx=(s.kx||0)+x*f; s.kz=(s.kz||0)+z*f; };
 function slide(s,dt){ if(!s.kx&&!s.kz) return; s.x+=s.kx*dt; s.z+=s.kz*dt; const k=Math.exp(-dt*6.5); s.kx*=k; s.kz*=k; if(Math.abs(s.kx)+Math.abs(s.kz)<.04) s.kx=s.kz=0; }
 // Called from think(), about twice a second.
-function ponder(s){ const q=s.tp?P:s.tg; s.via=null; if(T.kind==='pass'||T.kind==='redoubt'){ let tx,tz; if(s.st==='flee'&&s.fh!==undefined&&s.fh!==null){ tx=s.x+Math.sin(s.fh)*20; tz=s.z+Math.cos(s.fh)*20; } else if(s.g&&s.g.on&&s.row>=0&&!s.g.side&&s.st==='hold'){ place(s,slot); tx=slot.x; tz=slot.z; } else if(q){ tx=q.x; tz=q.z; } if(tx!==undefined) s.via=gate(s,tx,tz); }
+function ponder(s){ if(s.mc||s.band||s.mask) COLUMN.mind(s); const q=s.tp?P:s.tg; s.via=null; if(T.kind==='pass'||T.kind==='redoubt'){ let tx,tz; if(s.st==='flee'&&s.fh!==undefined&&s.fh!==null){ tx=s.x+Math.sin(s.fh)*20; tz=s.z+Math.cos(s.fh)*20; } else if(s.g&&s.g.on&&s.row>=0&&!s.g.side&&s.st==='hold'){ place(s,slot); tx=slot.x; tz=slot.z; } else if(q){ tx=q.x; tz=q.z; } if(tx!==undefined) s.via=gate(s,tx,tz); }
   if(s.rally>0){ let b=null,bd=400; for(const e of s.g.all) if(e.st==='flee'){ const l=(e.x-s.x)**2+(e.z-s.z)**2; if(l<bd){ bd=l; b=e; } if(l<20&&Math.random()<.22) e.nv=Math.max(e.nv,.7); } s.look=b; } }
 // The moment a man turns to run: those beside him see it.
 function bolted(s){ const g=s.g; if(g){ if(g.fh===undefined) g.fh=s.fh; const e=((g.fh-s.fh+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; s.fh+=e*.65; } const cx=gi(s.x),cz=gi(s.z); for(let a=cz-2;a<=cz+2;a++) for(let b=cx-2;b<=cx+2;b++){ if(a<0||b<0||a>=GN||b>=GN) continue; for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ const q=men[j]; if(q.side!==s.side||q===s||q.st==='flee') continue; q.nv-=(s.side?.035:.01)*(1.2-q.disc); q.flinch=Math.max(q.flinch||0,.32*Math.random()); } } }
@@ -107,7 +114,7 @@ function amok(s,dt){ if((s.am=(s.am||0)-dt)>0) return; s.am=.7; let n=0; for(con
 const hittable=s=>live(s)||s.st==='hurt';
 function maim(s,o){ if(s.st==='hurt'||s.boss||s.d.h>2||s.d.gun||o&&(o.v||o.hy>1.45)||Math.random()>(o&&o.p?.13:.2)) return false; tally(s,o||{}); s.st='hurt'; s.hp=.1; s.out=1; s.lw=rnd(1)<.62?rnd(7,26):0; s.end=Math.random()<.5?rnd(14,45):1e9; s.fh=(s.g?s.g.hd:s.hd)+Math.PI+rnd(-.4,.4); s.flinch=1; s.via=null; s.rally=0; return true; }
 function stepHurt(s,dt){ s.end-=dt; if(s.end<0){ kill(s,{}); return; } s.lw-=dt; const go=s.lw>0&&s.cr<.75,w=go?.55+.5*Math.max(0,Math.sin(s.ph)):0; s.flinch=Math.max(0,(s.flinch||0)-dt*.8);
-  const da=((s.fh-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(go) s.yaw+=clamp(da,-dt*1.6,dt*1.6); s.sp=lerp(s.sp,w,1-Math.exp(-dt*6)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt); s.x=clamp(s.x,-LANE(),LANE()); s.y=H(s.x,s.z)+climb(s,dt,0); if(Math.hypot(s.x,s.z)>148){ s.st='gone'; return; }
+  const da=((s.fh-s.yaw+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; if(go) s.yaw+=clamp(da,-dt*1.6,dt*1.6); s.sp=lerp(s.sp,w,1-Math.exp(-dt*6)); s.x+=Math.sin(s.yaw)*s.sp*dt; s.z+=Math.cos(s.yaw)*s.sp*dt; slide(s,dt); s.x=laneX(s.x); s.y=H(s.x,s.z)+climb(s,dt,0); if(Math.hypot(s.x,s.z)>148){ s.st='gone'; return; }
   s.gv=s.sp; s.ph+=dt*6.2832*ANIM.rate(s.sp,false,s.seed)/s.sc; s.stride=lerp(s.stride,go?.34:0,.1); s.atk=0; s.cr=lerp(s.cr,go?.3+.14*Math.max(0,Math.sin(s.ph)):1.02,1-Math.exp(-dt*(go?6:2.6))); s.fear=lerp(s.fear,go?.1:.02,.1); s.roll=go?.07*Math.sin(s.ph):s.roll*.95; }
 
 /* ---------- drill ---------- */
