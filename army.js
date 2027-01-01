@@ -5,7 +5,7 @@
 
 /* ---------- size and room ---------- */
 // How many men this device can carry, and what share of the numbers in battles.js that makes.
-const HOST=()=>gfx==='high'?6200:gfx==='medium'?3400:1400;
+const HOST=()=>(gfx==='high'?6200:gfx==='medium'?3400:1400)*PERF.room;
 const SHARE=()=>gfx==='high'?1:gfx==='medium'?.6:.25;
 // Past this line a man has left the battle.
 const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248;
@@ -212,7 +212,7 @@ function stepFar(s,i){
   if(OB.size&&(vx||vz)){ const up=climb(s,e,Math.hypot(vx,vz)); s.up=up; } else if(s.up) s.up=Math.max(0,s.up-e*3);
   const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw); glide(s,lerp(s.mx,vx,.65),lerp(s.mz,vz,.65),face,max,next); s.sp=s.mx*sy+s.mz*cy; s.ls=Math.abs(s.mx*cy-s.mz*sy); if(d.horse) s.y+=0;
   if(d.rng&&s.rcd<0&&q&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&dd<d.rng.d&&dd>5&&Math.abs(turnBy(Math.atan2(dx,dz),s.yaw))<.4&&time>2.5&&(d.rng.k!=='ball'||Math.abs(s.sp)<.7)){ s.rcd=volley(s); fire(s,q,dd); }
-  const cr=s.st==='cower'?.95:s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2; s.cr=lerp(s.cr,cr,.65); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,.6); s.stride=lerp(s.stride,Math.min(1.15,Math.abs(s.gv)*.27),.6);
+  const cr=s.st==='cower'?.95:Math.max(s.dk>time&&d.h<2?.82:0,s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2); s.cr=lerp(s.cr,cr,.65); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,.6); s.stride=lerp(s.stride,Math.min(1.15,Math.abs(s.gv)*.27),.6);
   if(s.atk>0) s.mov=true; if(army[1].broke&&!s.side&&s.st!=='flee') s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 // Sets the speeds that carry him to his next decision.
 function glide(s,vx,vz,face,max,T){ s.mx=vx; s.mz=vz; s.wy=clamp(turnBy(face,s.yaw)/T*.7,-max,max); s.mov=!!(vx||vz||s.wy||s.atk>0||s.up||!s.level); s.my=vx||vz||s.up||!s.level?(H(s.x+vx*T,s.z+vz*T)+(s.up||0)-s.y)/T:0; s.level=!(vx||vz||s.up); if(Math.abs(s.my)>9) s.my=clamp(s.my,-9,9),s.level=false;
@@ -223,7 +223,7 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 /* ---------- blows and shots ---------- */
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
 const DEADLY=.11;
-const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68:1.1);
+const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?OWN.on()?.52:.68:1.1); // with friendly fire on you must hold your fire more often, so your own side stands a little better
 function blow(s,q){ if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
 // An elephant's swing: one or two go flying, the others only reel.
 function sweep(s){ s.cd*=2; let n=0; const R=s.d.sweep,a=gi(s.x),b=gi(s.z); for(let j=b-2;j<=b+2;j++) for(let c=a-2;c<=a+2;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)||Math.hypot(q.x-s.x,q.z-s.z)>R) continue; if(q.d.h<2&&n<2&&Math.random()<.45){ n++; kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); } else { shove(q,q.x-s.x,q.z-s.z,2); q.flinch=Math.max(q.flinch||0,.8); q.nv-=.06; } } } }
@@ -232,9 +232,9 @@ let bangs=0,bangT=0;
 function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); return; }
   if(k==='arrow'){ s.shotAt=time; s.atk=0; if(Math.random()<(shots.length<500?.5:.2)) loose(s,T2,dd); return; }
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
-  if(time-bangT>.06){ bangT=time; Snd.musket(e,s.x,s.z); }
+  if(time<bangT||time-bangT>.13){ bangT=time; Snd.musket(e,s.x,s.z); }
   if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
-  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
+  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?OWN.on()?.046:.06:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */
 let beat=0;

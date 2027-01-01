@@ -7,7 +7,7 @@ const keys={},m4=new THREE.Matrix4(),col=new THREE.Color();
 /* ---------- soldiers ---------- */
 function soldier(u,side,x,z,yaw,w){ const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0,far:false,nx:0,nl:0,mx:0,my:0,mz:0,wy:0,pv:0,gv:0,level:false,mov:true,g:null,row:-1,col:0,jx:0,jz:0,td:99,pd:99,flinch:0,turn:0,ls:0,up:0,sd:0,hv:0,kx:0,kz:0,rear:0,rally:0,veer:null,via:null,set:false,shf:false,off:0,stood:0,ran:0,lostCo:0,out:0,hot:0,hitAt:undefined,shotAt:undefined,fh:undefined,done:false,air:false,rag:undefined,an:null,prow:undefined,chg:0,bg:null,side2:false}; }
 function loadBattle(b){
-  battle=b; ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; crest=0; stabT=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
+  battle=b; PERF.fewer(); ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; crest=0; stabT=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
   PERF.clear(); types={};
   enlist(); held=men.reduce((n,s)=>n+(s.side&&s.st!=='wait'?1:0),0);
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
@@ -20,14 +20,16 @@ const live=s=>s.st!=='dead'&&s.st!=='hurt'&&s.st!=='gone'&&s.st!=='wait';
 
 // Nerve. Everything loud, bright or impossible costs nerve. The first time is the worst; armies slowly get used to it.
 const bond=s=>s.row>=0&&s.g&&s.g.on?.5:1; // shoulder to shoulder, men bear more
-function shock(x,z,r,amt,kind,who){ startle(x,z,Math.min(34,r*.6),kind); for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72*bond(s); s.nv-=k; if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) Snd.cry(Math.hypot(s.x-P.x,s.z-P.z),false,s.x,s.z); } } }
+function shock(x,z,r,amt,kind,who){ startle(x,z,Math.min(34,r*.6),kind); for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72*bond(s); s.nv-=k; if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) wail(Math.hypot(s.x-P.x,s.z-P.z),false,s.x,s.z); } } }
 function kill(s,o={}){
   if(s.st==='dead') return; s.was=s.st; s.st='dead'; s.dt=0; const byP=o.p; s.fall=o.v?0:(o.dir!==undefined?o.dir:rnd(6.28)); s.spin=rnd(-7,7); s.twist=rnd(-.5,.5); s.pose=[rnd(6.28),rnd(.3,1.1),rnd(0,.8),rnd(0,.5),rnd(0,.9)]; if(o.v){ [s.vx,s.vy,s.vz]=o.v; s.air=true; }
   const y0=s.y; const d=Math.hypot(s.x-P.x,s.z-P.z); if((byP||o.v||d<30)&&RAG.take(s,o)){ s.air=false; s.done=true; }
   const big=s.d.h>2.2; if(opts.blood&&d<110) { const yy=y0+(o.hy||s.d.h*.62); for(let i=0;i<(big?9:5);i++) puff(s.x,yy,s.z,rnd(-1.4,1.4)+(o.bx||0)*2.4,rnd(-.2,1.6),rnd(-1.4,1.4)+(o.bz||0)*2.4,{c:[.2,.012,.01],s:rnd(.12,.34),gr:.7,l:rnd(.25,.55),a:.75,g:5}); timers.push({t:.9,f:()=>mark(s.x+rnd(-.3,.3),s.z+rnd(-.3,.3),rnd(1,1.9)*(big?2.4:1),0x2a0303)}); }
-  if(Math.random()<(byP?.35:.14)) Snd.cry(d,big,s.x,s.z);
+  if(Math.random()<(byP?.35:.14)) wail(d,big,s.x,s.z);
   const gx=gi(s.x),gz=gi(s.z); for(let a=Math.max(0,gz-3);a<=Math.min(GN-1,gz+3);a++) for(let b=Math.max(0,gx-3);b<=Math.min(GN-1,gx+3);b++) for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ const q=men[j]; if(q.side===s.side&&live(q)&&(q.x-s.x)**2+(q.z-s.z)**2<25) q.nv-=.075*(1.3-q.disc)*(byP?1.5:.4)*bond(q); }
   if(!s.out) tally(s,o); }
+// With thousands on the field more men cry out than an ear can tell apart. Those near you are heard, of the rest a few.
+let cryT=0; function wail(d,big,x,z){ if(cryT>time) cryT=0; if(time-cryT<(d<25?.1:.4)) return; cryT=time; Snd.cry(d,big,x,z); }
 function tally(s,o){ const byP=o.p; if(byP&&!s.side) OWN.felled(s);
   if(s.side){ if(byP){ stats.kills++; P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s.boss){ stats.boss=byP||stats.boss; HUD.note('boss'); shock(s.x,s.z,400,.75,'boss',1); Snd.horn(74); } }
 }
@@ -255,5 +257,5 @@ function update(dt){
   if(ending&&mode==='play'){ ending.t-=dt; if(ending.t<=0) result(); }
 }
 function frame(t){ requestAnimationFrame(frame); const raw=Math.min(.1,(t-last)/1000||.016); last=t; if(paused) return; update(raw*slow); draw();
-  if(seen>=pend&&!window.__noauto){ slowF=lerp(slowF,raw,raw>.08?.15:.03); if(slowF>.037&&t>4000&&t-lastAuto>3500&&gfx!=='low'){ lastAuto=t; slowF=.016; gfx=gfx==='high'?'medium':'low'; $('o-gfx').value=gfx; resize(); } } }
+  if(seen>=pend&&!window.__noauto){ slowF=lerp(slowF,raw,raw>.08?.15:.03); if(mode==='play') PERF.pace(raw,slowF); if(slowF>.037&&t>4000&&t-lastAuto>3500&&gfx!=='low'){ lastAuto=t; slowF=.016; PERF.dropped(); gfx=gfx==='high'?'medium':'low'; $('o-gfx').value=gfx; resize(); } } }
 buildModels(); HUD.init(); forgeInit(); bind(); resize(); clearMarks(); { const id=store.get('battle',''),b=[...BATTLES,...customs].find(b=>(b.id||b.name)===id)||BATTLES[0]; battle=b; K=KITS[kitId]||KITS[kitId='marine']; P={x:0,y:0,z:0,alive:true}; choose(b); } show('menu'); if(!window.__manual) requestAnimationFrame(frame);
