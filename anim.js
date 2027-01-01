@@ -200,7 +200,7 @@ const ANIM=(()=>{
   let used=0,free=0,wide=1,short=0,cost=0,turnN=0; const holder=new Array(MAXN).fill(null),seenAt=new Int32Array(MAXN); // who has each row, and when he was last drawn
   const nearR=()=>(gfx==='high'?46:gfx==='medium'?28:15);
   // Called for every man drawn. Returns the row that holds his pose, or -1 for the few kinds that have none.
-  function row(s,d){ if(!s.late||s.st!=='dead') return row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
+  function row(s,d){ if(!s.late||s.st!=='dead') return s.pr=row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
   function row0(s,d){
     const k=kit(s.u); if(!k) return -1; let r=s.prow; const mine=r!==undefined&&holder[r]===s&&seenAt[r]>=turnN-2; if(d>nearR()*wide*(k.ride?1.3:1)*(mine?1.06:1)) return far(s,k); // a little slack, so that nobody flickers between the two
     if(!mine){ r=-1; for(let i=free;i<MAXN;i++) if(!holder[i]||seenAt[i]<turnN-1){ r=i; break; } if(r<0){ free=MAXN; short=1; return far(s,k); } free=r+1; holder[r]=s; s.prow=r; } else if(d>28&&(turnN+r)%2&&seenAt[r]===turnN-1){ seenAt[r]=turnN; used=Math.max(used,r+1); return NEAR+r; } // every other frame is enough further off

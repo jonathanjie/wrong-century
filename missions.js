@@ -44,16 +44,17 @@ const MISSIONS=[
   horses:13, horns:[[16,113],[-38,109],[37,113]],
   goals:[{id:'gun',main:1,x:6,z:98,r:5,by:'charge',then:{guns:1,nerve:.16}},
     {id:'powder',x:-26,z:121,r:4.5,by:'charge',then:{guns:1,nerve:.12}},
-    {id:'horses',x:-62,z:124,r:6.5,by:'act',take:1.8,then:{waves:[2,5]}},
+    {id:'horses',x:-62,z:124,r:6.5,by:'act',take:1.8,then:{waves:[3,7]}},
     {id:'pasha',x:43,z:126.4,r:2,by:'kill',then:{boss:1,nerve:.14}},
-    {id:'ladders',x:58,z:107,r:4.6,by:'act',take:1.5,then:{waves:[4]}}],
+    {id:'ladders',x:58,z:107,r:4.6,by:'act',take:1.5,then:{waves:[6]}}],
   // the night of 28 to 29 May 1453, in the sector of the gate of Saint Romanus
   battle:{ id:'constantinople.night', hero:[6.6,4.6], name:'Constantinople', year:'1453', place:'The gate of Saint Romanus, the night of 28 May', side:'the defenders', foe:'the army of Mehmed II',
     terrain:'mesoteichion', sky:'night', land:SIEGE, custom:1, rampart:1,
     fact:'For seven weeks a bronze gun more than eight metres long, cast by the founder Orban, threw stone balls of about half a ton at walls a thousand years old. Each night the defenders slipped out to clear the moat and filled the breach with earth, barrels and hides. Some 8,000 men held the city against perhaps ten times that number.',
     goal:'Leave by the postern, cross the moat and silence the great gun before the assault at dawn. Then come back, if you can.',
     allies:[{u:'greek',n:104,w:26}],
-    waves:[{t:9,u:'azap',n:150,a:2,d:128,w:30},{t:26,u:'oarcher',n:50,a:-6,d:132,w:26},{t:48,u:'sipahi',n:34,a:-17,d:138,w:12},{t:60,u:'azap',n:170,a:6,d:132,w:30},{t:92,u:'janissary',n:110,a:-4,d:132,w:28},{t:112,u:'sipahi',n:26,a:17,d:138,w:12},{t:120,u:'janissary',n:150,a:3,d:134,w:30}],
+    // the men with torches go first in each rush: at night they are what you see of an army
+    waves:[{t:9,u:'azap',n:150,a:2,d:128,w:30},{t:10,u:'lampman',n:14,a:2,d:124,w:14,gap:5},{t:26,u:'oarcher',n:50,a:-6,d:132,w:26},{t:48,u:'sipahi',n:34,a:-17,d:138,w:12},{t:60,u:'azap',n:170,a:6,d:132,w:30},{t:61,u:'lampman',n:12,a:6,d:128,w:12,gap:5},{t:92,u:'janissary',n:110,a:-4,d:132,w:28},{t:112,u:'sipahi',n:26,a:17,d:138,w:12},{t:120,u:'janissary',n:150,a:3,d:134,w:30},{t:121,u:'lampman',n:12,a:3,d:130,w:12,gap:5}],
     boss:{name:'Karadja Pasha',t:104,a:0,d:140,u:'pasha'}, barks:[],
     win:['The gun that stopped','In the morning the breach was still a breach, and nobody came through it. Orban’s invoice remains unpaid.'],
     lose:['The wall is open','On 29 May 1453 the city fell, as it did the first time. Mehmed entered at noon and, by most accounts, was sorry to see what was left of it.'],
@@ -77,5 +78,5 @@ const MISSIONS=[
     lose:{why:'You did not come back from the lines.'}} }];
 for(const m of MISSIONS) m.battle.mission=m;
 // A battle by this name may come with the other battles. Where it does not, the same field serves by day too.
-for(const m of MISSIONS) if(!BATTLES.some(b=>b.id===m.of)){ const b=m.battle; BATTLES.push({...b,id:m.of,mission:undefined,sky:'dawn',place:'The gate of Saint Romanus, 29 May',goal:'Hold the breach behind the stockade.',waves:b.waves.map(w=>({...w,t:Math.max(0,w.t-9)})),
+for(const m of MISSIONS) if(!BATTLES.some(b=>b.id===m.of)){ const b=m.battle; BATTLES.push({...b,id:m.of,mission:undefined,sky:'dawn',place:'The gate of Saint Romanus, 29 May',goal:'Hold the breach behind the stockade.',waves:b.waves.filter(w=>w.u!=='lampman').map(w=>({...w,t:Math.max(0,w.t-9)})),
   win:['The city keeps its name','Constantine XI lived to an age at which emperors become tedious. Scholars who would have fled west with their books stayed home, and the Renaissance had to borrow a library card.']}); }

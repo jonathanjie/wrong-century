@@ -46,7 +46,7 @@ pMat.fragmentShader=pMat.fragmentShader.replace('varying vec2 r;','varying vec2 
 
 /* ---------- flames ---------- */
 // Every fire and torch is one card that turns to face you; the shader draws the flame and the glow round it.
-const FLN=90,FLG=new THREE.InstancedBufferGeometry(); { const q=new THREE.PlaneGeometry(1,1); FLG.setIndex(q.index); FLG.setAttribute('position',q.attributes.position); FLG.setAttribute('uv',q.attributes.uv); }
+const FLN=130,FLG=new THREE.InstancedBufferGeometry(); { const q=new THREE.PlaneGeometry(1,1); FLG.setIndex(q.index); FLG.setAttribute('position',q.attributes.position); FLG.setAttribute('uv',q.attributes.uv); }
 const flA=new THREE.InstancedBufferAttribute(new Float32Array(FLN*4),4).setUsage(THREE.DynamicDrawUsage),flB=new THREE.InstancedBufferAttribute(new Float32Array(FLN*2),2).setUsage(THREE.DynamicDrawUsage); FLG.setAttribute('fA',flA); FLG.setAttribute('fB',flB); FLG.instanceCount=0;
 const FLM=new THREE.Mesh(FLG,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{uT:U.t,tN:{value:NT},fog:{value:0}},
   vertexShader:`attribute vec4 fA; attribute vec2 fB; varying vec2 u; varying vec3 s; void main(){ u=(uv-.5)*2.; s=vec3(fB.y,fB.x,0.); vec4 m=viewMatrix*vec4(fA.xyz,1.); float w=fA.w; s.z=length(m.xyz); m.xyz-=normalize(m.xyz)*min(w*.35,s.z*.3); m.xy+=position.xy*vec2(w*5.,w*5.); gl_Position=projectionMatrix*m; }`,
@@ -57,7 +57,7 @@ const FLM=new THREE.Mesh(FLG,new THREE.ShaderMaterial({transparent:true,depthWri
     #include <encodings_fragment>
    }`})); FLM.frustumCulled=false; FLM.renderOrder=4; FLM.visible=false; scene.add(FLM);
 let flSm=0; function flames(dt){ FLM.visible=FIRE.on; if(!FIRE.on) return; let n=0; const c=camera.position,f=V(0,0,0); camera.getWorldDirection(f); const put=(x,y,z,s,k,id)=>{ if(n>=FLN) return; const ex=x-c.x,ez=z-c.z; if(ex*f.x+ez*f.z<-3) return; flA.setXYZW(n,x,y,z,s); flB.setXY(n++,k,id); };
-  FIRE.list.forEach((q,i)=>{ if(q.s) put(q.x,q.y+q.s*.3,q.z,q.s,+q.g||1,i*.37%1); }); FIRE.moving.forEach((q,i)=>{ if(q.on) put(q.x,q.y+.1,q.z,q.s||.3,1,i*.53%1); }); FLG.instanceCount=n; flA.needsUpdate=flB.needsUpdate=true;
+  FIRE.list.forEach((q,i)=>{ if(q.s) put(q.x,q.y+q.s*.3,q.z,q.s,+q.g||1,i*.37%1); }); FIRE.moving.forEach((q,i)=>{ if(q.on){ const k=Math.max(1,Math.min(2.6,Math.hypot(q.x-c.x,q.z-c.z)/42)); put(q.x,q.y+.1,q.z,(q.s||.3)*k,1,i*.53%1); } }); FLG.instanceCount=n; flA.needsUpdate=flB.needsUpdate=true;
   if((flSm-=dt)<0){ flSm=gfx==='low'?.3:.12; const near=FIRE.list.filter(q=>q.s>.3&&(q.x-c.x)**2+(q.z-c.z)**2<4200); if(near.length){ const q=pick(near); puff(q.x+rnd(-.2,.2),q.y+q.s*1.3,q.z,rnd(-.1,.2),rnd(.9,1.7)*Math.sqrt(q.s),rnd(-.1,.1),{c:[.2,.19,.18],s:q.s*.55,gr:.55*Math.sqrt(q.s),l:rnd(3,5.5),a:.16,k:.25}); if(Math.random()<.6) for(let i=0;i<2;i++) puff(q.x+rnd(-.2,.2),q.y+.5,q.z+rnd(-.2,.2),rnd(-.4,.6),rnd(1.5,3.4),rnd(-.4,.4),{c:[7,2.2,.4],s:.03,l:rnd(.5,1.4),a:1,g:-.3,k:.5}); } } }
 
 /* ---------- the sky at night ---------- */
