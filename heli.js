@@ -1,0 +1,47 @@
+// The attack helicopter you fly: its parts (assets/apache.js, made by tools/apache.py), what moves, and how it leans in flight.
+// Places are in metres from the middle of the cabin: x to the left, y up, z forward.
+const HELI=(()=>{
+  const MAST=[0,1.98,-.4],at=(x,y,z)=>[x*.88,(y-3.84)*.88+1.98,z*.88-.4],GUN=at(0,.51,2.95),POD=at(1.70,1.02,.92),RACK=at(2.61,1.02,.95),
+    RAILS=[[2.81,1.05],[2.41,1.05],[2.81,.715],[2.41,.715]].map(([x,y])=>at(x,y,1)),HEX=[[0,0]]; for(const[n,r]of[[6,.078],[12,.153]]) for(let i=0;i<n;i++) HEX.push([Math.sin(i*6.2832/n)*r*.88,Math.cos(i*6.2832/n)*r*.88]);
+  const TUBES=[],SHOTS=[]; for(const[x,y]of HEX) for(const s of[1,-1]) TUBES.push([s*POD[0]+x,POD[1]+y,POD[2]]); for(const[x,y,z]of RAILS) for(const s of[1,-1]) SHOTS.push([s*x,y,z]);
+  const FLAT=-7.7,LAND=1.44; // wheels touch the ground this far below the middle
+  let H0=null,sets={},now=null,disc=null,tdisc=null,tub=TUBES.map(()=>1),rail=SHOTS.map(()=>1),load=0,rl=0,kick=0,mag=0,spin=0,ang=0,tang=0,yaw=null,yr=0,vf0=0,vr0=0,px=0,rz=0,aimY=0,aimX=0,stabA=-.4,lean=V(0,0,0),dirty=true; const q=V(0,0,0),m=new THREE.Matrix4();
+  // What a turning rotor leaves on a picture: four soft sectors, thinner towards the tips, over a faint even veil.
+  function blur(n,w,tip){ const S=256,c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'),I=g.createImageData(S,S),D=I.data; for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const X=(x+.5)/S*2-1,Y=(y+.5)/S*2-1,r=Math.hypot(X,Y),i=(y*S+x)*4; let a=Math.atan2(X,Y)/6.2832*n; a=Math.abs(a-Math.round(a))/n*6.2832; const k=Math.min(1,Math.max(0,(w-a)/(w*.55))),edge=Math.min(1,Math.max(0,(1-r)*60)),in_=Math.min(1,Math.max(0,(r-.13)*12)),A=(.055+.05*(1-r)+k*k*(3-2*k)*Math.min(.62,.085/(r+.02)))*edge*in_,t=r>.955&&r<.985?tip:0; D[i]=34+120*t; D[i+1]=35+96*t; D[i+2]=35+22*t; D[i+3]=255*A*(1+t*.5); } g.putImageData(I,0,0); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; return t; }
+  function plate(R,up,map){ const g=new THREE.CircleGeometry(R,40,0,6.2832).rotateX(-1.5708),p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,(Math.hypot(p.getX(i),p.getZ(i))/R)**2*up); g.computeVertexNormals(); const d=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map,transparent:true,depthWrite:false,side:2,roughness:.7,metalness:0,envMapIntensity:.5})); d.renderOrder=3; d.visible=false; return d; }
+  let ghost=null; // blades that only cast their shadow while the blurred disc stands for them
+  function parts(lv){ // one level of detail, built when it is first wanted
+    const e=lv==='hi'?'':'_lo',T=(k,c)=>{ const t=getT(`apache${e}_${k}.${k==="n"?"jpg":"webp"}`,c,false); t.flipY=false; return t; },orm=T('orm'),mat=new THREE.MeshStandardMaterial({map:T('c',1),normalMap:T('n'),roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:1}),glass=new THREE.MeshStandardMaterial({color:0x0c1412,roughness:.05,metalness:0,transparent:true,opacity:.46,depthWrite:false,side:2,envMapIntensity:1.5});
+    ghost=ghost||new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+    const geo=k=>{ const g=modelGeo(`ah_${lv}_${k}`); g.setAttribute('uv2',g.attributes.uv); return g; },mesh=(k,p,par,g=geo(k))=>{ const o=new THREE.Mesh(g,k==='glass'?glass:mat); o.castShadow=k!=='glass'; o.receiveShadow=lv==='hi'&&k!=='glass'; if(p) o.position.set(...p); par.add(o); return o; },many=(k,n)=>{ const o=new THREE.InstancedMesh(geo(k),mat,n); o.castShadow=o.receiveShadow=lv==='hi'&&k!=='rocket'; o.frustumCulled=false; s.all.add(o); return o; };
+    const s={all:new THREE.Group(),mat}; mesh('body',0,s.all); mesh('glass',0,s.all).renderOrder=1; s.tads=mesh('tads',at(0,1.19,5),s.all); s.tads.rotation.order='YXZ'; s.pnvs=mesh('pnvs',at(0,1.66,4.74),s.all); s.stab=mesh('stab',at(0,1.70,-8.72),s.all);
+    s.yoke=mesh('yoke',GUN,s.all); s.cradle=mesh('cradle',0,s.yoke); s.barrel=mesh('barrel',0,s.cradle); s.muz=new THREE.Object3D(); s.muz.position.set(0,-.044,1.55); s.cradle.add(s.muz);
+    { const g=geo('pod'),r=geo('rack'); for(const k of[1,-1]){ mesh('pod',[k*POD[0],POD[1],POD[2]],s.all,g); mesh('rack',[k*RACK[0],RACK[1],RACK[2]],s.all,r); } } s.rocket=many('rocket',38); s.shot=many('hellfire',8);
+    s.head=new THREE.Group(); mesh('hub',0,s.head); { const g=geo('blade'); s.blade=[0,1,2,3].map(i=>{ const h=new THREE.Group(); h.rotation.y=i*1.5708; s.head.add(h); return mesh('blade',0,h,g); }); } s.tail=mesh('tail',at(.42,3.36,-9.02),s.all); return s; }
+  function pick(){ const lv=gfx==='low'?'lo':'hi'; if(now&&now===sets[lv]) return; if(now){ H0.body.remove(now.all); H0.rot.remove(now.head); } now=sets[lv]=sets[lv]||parts(lv); H0.body.add(now.all); H0.rot.add(now.head); H0.gun=now.muz; H0.tail=now.tail; dirty=true; }
+  function build(){ const g=new THREE.Group(),body=new THREE.Group(),tilt=new THREE.Group(),rot=new THREE.Group(); g.add(body); body.add(tilt); tilt.add(rot); tilt.position.set(...MAST); tilt.rotation.order='YXZ'; disc=plate(6.44,.30,blur(4,.26,1)); rot.add(disc); tdisc=plate(1.23,0,blur(4,.42,1)); tdisc.rotation.z=1.5708; const hold=new THREE.Group(); hold.position.set(...at(.47,3.36,-9.02)); hold.add(tdisc); body.add(hold); const gun=new THREE.Object3D(); body.add(gun); return H0={g,body,rot,tilt,gun,tail:hold,hold}; }
+  // ---- weapons: each shell leaves from a real tube, which stays empty until it is filled again
+  function from(list,full,i){ const s=i%2; let k=-1; for(let j=0;j<2&&k<0;j++){ k=full.findIndex((f,n)=>f&&n%2===s); if(k<0) for(let n=s;n<full.length;n+=2) full[n]=1; } full[k]=0; dirty=true; rl=.8; const p=list[k]; return H0.body.localToWorld(V(p[0],p[1],p[2]+(list===TUBES?.72:.8))); }
+  function stow(dt){ if((rl-=dt)>0) return; const few=tub.reduce((a,b)=>a+b,0)<14,k=few||load?tub.indexOf(0):-1; load=few||load&&k>=0?1:0; if(k>=0){ tub[k]=1; dirty=true; rl=.03; } else if(P.fcd<3.5){ const j=rail.indexOf(0); if(j>=0){ rail[j]=1; dirty=true; rl=.35; } } }
+  function show(im,list,full){ let n=0; list.forEach((p,i)=>{ if(full[i]) im.setMatrixAt(n++,m.makeTranslation(p[0],p[1],p[2])); }); im.count=n; im.instanceMatrix.needsUpdate=true; }
+  // ---- every picture
+  function pose(dt){ pick(); const play=mode!=='menu'&&mode!=='forge',b=H0.body,d=Math.max(dt,1e-3),ease=k=>1-Math.exp(-dt*k),turn=(a,c)=>((c-a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
+    if(yaw===null||!play) yaw=P.yaw; const was=yaw; yaw+=turn(yaw,P.yaw)*ease(9); yaw=P.yaw-clamp(turn(yaw,P.yaw),-.3,.3); yr=lerp(yr,clamp(turn(was,yaw)/d,-2.5,2.5),ease(6));
+    const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),vf=P.vx*sy+P.vz*cy,vr=-P.vx*cy+P.vz*sy,af=clamp((vf-vf0)/d,-45,45),ar=clamp((vr-vr0)/d,-45,45); vf0=vf; vr0=vr;
+    // the nose drops before speed builds, and lifts to brake; a turn is flown banked
+    const tx=play?clamp(vf*.008+af*.0085,-.34,.42):0,tz=play?clamp(vr*.010+ar*.006-yr*(.07+Math.max(0,vf)*.006),-.42,.42):0; lean.x=lerp(lean.x,clamp((tx-px)*.5,-.10,.10),ease(9)); lean.z=lerp(lean.z,clamp((tz-rz)*.5,-.10,.10),ease(9)); px=lerp(px,tx,ease(4.2)); rz=lerp(rz,tz,ease(4.2));
+    const g=H0.g; if(play){ g.position.set(P.x,P.y+Math.sin(time*1.3)*.12,P.z); b.rotation.set(px+Math.sin(time*.9)*.008,0,rz+Math.sin(time*1.13)*.010); g.rotation.set(0,yaw,0); } else ground(g,b);
+    H0.tilt.rotation.set(lean.x,0,lean.z);
+    // rotors: slow on the ground, a blur in the air
+    spin=play?1:.055; ang=(ang+dt*(play?30.4:1.1))%6.2832; tang=(tang+dt*(play?47:3.1))%6.2832; H0.rot.rotation.y=ang; now.tail.rotation.x=tang; const fast=play; disc.visible=tdisc.visible=fast; for(const o of now.blade){ o.material=fast?ghost:now.mat; o.rotation.x=fast?-.035:.022; } now.tail.visible=true; if(fast){ disc.material.opacity=.92+.16*Math.sin(time*71)*Math.sin(time*43); tdisc.material.opacity=.95; tdisc.rotation.x=0; tdisc.rotation.set(tang,0,1.5708,'XYZ'); } now.tail.material=fast?ghost:now.mat;
+    stabA=lerp(stabA,play?-.42*clamp(1-Math.abs(vf)/17,0,1)+.03:-.10,ease(2.5)); now.stab.rotation.x=stabA;
+    // gun and sights look where you look
+    b.updateWorldMatrix(true,false); if(play){ look(q); const o=camera.position,t=clamp(q.y<-.02?(o.y-H(P.x,P.z))/-q.y:200,22,220); q.multiplyScalar(t).add(o); b.worldToLocal(q).sub(tv.set(...GUN)); } else q.set(Math.sin(time*.31)*14,-3.4+Math.sin(time*.23)*2.4,24);
+    const ay=clamp(Math.atan2(q.x,q.z),-1.5,1.5),axx=clamp(Math.atan2(-q.y,Math.hypot(q.x,q.z)),-.19,1.05),e=play?ease(16):ease(2); aimY+=(ay-aimY)*e; aimX+=(axx-aimX)*e; now.yoke.rotation.y=aimY; now.cradle.rotation.x=aimX; now.tads.rotation.set(aimX*.92,aimY,0); now.pnvs.rotation.y=aimY*.8;
+    if(P.mag<mag) kick=1; mag=P.mag; kick*=Math.exp(-dt*26); now.barrel.position.z=-.13*kick; now.cradle.position.z=-.018*kick;
+    if(play) stow(dt); if(dirty){ dirty=false; show(now.rocket,TUBES,tub); show(now.shot,SHOTS,rail); } }
+  // On the title it stands on its wheels, following the slope.
+  function ground(g,b){ const s=Math.sin(P.yaw),c=Math.cos(P.yaw),h=(f,l)=>H(P.x+s*f+c*l,P.z+c*f-s*l),F=(h(.92,.9)+h(.92,-.9))/2,B=h(-8.4,0)-.20; g.rotation.set(0,P.yaw,0); b.rotation.set(Math.atan((B-F)/9.3),0,Math.atan((h(.92,.9)-h(.92,-.9))/1.8)); g.position.set(P.x,P.y,P.z); }
+  function reset(){ tub.fill(1); rail.fill(1); load=0; rl=0; yaw=null; yr=vf0=vr0=px=rz=kick=0; lean.set(0,0,0); dirty=true; }
+  return {build,pose,reset,LAND,rocket:i=>from(TUBES,tub,i),hellfire:i=>from(SHOTS,rail,i),get parts(){ return now; }}; })();
+const apacheModel=()=>HELI.build();

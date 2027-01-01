@@ -22,6 +22,7 @@ Three.js, no build step. Serve the folder and open it:
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
 | `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
+| `heli.js` | The Apache you fly: its moving parts, how it leans, rotors, gun and sights that follow your aim, tubes and rails that empty |
 | `launcher.js` | The 40 mm launcher under the carbine and the gunner's recoilless rifle: their shapes, hands, clock, shells in flight and spent cases |
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
@@ -59,6 +60,8 @@ The map shows each company as a block, brighter while it is strong. Single dots 
 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
 
+The Apache needs no originals, only a work folder and a C compiler. Do both levels, `hi` and `lo`: `python3 tools/apache.py model hi work`, `python3 tools/apache_paint.py hi work`, the same with `lo`, then `python3 tools/apache.py pack work`. `python3 tools/apache.py look hi work out 25,5,15` renders a quick clay picture.
+
 ## Where the assets come from
 
 All of them are CC0 (public domain), except the motion capture, which its makers allow anyone to use and share for any purpose. The two libraries load from jsDelivr: [Three.js](https://threejs.org) (MIT) and [Rapier](https://rapier.rs) (Apache 2.0).
@@ -68,11 +71,12 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
+| AH-64 Apache (`apache.js`, `apache_*.webp`, `apache_*.jpg`) | Modelled and painted from nothing by `tools/apache.py` and `tools/apache_paint.py`; no outside model or picture. The stencils on it are not real text. |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. To rebuild it, put the `.bvh` files named in `tools/motion.py` in one folder and run `python3 -I tools/motion.py <folder> assets/motion.js`.
 
-Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; Apache and jet in `units.js`.
+Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; the jet in `units.js`.
 
 The film tone curve is the published polynomial fit of AgX, a colour transform by Troy Sobotka.
