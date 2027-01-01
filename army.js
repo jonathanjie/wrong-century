@@ -145,10 +145,10 @@ function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on)
 
 /* ---------- who is where ---------- */
 // The field in 14 m squares, with one steady man in each, for finding an enemy further off. And how close counts as close to you.
-const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>clamp(Math.floor(v/CQ)+CN2/2,0,CN2-1),ringN=new Int32Array(24); let cenT=0,nearR2=900,eyes=.14; // eyes: share of the archers and musketeers who pick you out, about sixteen men at most
+const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>clamp(Math.floor(v/CQ)+CN2/2,0,CN2-1),ringN=new Int32Array(24); let cenT=0,nearR2=900,eyes=.14; // eyes: share of the archers and musketeers who pick you out, about a dozen men at most
 function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0); let shooters=0;
   for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'||st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
-  const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,16/(shooters+1)); }
+  const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,12/(shooters+1)); }
 function farFoe(s){ const Q=SQ[1-s.side],a=ci(s.x),b=ci(s.z); let best=null,bd=1e9,stop=CN2; for(let r=0;r<stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=CN2) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=CN2) continue; const k=Q[j*CN2+i]; if(k<0) continue; const q=men[k]; if(!q||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd){ bd=e; best=q; if(stop===CN2) stop=r+2; } } } return best; }
 function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
 // The enemy a man has in mind: one close by, or the one opposite in the company his own is facing.
@@ -225,7 +225,7 @@ function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); retu
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
   if(time-bangT>.06){ bangT=time; Snd.musket(e,s.x,s.z); }
   if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
-  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.075:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
+  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */
 let beat=0;
