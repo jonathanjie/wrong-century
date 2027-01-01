@@ -2,7 +2,7 @@
 // The picture is drawn by three's WebGPURenderer: on WebGPU where the browser has it, otherwise on WebGL 2, from the same shaders.
 // The rest of the game is plain scripts in one global scope, written against the names in `THREE`; this file provides those names on
 // top of the present three, and then loads every <script type="game" src="..."> of the page in order.
-// Address switches: #gl forces WebGL 2. Before loading, a test page may set window.GPU0={gl:true,trackTimestamp:true}.
+// Address switches: #gl forces WebGL 2. Before loading, a test page may set window.GPU0={gl:true,plain:true,trackTimestamp:true} (plain: no compute, as on old phones).
 import * as THREE0 from 'three/webgpu';
 const THREE=window.THREE={...THREE0},TSL=window.TSL=THREE0.TSL,SL=window.SL=window.makeSL(THREE,TSL);
 const GPU=window.GPU={ready:false,backend:'',errors:[],lost:null,direct:false}; // direct: drawn straight to the screen, without the film pass
@@ -137,7 +137,7 @@ async function make(gl){ const r=new THREE.WebGPURenderer({canvas,antialias:true
 let renderer; try{ renderer=await make(forceGL); }catch(e){ GPU.errors.push('start: '+e.message); try{ renderer=await make(true); }catch(e){ const p=document.getElementById('m-place'),l=document.getElementById('load'); if(p) p.textContent='This browser cannot draw the game: it has neither WebGPU nor WebGL 2, or they are switched off.'; if(l) l.hidden=true; throw e; } }
 GPU.renderer=renderer; GPU.webgpu=!!renderer.backend.isWebGPUBackend; GPU.backend=GPU.webgpu?'webgpu':'webgl2';
 // what this graphics processor can do with the crowd: see crowd.js
-GPU.compute=GPU.webgpu&&!renderer.backend.compatibilityMode;
+GPU.compute=GPU.webgpu&&!renderer.backend.compatibilityMode&&!o.plain;
 { const on=renderer.onError; renderer.onError=e=>{ if(GPU.errors.length<50) GPU.errors.push(e.type+': '+e.message); on?.call(renderer,e); }; const ol=renderer._onDeviceLost; renderer.onDeviceLost=e=>{ if(GPU.lost) return; GPU.lost=e.message||e.reason||'lost'; ol.call(renderer,e); revive(); }; }
 // A crashed driver, or a phone that has been asleep, can take the graphics processor away with everything on it. The battle stands still
 // meanwhile (frame() in game.js). The same renderer is started again with a new device, and everything is sent there afresh from memory.
@@ -149,7 +149,8 @@ async function revive(){ const was=renderer.backend,wait=ms=>new Promise(r=>setT
   let k=0; try{ k=+sessionStorage.getItem('wc.lost')||0; sessionStorage.setItem('wc.lost',k+1); }catch{ k=9; } if(k<2){ if(k) location.hash='gl'; location.reload(); } }
 // The library keeps its notes about everything it has ever drawn until the thing itself says it is finished with. Here a shape that is
 // disposed of says so for everything drawn with it, or each battle would leave its land behind in memory.
-function tidy(){ const R=renderer._objects,c=R.createRenderObject; R.createRenderObject=function(...a){ const r=c.apply(this,a),g=r.geometry,d=r.onDispose,f=()=>r.dispose(); g.addEventListener('dispose',f); r.onDispose=()=>{ g.removeEventListener('dispose',f); d(); }; return r; }; }
+// The haze is part of the shaders here (look.js), so the library is not told about scene.fog: to it a new fog means new shaders for everything.
+function tidy(){ renderer._nodes.getFogNode=()=>null; const R=renderer._objects,c=R.createRenderObject; R.createRenderObject=function(...a){ const r=c.apply(this,a),g=r.geometry,d=r.onDispose,f=()=>r.dispose(); g.addEventListener('dispose',f); r.onDispose=()=>{ g.removeEventListener('dispose',f); d(); }; return r; }; }
 tidy();
 // Writes n rows of numbers into a picture already on the graphics processor.
 function texRows(tex,data,row,n){ const b=renderer.backend,W=tex.image.width; renderer.initTexture(tex); const g=b.get(tex);

@@ -54,6 +54,10 @@ The game draws with [WebGPU](https://www.w3.org/TR/webgpu/) through three.js r18
 
 **The crowd.** Each man is one record of sixteen numbers, described at the top of `crowd.js`. On WebGPU a compute program reads the records, leaves out whoever is out of view, picks each man's body by distance and writes the lists and counts for indirect drawing. On WebGL 2 `CROWD.place` does the same in JavaScript. To let another program move the men, give `CROWD.use` a `Float32Array` over its memory, in the same layout, and call `CROWD.view` and `CROWD.send` once a picture.
 
+**When the graphics processor is lost.** A driver crash, or a phone waking up, can take it away with everything on it. `boot.js` starts the same renderer again and the battle goes on; three uploads everything again from memory. Anything that lives only on the graphics processor has to be made again there: add it to `revive` in `boot.js`.
+
+**What a battle leaves behind.** Call `dispose()` on the geometry of everything you take out of the scene for good, and its shaders and buffers go with it. The bodies of the crowd are kept for the next battle. The land built while the player is in the menu is used for the battle too, so nothing else should assume that `setLand` builds it again on deploying.
+
 **Measuring.** `python3 tools/bench.py` draws every battle on a Linux machine with a graphics card and saves pictures and frame times. It tries several ways of starting WebGPU and says what went wrong with each.
 
 ## Rebuilding the assets
