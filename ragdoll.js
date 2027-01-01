@@ -3,10 +3,10 @@
 //
 // Bones are measured from the rest pose, so a bone's matrix takes a rest-pose vertex straight to the world. The matrices live in a
 // texture, one row per body, which the crowd shader reads. Rows below LIVE are moving; the rest hold bodies that have come to rest.
-const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,trunk:16,neck:17,leg:18}; // four horse legs follow, two bones each
+const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,arrow:15,trunk:16,neck:17,leg:18,footL:26,footR:27}; // four horse legs follow, two bones each
 const RAG=(()=>{
-  const NB=26,W=NB*3,LIVE=48,ROWS=1024,data=new Float32Array(W*ROWS*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
-  const tex=RAGT.value=mkT(data,ROWS),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
+  const NB=28,W=NB*3,LIVE=48,ROWS=1024,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
+  const tex=RAGT.value=mkT(data,TALL),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
   let cost=0,share=1; // fewer bodies at once when a step takes too long
   const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),FAR=()=>gfx==='high'?75:gfx==='medium'?48:28;
   let hull=0,R=null,world=null,live=[],free=[],baked=new Array(ROWS).fill(null),next=LIVE,fresh=0,dirty=false,rise=null,tankB=null,GX=0,clods=[];
@@ -48,7 +48,7 @@ const RAG=(()=>{
       add(7+i*2,8.5,[cap(hp,kn,.068)],0,P(hp),[[-2.1+rs*1.05,.6+rs*1.05],[-.5,.5],[-.45,.45]]);
       add(8+i*2,4.5,[cap(kn,an,.048),{k:'box',c:P([an[0]*1.02,an[1]-.05,an[2]+.07]),h:[.02,.005,.08],e:.022}],7+i*2,P(kn),null,{hinge:V(1,0,0),lim:[-1.25*rs,2.5-1.25*rs]}); }
     // loose kit is measured from the model itself
-    const g=unitGeo(u,0),A=g.attributes.position.array,B=g.attributes.aB.array,G={}; for(let i=0;i<A.length;i+=3){ const b=B[i]; if(b>=11&&b<=14) (G[b]??=[]).push([A[i],A[i+1],A[i+2]]); }
+    const g=unitGeo(u,0),A=g.attributes.position.array,B=g.attributes.aB.array,G={}; for(let i=0;i<A.length;i+=3){ const b=B[i]; if(b>=11&&b<=14&&!(b===12&&d.s.weapon==='bow')) (G[b]??=[]).push([A[i],A[i+1],A[i+2]]); }
     const far=(L,p)=>L.reduce((m,q)=>Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])>Math.hypot(m[0]-p[0],m[1]-p[1],m[2]-p[2])?q:m,p);
     for(const b in G){ const L=G[b],lo=[0,1,2].map(j=>Math.min(...L.map(p=>p[j]))),hi=[0,1,2].map(j=>Math.max(...L.map(p=>p[j]))),c=lo.map((v,j)=>(v+hi[j])/2),h=lo.map((v,j)=>(hi[j]-v)/2);
       if(+b===12) add(12,6,[{k:'box',c,h:[Math.max(.02,h[0]*.86-.02),Math.max(.02,h[1]*.9-.02),.02],e:.03}],null,null,null,{loose:1}); else if(+b===14) add(14,4,[{k:'cap',a:[.3,.5+oy,-.15],c:[.3,3.7+oy,-.15],r:.03},{k:'box',c:[.3,3.25+oy,-.79],h:[.01,.38,.56],e:.03}],null,null,null,{loose:1,long:1}); else if(d.s.weapon==='bow') add(+b,1.2,[{k:'box',c,h:[Math.max(.01,h[0]-.02),h[1]-.02,Math.max(.01,h[2]-.02)],e:.02}],null,null,null,{loose:1}); else if(+b===13) add(13,1.5,[{k:'ball',c,r:Math.min(.15,(h[0]+h[2])/2)}],null,null,null,{loose:1}); else { const a=far(L,L[0]),e=far(L,a); add(+b,3.5,[{k:'cap',a,c:e,r:.028}],null,null,null,{loose:1,long:1}); } }
@@ -58,15 +58,6 @@ const RAG=(()=>{
     return specs[u]={S,ride,two,oy};
   }
   function spin(p,py,pz,t){ const c=Math.cos(t),s=Math.sin(t),a=p[1]-py,b=p[2]-pz; p[1]=py+a*c-b*s; p[2]=pz+a*s+b*c; }
-  const turnX=(py,pz,a)=>new THREE.Matrix4().makeRotationX(a).setPosition(0,py-py*Math.cos(a)+pz*Math.sin(a),pz-py*Math.sin(a)-pz*Math.cos(a));
-  // The same sums as pose() in world.js: where each bone is at the moment of death.
-  function stance(s,sp){
-    const b=sp.oy,ph=s.ph,st=s.stride,a=Math.sin(s.atk*Math.PI),cr=s.cr,f=s.fear,F=[],drop=(m,z)=>{ m.elements[13]-=cr*.385; m.elements[14]-=z; return m; };
-    const up=turnX(b+.97,0,cr*.75+st*.13+a*.22-f*.1),arm=x=>drop(up.clone().multiply(turnX(b+1.417,.02,x)),cr*.12),A1=-a*1.5-f*1.9+Math.sin(ph)*.3*st,A2=-f*2.1-Math.sin(ph)*.3*st+a*.25;
-    F[0]=drop(new THREE.Matrix4(),0); F[1]=F[2]=F[13]=F[14]=drop(up.clone(),cr*.12); F[5]=F[6]=F[11]=arm(A1); F[3]=F[4]=sp.two?F[5]:arm(A2); F[12]=arm(A2);
-    if(sp.ride) F[7]=F[8]=F[9]=F[10]=F[0]; else for(const[i,g]of[[7,1],[9,-1]]){ const h=turnX(b+.945,0,-Math.sin(ph)*g*.62*st-cr*1.15); F[i]=drop(h.clone(),0); F[i+1]=drop(h.multiply(turnX(b+.514,.03,Math.max(0,Math.cos(ph)*g)*1.15*st+.1*st+cr*1.95)),0); }
-    F[16]=F[17]=new THREE.Matrix4(); for(let i=0;i<4;i++){ const fr=i<2,g=(i%2===0)===fr?1:-1,h=turnX(1,fr?.14:-.95,Math.sin(ph)*g*.55*st); F[18+i*2]=h; F[19+i*2]=h.clone().multiply(turnX(.52,fr?.08:-1.32,(fr?1.25:-.9)*Math.max(0,Math.cos(ph)*g)*st)); }
-    return F; }
 
   /* ---- making and retiring bodies ---- */
   function retire(){ let b=null; for(const r of live) if((r.age>4&&r.v<.8||r.t>1.5&&(r.still||r.t>6))&&(!b||r.still&&!b.still||r.still===b.still&&r.t>b.t)) b=r; if(b) rest(b); return !!b; }
@@ -83,7 +74,7 @@ const RAG=(()=>{
       const fit=(f,m,c)=>{ let d; if(f.k==='cap'){ v0.set(f.c[0]-f.a[0],f.c[1]-f.a[1],f.c[2]-f.a[2]); const l=v0.length(); d=R.ColliderDesc.capsule(l*k/2,f.r*k).setRotation(q0.setFromUnitVectors(UP,v0.divideScalar(l))); d.setTranslation(...[0,1,2].map(j=>((f.a[j]+f.c[j])/2-c[j])*k)); } else { d=f.k==='ball'?R.ColliderDesc.ball(f.r*k):R.ColliderDesc.roundCuboid(...f.h.map(v=>v*k),(f.e||.05)*k); d.setTranslation(...[0,1,2].map(j=>(f.c[j]-c[j])*k)); }
         const sb=horse?hb:mb,ob=horse?mb:hb,co=world.createCollider(d.setMass(m).setFriction(p.loose?.7:.95).setRestitution(p.loose?.12:.03).setCollisionGroups(grp(sb,0xffff&~sb&~wall&~(sp.ride?ob:0))),bd); owner.set(co.handle,[r,me]); };
       const n=p.col.length; for(const f of p.col) fit(f,p.m*(n>1?(f===p.col[0]?.8:.2):1),p.c);
-      for(const b in drop) if(+drop[b]===p.b&&+b===12){ const e=sp.S.find(q=>q.b===12); for(const f of e.col) fit(f,2,p.c); } }
+      for(const b in drop) if(+drop[b]===p.b&&+b===12){ const e=sp.S.find(q=>q.b===12); if(e) for(const f of e.col) fit(f,2,p.c); } }
     const loc=(a,c)=>({x:(a[0]-c[0])*k,y:(a[1]-c[1])*k,z:(a[2]-c[2])*k});
     for(const{b,p}of r.B){ if(p.par===undefined||p.par===null) continue; const q=r.by[p.par],a1=loc(p.an,q.p.c),a2=loc(p.an,p.c);
       if(p.hinge){ const j=world.createImpulseJoint(R.JointData.revolute(a1,a2,p.hinge),q.b,b,true); j.setLimits(p.lim[0],p.lim[1]); j.configureMotorVelocity(0,4); }
@@ -91,16 +82,16 @@ const RAG=(()=>{
     live.push(r); s.rag=slot; return r; }
   // Called from kill(). True means physics has taken this one.
   function take(s,o){
-    if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
+    if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; s.late=true; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
     return make(s,o); }
   const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
   const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
   function make(s,o){
-    if(!world||!near(s)||!room()) return false; fresh++;
-    const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y+Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1),s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=stance(s,sp),head=o.hy>1.5&&s.d.h<2,drop={};
+    s.late=false; if(!world||!near(s)||!room()) return false; fresh++;
+    const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y,s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=ANIM.bones(s),head=o.hy>1.5&&s.d.h<2,drop={};
     // a helmet usually stays on and a strapped shield often does; the rest is dropped
-    if(sp.S.some(p=>p.b===13)&&Math.random()>(o.v?.55:head?.6:.12)) drop[13]=2; if(sp.S.some(p=>p.b===12)&&Math.random()<(o.v?.25:.5)) drop[12]=4;
-    const r=build(s,sp,p=>{ const m=M.clone().multiply(F[p.b]),e=V(0,0,0).fromArray(p.c).applyMatrix4(m),q=new THREE.Quaternion(); m.decompose(V(0,0,0),q,V(1,1,1)); return [e,q]; },drop);
+    if(sp.S.some(p=>p.b===13)&&Math.random()>(o.v?.55:head?.6:.12)) drop[13]=2; if(sp.S.some(p=>p.b===12)&&Math.random()<(o.v?.25:.5)) drop[12]=4; if(s.d.s.weapon==='bow') drop[12]=11; // the string stays on the bow
+    const r=build(s,sp,p=>{ const m=M.clone().multiply(F[p.b]),e=V(0,0,0).fromArray(p.c).applyMatrix4(m),q=new THREE.Quaternion(); m.decompose(V(0,0,0),q,V(1,1,1)); return [e,q]; },drop); r.feet=[7,9].map((b,i)=>F[b+1].clone().invert().multiply(F[26+i])); // the ankles stay as they were
     const fx=Math.sin(s.yaw)*s.sp,fz=Math.cos(s.yaw)*s.sp,w=o.v?V(rnd(-1,1),rnd(-.6,.6),rnd(-1,1)).multiplyScalar(Math.min(7,Math.hypot(...o.v)*.7)):V(rnd(-.4,.4),rnd(-.8,.8),rnd(-.4,.4)),c=r.by[0].b.translation();
     for(const{b,p,horse}of r.B){ const t=b.translation(),e=v0.set(t.x-c.x,t.y-c.y,t.z-c.z),h=horse?.55:p.loose?1.1:1,u=v1.crossVectors(w,e); const vx=fx+u.x*(horse?.3:1)+(o.v?o.v[0]*h*rnd(.8,1.2):0),vy=u.y*(horse?.3:1)+(o.v?o.v[1]*h*rnd(.85,1.15):0),vz=fz+u.z*(horse?.3:1)+(o.v?o.v[2]*h*rnd(.8,1.2):0); b.setLinvel({x:vx,y:vy,z:vz},true); b.setAngvel({x:w.x+(p.loose?rnd(-3,3):0),y:w.y+(p.loose?rnd(-3,3):0),z:w.z+(p.loose?rnd(-3,3):0)},true); }
     if(!o.v){ const bx=o.bx??Math.sin(o.dir||0),bz=o.bz??Math.cos(o.dir||0),y=o.hy,i=sp.ride?1:head?2:y===undefined||y>1.05?(Math.random()<.25?pick([3,5]):1):y>.85?0:pick([7,9]),m=r.by[i],f=(o.f||1.6)*Math.min(14,m.p.m),t=m.b.translation(); m.b.applyImpulseAtPoint({x:bx*f,y:(head?.25:.08)*f,z:bz*f},{x:t.x+rnd(-.07,.07),y:t.y+rnd(-.02,.1),z:t.z+rnd(-.07,.07)},true); if(r.by[16]&&Math.random()<.5) r.by[16].b.setAngvel({x:rnd(.5,1.6),y:rnd(-.6,.6),z:rnd(-2.2,2.2)},true); }
@@ -109,14 +100,15 @@ const RAG=(()=>{
   // A body that has settled leaves the physics and keeps its pose. A later blast can wake it.
   function rest(r){
     const s=r.s,row=next; next=next+1<ROWS?next+1:LIVE; const old=baked[row]; if(old) fallen(old);
-    s.lie={sp:r.sp,hang:r.hang,at:r.B.map(({b,p})=>{ const t=b.translation(),q=b.rotation(); return [p.b,V(t.x,t.y,t.z),new THREE.Quaternion(q.x,q.y,q.z,q.w)]; })};
+    s.lie={sp:r.sp,hang:r.hang,feet:r.feet,at:r.B.map(({b,p})=>{ const t=b.translation(),q=b.rotation(); return [p.b,V(t.x,t.y,t.z),new THREE.Quaternion(q.x,q.y,q.z,q.w)]; })};
     data.copyWithin(row*W*4,r.slot*W*4,(r.slot+1)*W*4); const one=mkT(data.subarray(row*W*4,(row+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,row),one,tex); one.dispose(); s.rag=row; baked[row]=s; wipe(r); }
-  function wake(s){ const l=s.lie; if(!l||!room()) return null; const m=new Map(l.at.map(a=>[a[0],a])); if(baked[s.rag]===s) baked[s.rag]=null; s.lie=null; const r=build(s,l.sp,p=>{ const a=m.get(p.b); return [a[1],a[2]]; },l.hang); r.split=0; if(l.sp.ride) part(r); write(r); return r; }
+  function wake(s){ const l=s.lie; if(!l||!room()) return null; const m=new Map(l.at.map(a=>[a[0],a])); if(baked[s.rag]===s) baked[s.rag]=null; s.lie=null; const r=build(s,l.sp,p=>{ const a=m.get(p.b); return [a[1],a[2]]; },l.hang); r.feet=l.feet; r.split=0; if(l.sp.ride) part(r); write(r); return r; }
   const part=r=>{ for(const e of r.B) for(let i=0,n=e.b.numColliders();i<n;i++){ const sb=e.horse?r.hb:r.mb; e.b.collider(i).setCollisionGroups(grp(sb,0xffff&~sb&~r.wall)); } };
   function write(r){
     const a=r.by[0].b.translation(),s=r.s,o0=r.slot*W*4,k=r.k; s.ax=a.x; s.ay=a.y; s.az=a.z; s.x=a.x; s.z=a.z; s.y=a.y; dirty=true;
     for(const{b,p}of r.B){ const t=b.translation(),q=b.rotation(),x=q.x,y=q.y,z=q.z,w=q.w,c=p.c,o=o0+p.b*12,m=[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)],T3=[t.x-a.x,t.y-a.y,t.z-a.z]; for(let i=0;i<3;i++){ const e=i*3; data[o+i*4]=m[e]*k; data[o+i*4+1]=m[e+1]*k; data[o+i*4+2]=m[e+2]*k; data[o+i*4+3]=T3[i]-k*(m[e]*c[0]+m[e+1]*c[1]+m[e+2]*c[2]); } }
-    for(const b in r.hang) data.copyWithin(o0+b*12,o0+r.hang[b]*12,o0+r.hang[b]*12+12); }
+    for(const b in r.hang) data.copyWithin(o0+b*12,o0+r.hang[b]*12,o0+r.hang[b]*12+12);
+    for(let i=0;i<2;i++){ const a=o0+(i?10:8)*12,o=o0+(26+i)*12,e=r.feet?.[i].elements; if(!e) data.copyWithin(o,a,a+12); else for(let j=0;j<3;j++) for(let c=0;c<4;c++) data[o+j*4+c]=data[a+j*4]*e[c*4]+data[a+j*4+1]*e[c*4+1]+data[a+j*4+2]*e[c*4+2]+(c===3?data[a+j*4+3]:0); } }
 
   /* ---- forces ---- */
   function stir(r){ r.still=false; r.t=Math.min(r.t,1); if(r.calm){ r.calm=false; for(const e of r.B){ e.b.setLinearDamping(.08); e.b.setAngularDamping(e.p.loose?.9:1.6); } } }
@@ -147,5 +139,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();
