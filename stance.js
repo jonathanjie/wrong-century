@@ -6,16 +6,16 @@ const STANCE=(()=>{
     KIT={gunner:{aim:[1,.7,.5],rest:.2,kick:[1,.72,.5],restKick:.16,arc:.55,turn:.85,down:[.4,.75],up:[.42,1]}}; // with the legs down and lying still the machine gun hardly moves
   const S={p:null,n:0,k:0,by:0,lift:0,sh:false,sp:false,strike:false,t:0,still:0}; let els=null;
   const on=()=>!!(P&&K&&K.eye),spec=()=>({...BASE,...KIT[kitId]}),mix=a=>S.k<1?lerp(a[0],a[1],S.k):lerp(a[1],a[2],S.k-1);
-  function reset(){ S.p=P; S.n=S.k=S.lift=0; S.strike=false; S.sh=S.sp=true; S.still=0; if(P){ P.slow=1; P.eyeH=K&&K.eye?K.eye:undefined; } }
+  function reset(){ S.p=P; S.n=S.k=S.lift=0; S.strike=false; S.want=0; S.sh=S.sp=true; S.still=0; if(P){ P.slow=1; P.eyeH=K&&K.eye?K.eye:undefined; } }
   const sync=()=>{ if(S.p!==P) reset(); };
-  function set(n){ if(!on()||!P.alive) return; sync(); n=clamp(n,0,2); if(n===S.n) return; if(n===2){ if(!P.ground||MELEE.on) return; if(S.k<1.2) S.by=P.yaw; } S.n=n; S.strike=false; Snd.noise(0,.16,n===2?420:520,140,n===2?.16:.1); }
+  function set(n){ if(!on()||!P.alive) return; sync(); n=clamp(n,0,2); if(n===S.n) return; if(n===2){ if(!P.ground||MELEE.on){ S.want=time+1.5; return; } if(S.k<1.2) S.by=P.yaw; } S.n=n; S.want=0; S.strike=false; Snd.noise(0,.16,n===2?420:520,140,n===2?.16:.1); }
   const key=n=>set(S.n===n?0:n), next=()=>set((S.n+1)%3);
   // Space: false while you are down; it gets you up instead, and only a new press jumps.
   function jump(){ if(S.n||S.k>.15){ set(0); S.sp=true; return false; } return !S.sp; }
   // Running: a fresh press gets you up first.
   function run(){ return S.n===0&&S.k<.2; }
   const around1=a=>((a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
-  function step(dt){ if(!on()) return; sync(); const c=spec(),sh=!!keys.ShiftLeft; if(!keys.Space) S.sp=false; if(sh&&!S.sh&&S.n&&(keys.KeyW||keys.ArrowUp)) set(0); S.sh=sh; if(!P.alive) return;
+  function step(dt){ if(!on()) return; sync(); const c=spec(),sh=!!keys.ShiftLeft; if(!keys.Space) S.sp=false; if(sh&&!S.sh&&S.n&&(keys.KeyW||keys.ArrowUp)) set(0); S.sh=sh; if(!P.alive) return; if(S.want){ if(time>S.want) S.want=0; else if(P.ground&&!MELEE.on) set(2); } // asked for in mid-air or mid-blow
     const d=S.n-S.k; if(d){ const q=d<0?c.up:c.down,T=S.k+(d<0?-1e-4:1e-4)>1?q[1]:q[0]; S.k+=Math.sign(d)*Math.min(Math.abs(d),dt/T); }
     const f=u=>u*u*(3-2*u),k=S.k<1?f(S.k):1+f(S.k-1),e=k<1?lerp(c.eye[0],c.eye[1],k):lerp(c.eye[1],c.eye[2],k-1);
     // lying, the head comes up just enough to see over the next small rise
