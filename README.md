@@ -14,6 +14,8 @@ Three.js, no build step. Serve the folder and open it:
 | `troops.js` | More of the same: the soldiers, horse, guns, flags and commanders of Bunker Hill, Fredericksburg, Constantinople and Shiroyama, and what the older battles lacked |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `lands.js` | The four fields with their own ground: Breed's Hill, Marye's Heights, the land walls of Constantinople and Shiroyama. Shape of the ground, buildings, walls, ships, trees and standing smoke |
+| `breaks.js` | Walls, earthworks and houses that break: materials, what each weapon does to them, what falls, where rubble lies, cover, new ways through and mending. Rules as plain numbers and small functions |
+| `rubble.js` | What that looks like: torn faces, blocks in the air, heaps, dust, bullet pits. All shapes are made in code |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
 | `auto.js` | The Auto graphics setting: a guess from the hardware, one hidden timing, then sharpness and level follow the frame rate. Nothing leaves the device |
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
@@ -56,6 +58,22 @@ Only the men who die near you fall with full physics. The rest take the pose of 
 With graphics on Auto (the default), a machine that falls behind first gets a slightly softer picture or slightly simpler soldiers, whichever it is short of, and then a lower level. It climbs back when it can. A level chosen by hand stays. Nobody is taken off the field in the middle of a battle. The next battle is drawn up with fewer men, and the numbers return once the machine keeps up.
 
 The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
+
+## How walls break
+
+Nothing is swapped for a ruined model. A wall stays part of the one mesh of its field until something strikes it. Then it becomes a block of cells, 0.3 to 1 metre each, with its own strength per cell.
+
+- `STUFF` in `breaks.js` says what each material does: how far a blast reaches in it, what one rifle round takes off a cell, whether rounds go through, how far it can hang out over a hole, whether it burns. `THING` does the same for objects that break whole: fence lengths, casks, gabions, stakes, sandbags, trees.
+- A cell without support falls. Fallen masonry becomes a heap at the slope loose rubble keeps. The heap is ground: men, horses and a tank climb it.
+- A shell in an earth bank lowers the bank. Whatever stood on it comes down.
+- Cover is a height map in half-metre squares. Shots stop at a wall until it is gone, for both sides. Stone driven out of the far side hurts men who stand there.
+- A gap two metres wide in the outer wall of Constantinople is offered to the companies near it. The attackers turn towards it, one of yours goes to hold it, and your men fill it with spare casks once it is quiet.
+- Breaking your own side's works costs points, and nerve of the men behind them.
+- At most 60 pieces move as real bodies at once on high quality, 32 on medium, 15 on low. The rest fly without touching each other.
+
+To make something new break, take `RUIN.snap(K)` before you build it in `lands.js` and call `RUIN.wall`, `RUIN.thing` or `RUIN.house` afterwards. The eight-sided towers of Constantinople, the far towns and the gun platforms do not break.
+
+The reach of a shell in brick and the number of rifle rounds a wall takes are set after the tables in US Army FM 3-06.11, chapter 7, and rounded for play.
 
 ## Rebuilding the assets
 

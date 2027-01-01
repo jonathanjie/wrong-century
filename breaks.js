@@ -10,7 +10,7 @@
 // pass: metres one such round goes through. span: how many cells may hang out sideways. bulk: share that is left lying as rubble.
 // ram: metres of it a tank can drive down. burn: chance that a blast sets it alight. fill: what the inside looks like. bit: what its pieces are
 const STUFF={
-  wall:{soft:.6,shot:.0015,pass:0,span:2,bulk:1.15,ram:0,burn:0,fill:'stone',fc:0xc9bda4,bit:'stone',bc:0xd6c8ab,dust:[.5,.46,.38],spall:1},
+  wall:{soft:.72,shot:.0015,pass:0,span:2,bulk:1.15,ram:0,burn:0,fill:'stone',fc:0xc9bda4,bit:'stone',bc:0xd6c8ab,dust:[.5,.46,.38],spall:1},
   ashlar:{soft:.62,shot:.002,pass:0,span:1,bulk:1.1,ram:.9,burn:0,fill:'stone',fc:0x8b8374,bit:'stone',bc:0x8b8374,dust:[.36,.34,.3],spall:1},
   stone:{soft:1.1,shot:.006,pass:0,span:1,bulk:1.1,ram:1,burn:0,fill:'stone',fc:0x7d6c56,bit:'stone',bc:0x8d7a61,dust:[.4,.35,.28],spall:1},
   brick:{soft:1,shot:.014,pass:.01,span:2,bulk:1.1,ram:.6,burn:0,fill:'brick',fc:0x6b4438,bit:'brick',bc:0x6a4236,dust:[.4,.27,.2],spall:1},
@@ -71,7 +71,7 @@ const SHIELD=(()=>{
   const top=(x,z)=>{ const q=HEAP.ix(x,z); return q<0?-1e3:h[q]; };
   // rule: share of a man standing at t that can be seen from s, 0 to 1. What stands close to the one who shoots he shoots over, or through a gap in it.
   // Low cover close to the other leaves head and shoulders. What lies between them hides all it covers.
-  function seen(sx,sy,sz,tx,ty,tz,tall=1.7){ if(!used) return 1; const dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz); if(L<2.5) return 1; const n=Math.ceil((L-1.9)/.5); let hide=ty,near=ty; for(let i=0;i<n;i++){ const d=1.5+i*.5; if(d>L-.35) break; const q=HEAP.ix(sx+dx*d/L,sz+dz*d/L); if(q<0) continue; const y=h[q]; if(y<-900||d<5&&y<sy+1.1) continue; if(L-d<6&&y<ty+2.5){ if(y>near) near=y; continue; } const e=sy+(y-sy)*L/d; if(e>hide) hide=e; } return Math.min(clamp((ty+tall-hide)/tall,0,1),Math.max(.3,clamp((ty+tall-near)/tall,0,1))); }
+  function seen(sx,sy,sz,tx,ty,tz,tall=1.7,blast=0){ if(!used) return 1; const dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz); if(L<(blast?1:2.5)) return 1; const n=Math.ceil((L-(blast?.6:1.9))/.5); let hide=ty,near=ty; for(let i=0;i<n;i++){ const d=(blast?.25:1.5)+i*.5; if(d>L-.35) break; const q=HEAP.ix(sx+dx*d/L,sz+dz*d/L); if(q<0) continue; const y=h[q]; if(y<-900||!blast&&d<5&&y<sy+1.1) continue; if(!blast&&L-d<6&&y<ty+2.5){ if(y>near) near=y; continue; } const e=sy+(y-sy)*L/d; if(e>hide) hide=e; } return Math.min(clamp((ty+tall-hide)/tall,0,1),Math.max(.3,clamp((ty+tall-near)/tall,0,1))); }
   // A shot moves from a to b. Returns the share of the way at which it meets a wall, or 2.
   function meet(ax,ay,az,bx,by,bz){ if(!used) return 2; const l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l/.45)); for(let i=1;i<=n;i++){ const t=i/n,q=HEAP.ix(ax+(bx-ax)*t,az+(bz-az)*t); if(q>=0&&ay+(by-ay)*t<h[q]) return t; } return 2; }
   // Banks of earth are cover too. Only the strips where they stand are looked at: [x0,x1,z0,z1]
@@ -123,7 +123,7 @@ const RUIN=(()=>{
   const gone=q=>{ q.dead=true; if(q.ob) q.ob.top=-99; RAG.unsolid(q); };
 
   /* ---- a wall of cells ---- */
-  const wake=S=>{ if(S.hp) return; S.hp=new Float32Array(S.nu*S.nv*S.nw).fill(1); trimShape(S); for(const q of S.obs) gone(q); for(const r of S.trim) assign(r,[S]); S.change=true; };
+  const wake=S=>{ if(S.hp) return; S.hp=new Float32Array(S.nu*S.nv*S.nw).fill(1); trimShape(S); for(const q of S.obs) gone(q); for(const r of S.trim) assign(r,[S]); measure(S); S.change=true; };
   // rule: what still has support. Full support comes up from the ground; each step sideways costs one; at nothing it falls.
   function held(S){ const{nu,nv,nw,hp}=S,A=nu*nv,n=A*nw,sp=S.r.span+1,q=new Int8Array(n),L=[]; const g=j=>S.foot?S.foot[j]:0; for(let k=0;k<nw;k++) for(let i=0;i<nu;i++){ const j0=S.on?Math.min(nv-1,S.eave/S.dv|0):0; if(!S.on||S.on.tops&&S.on.tops[clamp(S.on.nu*(i+.5)/nu|0,0,S.on.nu-1)]>S.on.lv-S.on.dv*1.5||!S.on.hp) for(let j=0;j<=j0;j++){ const c=k*A+j*nu+i; if(hp[c]>0){ q[c]=sp; L.push(c); } } }
     for(let h=0;h<L.length;h++){ const c=L[h],s=q[c],k=c/A|0,j=(c%A)/nu|0,i=c%nu; const go=(d,v)=>{ if(hp[d]>0&&v>q[d]){ q[d]=v; L.push(d); } }; if(j<nv-1) go(c+nu,s); if(s>1){ if(i>0) go(c-1,s-1); if(i<nu-1) go(c+1,s-1); if(k>0) go(c-A,s-1); if(k<nw-1) go(c+A,s-1); if(j>0&&S.r.span>3) go(c-nu,s-1); } } return q; }
@@ -188,7 +188,10 @@ const RUIN=(()=>{
   /* ---- ways through ---- */
   // A wall line nobody can climb, with its gaps. A new gap is offered to companies of both sides.
   const line=(z,x0,x1,gaps)=>{ lines.push({z,x0,x1,gaps:gaps.map(([a,b])=>({a,b,x:(a+b)/2,w:(b-a)/2,old:1}))}); };
-  function way(S){ const L=S.line&&lines[0]; if(!L) return; let run=0; for(let i=0;i<=S.nu;i++){ const p=i<S.nu?pos(S,(i+.5)*S.du,S.tops[i],S.lw/2):null,y=p&&Math.max(H(p[0],p[2]+2),H(p[0],p[2]-2)); if(p&&p[1]-y<1.25) run+=S.du; else { if(run>=2){ const u=i*S.du-run/2,c=pos(S,u,0,0)[0],a=c-run/2,b=c+run/2; let g=L.gaps.find(g=>!g.old&&a<g.b+1.5&&b>g.a-1.5); if(g){ g.a=Math.min(g.a,a); g.b=Math.max(g.b,b); g.x=(g.a+g.b)/2; g.w=(g.b-g.a)/2; } else if(!L.gaps.some(g=>g.old&&a>=g.a&&b<=g.b)){ g={a,b,x:c,w:run/2,t:time}; L.gaps.push(g); guard(g,L); } } run=0; } } }
+  function way(S){ const L=S.line&&lines[0]; if(!L) return; L.walls??=walls.filter(w=>w.line).sort((a,b)=>a.x-b.x); let a=null,b=0,i0=L.walls.indexOf(S); const from=Math.max(0,i0-7),to=Math.min(L.walls.length-1,i0+7);
+    const shut=()=>{ if(a!==null&&b-a>=2) opened(L,a,b); a=null; },col=(x0,x1,top)=>{ const x=(x0+x1)/2,y=Math.max(H(x,S.z+2),H(x,S.z-2)); if(top-y<1.25){ if(a===null||x0>b+1.1){ shut(); a=x0; } b=x1; } else shut(); };
+    for(let i=from;i<=to;i++){ const w=L.walls[i],x0=w.x-w.lu/2; if(!w.hp||!w.tops) col(x0,x0+w.lu,w.O.y+w.lv); else { const f=w.U.x>0; for(let c=0;c<w.nu;c++) col(x0+c*w.du,x0+(c+1)*w.du,w.O.y+w.tops[f?c:w.nu-1-c]); } } shut(); }
+  function opened(L,a,b){ const old=L.gaps.find(g=>g.old&&a<g.b+1.1&&b>g.a-1.1); if(old){ old.a=Math.min(old.a,a); old.b=Math.max(old.b,b); return; } let g=L.gaps.find(g=>!g.old&&a<g.b+1.5&&b>g.a-1.5); if(g){ g.a=Math.min(g.a,a); g.b=Math.max(g.b,b); g.x=(g.a+g.b)/2; g.w=(g.b-g.a)/2; } else { g={a,b,x:(a+b)/2,w:(b-a)/2,t:time}; L.gaps.push(g); guard(g,L); } }
   // The nearest company of yours that is free goes to stand behind a new gap
   function guard(g,L){ if(T.kind!=='landwall') return; let b=null,bd=1e9; for(const o of HOT[0]){ if(o.con||o.posted) continue; const d=Math.hypot(o.x-g.x,o.z-L.z)+(o.res===true?0:18); if(d<bd){ bd=d; b=o; } } if(b&&bd<110){ b.posted=g; b.res=2; b.hx=g.x; b.hz=L.z-9; b.hh=0; b.free=true; b.over=true; } }
   // rule: where a company should steer instead of straight at its foe. Null when the straight way is open.
@@ -200,12 +203,12 @@ const RUIN=(()=>{
 
   /* ---- mending, as they did each night in 1453 ---- */
   // A lost cask or beam goes back, and a fallen stretch of wall is closed with the spare ones, when no enemy is near and a man is.
-  function mend(dt){ if(!T.L?.mends||(mendT-=dt)>0||army[0].broke) return; mendT=.7; const calm=(x,z)=>{ let own=0; for(const s of men){ if(!live(s)) continue; const d=(s.x-x)**2+(s.z-z)**2; if(s.side&&d<290) return 0; if(!s.side&&d<110) own++; } return own; }; for(let n=0;n<Math.min(6,jobs.length);n++){ const I=jobs.shift(); if(time-I.at<15||!calm(I.x,I.z)){ jobs.push(I); continue; } const y=H(I.x,I.z); unhide(I.keep,0,y-I.g0,0); show(I,y-I.g0); return; }
-    for(const g of lines[0]?.gaps||[]) if(!g.old&&time-g.t>18&&spare.length&&g.n!==0){ g.n??=Math.ceil(g.w*2/.85); const x=g.a+(g.n-.5)*(g.b-g.a)/Math.ceil(g.w*2/.85),z=lines[0].z-.4; if(!calm(x,z)) continue; g.n--; const I=spare.pop(),y=H(x,z); I.hid=false; unhide(I.keep,x-I.x,y-I.g0,z-I.z); I.x=x; I.z=z; for(const q of I.obs){ q.x=x; q.z=z; } file(I); show(I,y-I.g0); return; } }
+  function mend(dt){ if(!T.L?.mends||(mendT-=dt)>0||army[0].broke) return; mendT=1.4; const calm=(x,z)=>{ let own=0; for(const s of men){ if(!live(s)) continue; const d=(s.x-x)**2+(s.z-z)**2; if(s.side&&d<290) return 0; if(!s.side&&d<110) own++; } return own; }; for(let n=0;n<Math.min(6,jobs.length);n++){ const I=jobs.shift(); if(time-I.at<15||!calm(I.x,I.z)){ jobs.push(I); continue; } const y=H(I.x,I.z); unhide(I.keep,0,y-I.g0,0); show(I,y-I.g0); return; }
+    for(const g of lines[0]?.gaps||[]) if(!g.old&&time-g.t>18&&spare.length&&g.n!==0){ g.n??=Math.ceil(g.w*2/.85); const x=g.a+(g.n-.5)*(g.b-g.a)/Math.ceil(g.w*2/.85),z=lines[0].z-.4; if(!calm(x,z)) continue; g.n--; mendT=2.6; const I=spare.pop(),y=H(x,z); I.hid=false; unhide(I.keep,x-I.x,y-I.g0,z-I.z); I.x=x; I.z=z; for(const q of I.obs){ q.x=x; q.z=z; } file(I); show(I,y-I.g0); return; } }
   function show(I,dy){ I.dead=false; I.hp=I.t.hp; I.y+=dy; for(const q of I.obs){ q.y+=dy; q.dead=false; q.ob=null; RAG.solid(q); putOb(q.ob={x:q.x,z:q.z,r:q.r,top:q.y+q.h/2,own:I}); } I.g0+=dy; for(const k of I.keep) for(let i=1;i<k[2].length;i+=3) k[2][i]+=dy; stamp(I); for(let i=0;i<4;i++) puff(I.x+rnd(-.3,.3),I.y+rnd(.1,.8),I.z+rnd(-.3,.3),0,.3,0,{c:DUST(),s:.3,gr:.7,l:.8,a:.35}); Snd.strike('wood',I.x,I.z); }
   const store2=I=>{ I.hid=true; I.keep=[]; hide(I.base,I.keep); for(const q of I.obs) gone(q); spare.push(I); };
 
-  const settled=(x,z,r)=>{ RUBBLE.settled(x,z,r); for(const S of about(x,z,r)) if(S.k==='wall'&&S.hp){ measure(S); solidsTop(S); if(S.line) way(S); } },solidsTop=S=>{ if(S.drums) for(let i=0;i<S.nu;i++) S.drums[i].top=S.tops[i]>.05?pos(S,0,S.tops[i],0)[1]:-99; restamp(S.x,S.z,S.rad); };
+  const settled=(x,z,r)=>{ RUBBLE.settled(x,z,r); const L=[...about(x,z,r)].filter(S=>S.k==='wall'&&S.hp); for(const S of L) measure(S); restamp(x,z,r); for(const S of L){ solidsTop(S); if(S.line) way(S); } },solidsTop=S=>{ if(S.drums) for(let i=0;i<S.nu;i++) S.drums[i].top=S.tops[i]>.05?pos(S,0,S.tops[i],0)[1]:-99; };
   // The browser runs code slowly until it has seen it at work. Breaks a wall nobody sees while loading, then sweeps up.
   let hot=false; function rehearse(){ RUBBLE.meshes(); if(hot) return; hot=true; const M=new Kit(); for(const m of['wall','brick','stone','board']){ M.at(140,H(140,140)-30,140); const keep=walls.length,S=wall(M,null,null,{m,x0:-3,x1:3,y0:0,y1:6,z0:-.7,z1:.7,cell:.5}); walls.length=keep; for(const[k,L]of grid) grid.set(k,L.filter(o=>o!==S)); S.hp=new Float32Array(S.nu*S.nv*S.nw).fill(1); for(let n=0;n<14;n++){ for(let i=0;i<9;i++) S.hp[Math.random()*S.hp.length|0]=0; held(S); measure(S); RUBBLE.skin(S); ray(V(140,-20,120),V(0,0,1),40); } RUBBLE.unskin(S); HEAP.pour(141,141,5,2,1); HEAP.flow(); for(let n=0;n<30;n++){ HEAP.step(.05); RUBBLE.step(.05); } } HEAP.reset(); RUBBLE.sweep(); }
   function step(dt){ drive(dt); HEAP.step(dt); refresh(); flames(dt); mend(dt); RUBBLE.step(dt); }
