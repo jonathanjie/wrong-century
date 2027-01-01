@@ -120,7 +120,7 @@ function setSky(k){
   scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si*1.75; hemi.intensity=.1; hemi.color.copy(hz); hemi.groundColor.set(s.g2);
   // light everything with the photographed sky itself
   const b=Uint8Array.from(atob(D.env),c=>c.charCodeAt(0)),f=new Float32Array(128*64*4),g=new THREE.Color(s.g2).multiplyScalar(.35),K=(s.amb||.7)*.85/D.mean,ut=.75-s.az/6.28318; for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const q=((Math.round(x+(D.u-ut)*128))%128+128)%128,i=(y*128+q)*4,o=((63-y)*128+x)*4,e=Math.pow(2,b[i+3]-136)*K; if(y<33){ f[o]=Math.min(6,b[i]*e); f[o+1]=Math.min(6,b[i+1]*e); f[o+2]=Math.min(6,b[i+2]*e); } else { f[o]=g.r; f[o+1]=g.g; f[o+2]=g.b; } f[o+3]=1; }
-  const t=new THREE.DataTexture(f,128,64,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; envRT?.dispose(); envRT=pmrem.fromEquirectangular(t); t.dispose(); scene.environment=envRT.texture; lookSky(k,s,D,b,hz);
+  window.skyRaw=f; const t=new THREE.DataTexture(f,128,64,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; envRT?.dispose(); envRT=pmrem.fromEquirectangular(t); t.dispose(); scene.environment=envRT.texture; lookSky(k,s,D,b,hz);
 }
 
 /* ---------- terrain ---------- */

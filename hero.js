@@ -1,0 +1,52 @@
+/* ---------- the man on the title screen ---------- */
+// One modelled man for each foot kit (built by tools/hero), fetched apart from the battle so that the menu never waits for him.
+// He breathes, shifts his weight, looks about and blinks. He has a soft key and a rim of light of his own, painted into the sky he reflects,
+// so no lamp is added to the scene and nothing else changes colour.
+const HERO=(()=>{
+  const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+  const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshStandardMaterial({roughness:1,metalness:1,transparent:true,depthWrite:false,alphaTest:.02,side:2});
+  const look=m=>{ m.normalScale.set(1,1); m.aoMapIntensity=1; }; [body,skin,lash].forEach(look); lash.name='lash';
+  let env=null,lit='';
+  const mats=()=>({body:body.clone(),skin:skin.clone(),lash:lash.clone()});
+  function geo(g,o,n,plain){ const b=new THREE.BufferGeometry(),q=bin(g.p,plain?Int16Array:Uint16Array),p=new Float32Array(q.length); for(let i=0;i<q.length;i++) p[i]=plain?q[i]*1e-6:q[i]*n+o[i%3]; b.setAttribute('position',new THREE.BufferAttribute(p,3)); b.setAttribute('normal',new THREE.BufferAttribute(bin(g.q,Int8Array),3,true)); const u=new THREE.BufferAttribute(bin(g.u,Uint16Array),2,true); b.setAttribute('uv',u); b.setAttribute('uv2',u);
+    if(!plain){ const w=bin(g.w,Uint8Array),n=w.length/2,I=new Uint8Array(n*4),W=new Uint8Array(n*4); for(let i=0;i<n;i++){ I[i*4]=w[i*2]>>3; I[i*4+1]=w[i*2]&7; W[i*4]=w[i*2+1]; W[i*4+1]=255-w[i*2+1]; } b.setAttribute('skinIndex',new THREE.BufferAttribute(I,4)); b.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true)); } b.setIndex(new THREE.BufferAttribute(bin(g.i,g.wide?Uint32Array:Uint16Array),1)); return b; }
+  function build(kit,D,tex){
+    const G=new THREE.Group(),M=mats(),B={},at=D.at; for(const k of['c','n','r']) { const m=k==='c'?'map':k==='n'?'normalMap':'r'; for(const [a,t] of[[M.body,tex[k]],[M.skin,tex['h'+k]],[M.lash,tex['h'+k]]]) if(m==='r') a.aoMap=a.roughnessMap=a.metalnessMap=t; else a[m]=t; }
+    const bone=(n,p,up)=>{ const b=B[n]=new THREE.Bone(); b.userData.at=p; b.position.set(p[0]-(up?up.userData.at[0]:0),p[1]-(up?up.userData.at[1]:0),p[2]-(up?up.userData.at[2]:0)); b.userData.p=b.position.clone(); (up||G).add(b); return b; };
+    bone('feet',[0,0,0]); bone('hips',at.hips,B.feet); bone('chest',at.chest,B.hips); bone('head',at.head,B.chest); bone('gun',at.gun,B.chest); G.updateMatrixWorld(true); const sk=new THREE.Skeleton([B.feet,B.hips,B.chest,B.head,B.gun]);
+    const gb=geo(D.body,D.o,D.s),gh=geo(D.head,D.o,D.s),n=gh.attributes.position.count,mi=bin(D.head.mi,Uint16Array),md=bin(D.head.md,Int16Array),mo=new Float32Array(n*3); for(let i=0;i<mi.length;i++) for(let c=0;c<3;c++) mo[mi[i]*3+c]=md[i*3+c]*1e-5; gh.morphAttributes.position=[new THREE.BufferAttribute(mo,3)]; gh.morphTargetsRelative=true; gh.addGroup(0,D.head.skin,0); gh.addGroup(D.head.skin,gh.index.count-D.head.skin,1);
+    const mb=new THREE.SkinnedMesh(gb,M.body),mh=new THREE.SkinnedMesh(gh,[M.skin,M.lash]); for(const m of[mb,mh]){ m.frustumCulled=false; m.castShadow=true; G.add(m); m.bind(sk,new THREE.Matrix4()); }
+    const eyes=D.eyes.map(e=>{ const m=new THREE.Mesh(geo(e,0,0,1),M.skin); m.position.set(e.c[0]-at.head[0],e.c[1]-at.head[1],e.c[2]-at.head[2]); m.frustumCulled=false; B.head.add(m); return m; });
+    G.visible=false; scene.add(G); return men[kit]={G,B,M,mh,eyes,tex,gb,gh,state:{blink:2,next:1.5,to:[0,0],eye:[0,0],head:[0,0],ex:0,ey:0,hx:0,hy:0,b:0}};
+  }
+  // fetched once per kit; until he is there nobody stands in his place, and if he never comes the plain figure does
+  const load1=kit=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='assets/hero_'+kit+'.js'; s.onload=()=>ok(window.HEROES[kit]); s.onerror=no; document.head.append(s); });
+  const pic=(f,srgb,most)=>new Promise((ok,no)=>new THREE.TextureLoader().load('assets/'+f,t=>{ if(t.image.width>most){ const c=document.createElement('canvas'); c.width=c.height=most; c.getContext('2d').drawImage(t.image,0,0,most,most); t.image=c; } if(srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; ok(t); },undefined,no));
+  function load(kit){ if(men[kit]) return; men[kit]={wait:1}; const a=small()?1024:2048,h=small()?512:1024,names=['c','n','r','hc','hn','hr']; Promise.all([load1(kit),...names.map(n=>pic('hero_'+kit+'_'+n+'.webp',n==='c'||n==='hc',n[0]==='h'&&n.length>1?h:a))]).then(([D,...t])=>{ const tex={}; names.forEach((n,i)=>tex[n]=t[i]); delete window.HEROES[kit]; build(kit,D,tex); lit=''; },()=>{ men[kit]={bad:1}; }); }
+  // ---- light: the battle's own sky, with a soft key on his face and a rim behind him, as strong as this sky needs
+  function light(h){ const raw=skyRaw;
+    const W=256,H2=128,f=new Float32Array(W*H2*4),yaw=P.yaw,s=SKIES[battle.sky],D=sunL.userData.d,dir=(a,e)=>V(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),face=dir(yaw+.2,.05);
+    const L=(r,g,b)=>.3*r+.59*g+.11*b; let E=0; // light that the sky alone throws on the face
+    const dirAt=(x,y,W,H2)=>{ const a=(x+.5)/W*6.28318,e=((y+.5)/H2-.5)*Math.PI; return [-Math.cos(a)*Math.cos(e),Math.sin(e),-Math.sin(a)*Math.cos(e)]; }; // the way three.js reads such a picture
+    for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const d=dirAt(x,y,128,64),c=d[0]*face.x+d[1]*face.y+d[2]*face.z; if(c>0){ const o=(y*128+x)*4; E+=c*Math.cos(((y+.5)/64-.5)*Math.PI)*L(raw[o],raw[o+1],raw[o+2]); } } E*=(6.28318/128)*(Math.PI/64)/Math.PI;
+    const sc=sunL.color,sun=Math.max(0,D.dot(face))*sunL.intensity*L(sc.r,sc.g,sc.b), want=HERO.want/EXPO, need=Math.max(want*.6,want-E-sun), tone=Math.min(1,want*1.35/Math.max(1e-3,need+E+sun));
+    const rt=Math.sqrt(tone),warm=new THREE.Color(1,.93,.84).lerp(sc,.25),cool=scene.fog.color.clone(); { const q=Math.max(cool.r,cool.g,cool.b,1e-3); cool.multiplyScalar(1/q).lerp(new THREE.Color(.86,.93,1),.5); }
+    const lamps=[[dir(yaw+.95,.62),.50,need*9.5,warm],[dir(yaw-.95,.15),.55,need*1.3,cool],[dir(yaw+.25+2.35,.42),.30,want*11/rt,cool],[dir(yaw+.25-2.25,.5),.26,want*13/rt,cool]];
+    for(let y=0;y<H2;y++) for(let x=0;x<W;x++){ const o=(y*W+x)*4,q=((y>>1)*128+(x>>1))*4,d=dirAt(x,y,W,H2); let r=raw[q],g=raw[q+1],b=raw[q+2]; for(const[l,w,i,c]of lamps){ const a=Math.acos(Math.min(1,d[0]*l.x+d[1]*l.y+d[2]*l.z)),k=i*(1-THREE.MathUtils.smoothstep(a,w*.55,w)); r+=k*c.r; g+=k*c.g; b+=k*c.b; } f[o]=r; f[o+1]=g; f[o+2]=b; f[o+3]=1; }
+    const t=new THREE.DataTexture(f,W,H2,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; env?.dispose(); env=pmrem.fromEquirectangular(t); t.dispose(); HERO.seen={E,sun,want,need,tone};
+    for(const k in men) if(men[k].M) for(const m of Object.values(men[k].M)){ const n=!m.envMap; m.envMap=env.texture; m.envMapIntensity=m.name==='lash'?.3:1; m.color.setScalar(tone); if(n) m.needsUpdate=true; }
+  }
+  const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+  function live(h,dt){ const s=h.state,B=h.B,t=time,b=Math.sin(t*1.35),b1=.5+.5*b,b2=b1*b1*(3-2*b1)-.5;
+    // weight and breath
+    const w=Math.sin(t*.31)+.4*Math.sin(t*.73+1); B.hips.position.copy(B.hips.userData.p); B.hips.position.x+=w*.0045; B.hips.position.z+=.003*Math.sin(t*.43+2); B.hips.rotation.set(0,w*.006,-w*.004); B.chest.position.copy(B.chest.userData.p); B.chest.position.y+=b2*.0035; B.chest.rotation.set(-b2*.016,-w*.005+.01*Math.sin(t*.21),w*.004); B.gun.position.copy(B.gun.userData.p); B.gun.position.y+=b2*.0028; B.gun.position.z+=b2*.0032; B.gun.rotation.set(.006*Math.sin(t*.9+1),.005*Math.sin(t*.57),0);
+    // where he looks: mostly ahead, now and then to one side; the eyes go first and the head follows
+    if((s.next-=dt)<0){ const aside=Math.random()<.42&&!s.aside; s.aside=aside; s.next=aside?1.3+Math.random()*1.6:3.5+Math.random()*4.5; s.to=aside?[(Math.random()<.5?-1:1)*(.22+Math.random()*.22),(Math.random()-.4)*.10]:[(Math.random()-.5)*.10,(Math.random()-.5)*.04]; s.lag=.16; if(Math.random()<.5) s.blink=Math.min(s.blink,.02); }
+    if((s.lag-=dt)<0){ s.hx=ease(s.hx,s.to[0]*.72,3.6,dt); s.hy=ease(s.hy,s.to[1]*.7,3.6,dt); } s.ex=ease(s.ex,s.to[0],26,dt); s.ey=ease(s.ey,s.to[1],26,dt); B.head.rotation.set(-s.hy+b2*.010+.006*Math.sin(t*.67),s.hx+.012*Math.sin(t*.37+.5),.008*Math.sin(t*.29),'YXZ'); for(const e of h.eyes) e.rotation.set(-clamp(s.ey-s.hy,-.2,.2)+HERO.eye[1],clamp(s.ex-s.hx,-.38,.38)+HERO.eye[0],0,'YXZ');
+    if((s.blink-=dt)<-.20) s.blink=Math.random()<.14?.12:2.2+Math.random()*3.6; const q=-s.blink; h.mh.morphTargetInfluences[0]=q<=0?HERO.lid:Math.max(HERO.lid,.9*(q<.07?q/.07:Math.max(0,1-(q-.07)/.13))); }
+  return { men,want:1.15,eye:[0,0],lid:.02,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
+    // called for every picture; true when the new man stands there (or is on his way)
+    step(dt){ const on=mode==='menu'&&KIT[kitId]; for(const k in men) if(men[k].G) men[k].G.visible=on&&k===kitId; if(!on) return false; if(!men[kitId]&&seen<pend&&performance.now()<6000) return true; /* the field comes first */ load(kitId); const h=men[kitId]; if(h.bad) return false; if(!h.G) return true; const key=battle.sky+gfx+kitId+P.yaw+EXPO; if(lit!==key){ light(h); lit=key; } h.G.position.set(P.x,P.y,P.z); h.G.rotation.y=P.yaw; live(h,dt); return true; },
+    // in battle he is not drawn: his pictures leave the graphics memory and come back with the menu
+    rest(){ for(const k in men) if(men[k].G){ men[k].G.visible=false; for(const t of Object.values(men[k].tex)) t.dispose(); men[k].gb.dispose(); men[k].gh.dispose(); } } };
+})();
