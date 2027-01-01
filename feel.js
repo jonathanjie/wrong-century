@@ -69,7 +69,7 @@ function flashAt(x,y,z,s,l=.07,k=5){ const f=flashes[flI]; flI=(flI+1)%FL; f.pos
 function blastLook(x,y,z,r,q,D){ const g=H(x,z),hi=gfx==='high'?1:gfx==='medium'?.65:.35,big=r>6; flashAt(x,y+.5,z,r*(big?2.1:1.7),.075,7);
   for(let i=0;i<(big?10:6);i++) puff(x+rnd(-.8,.8)*q,y+rnd(.1,1)*q,z+rnd(-.8,.8)*q,rnd(-7,7)*q,rnd(1,9)*q,rnd(-7,7)*q,{c:[8,3,.6],s:rnd(1.2,2.4)*q,gr:6*q,l:rnd(.16,big?.55:.34),a:.95,cool:big?7:11,k:4});
   // earth thrown up in fingers
-  const F=Math.round(11*hi)+3; for(let i=0;i<F;i++){ const a=i/F*6.283+rnd(-.2,.2),el=rnd(.5,1.4),v=rnd(17,33)*q**.6,cx=Math.cos(a)*Math.cos(el),cz=Math.sin(a)*Math.cos(el),cy=Math.sin(el),c=DUST().map(c=>c*rnd(.35,.7)); for(let j=0;j<6;j++){ const u=(j+1.5)/7*v; puff(x+cx*.5,g+.3,z+cz*.5,cx*u,cy*u,cz*u,{c,s:(1.25-j*.13)*q*rnd(.8,1.15),gr:(2.2-j*.2)*q,l:rnd(1.5,2)-j*.13,a:.95-j*.05,g:13,k:1.1}); } }
+  const F=Math.round(11*hi)+3; for(let i=0;i<F;i++){ const a=i/F*6.283+rnd(-.2,.2),el=rnd(.5,1.4),v=rnd(17,33)*q**.6,cx=Math.cos(a)*Math.cos(el),cz=Math.sin(a)*Math.cos(el),cy=Math.sin(el),dk=rnd(.35,.7),c=DUST().map(c=>c*dk); for(let j=0;j<6;j++){ const u=(j+1.5)/7*v; puff(x+cx*.5,g+.3,z+cz*.5,cx*u,cy*u,cz*u,{c,s:(1.25-j*.13)*q*rnd(.8,1.15),gr:(2.2-j*.2)*q,l:rnd(1.5,2)-j*.13,a:.95-j*.05,g:13,k:1.1}); } }
   // dust driven along the ground by the pressure wave
   const N=Math.round(26*hi); for(let i=0;i<N;i++){ const a=i/N*6.283+rnd(-.1,.1),v=rnd(20,27)*q,X=x+Math.cos(a)*1.2,Z=z+Math.sin(a)*1.2; puff(X,H(X,Z)+.25,Z,Math.cos(a)*v,rnd(.1,.9),Math.sin(a)*v,{c:DUST(),s:1.3*q,gr:3*q,l:rnd(1.1,2.8),a:.5,k:3.2}); }
   // smoke that hangs about

@@ -40,16 +40,16 @@ const LN=(()=>{
   /* ---------- the clock ---------- */
   const click=(t,f,v=.3,d=.05)=>Snd.noise(t,d,f,f*.45,v,'bandpass',3);
   const marine=()=>kitId==='marine';
-  function press(){ if(!K_()) return false; sync(); const E=marine()?T1.end:G1.end; if(S.t>=0){ if(S.held) S.force=true; if(E-S.t<.35) S.want=time; return true; } if(!S.loaded&&marine()&&P.q>0){ S.want=time; return true; } if(P.q<=0) return true; begin(0); return true; }
+  function press(){ if(!K_()) return false; if(MELEE.on) return true; sync(); const E=marine()?T1.end:G1.end; if(S.t>=0){ if(S.held) S.force=true; if(E-S.t<.35) S.want=time; return true; } if(!S.loaded&&marine()&&P.q>0){ S.want=time; return true; } if(P.q<=0) return true; begin(0); return true; }
   const K_=()=>kitId==='marine'||kitId==='gunner';
   function begin(t){ S.t=t; S.shot=t>0; S.thrown=t>0; S.held=false; S.force=false; S.hush=0; S.snd=t; if(t===0&&P.rel<=0) S.w=1; }
   const back=t=>t<T1.case?T1.free:t<T1.in?T1.slid:T1.seat; // where an interrupted reload picks up again
   const at=(a,t0)=>t0<a&&S.t>=a;
   // Returns true while the other weapon must wait.
   function step(dt){ if(!K_()) return false; sync(); S.lev+=((S.held?1:0)-S.lev)*(1-Math.exp(-dt*(S.held?19:9)));
-    if(S.t<0){ P.qcd=0; if(S.want&&time-S.want<.4&&P.q>0&&S.loaded){ S.want=0; begin(0); } else if(marine()&&!S.loaded&&P.q>0&&P.rel<=0&&!keys.fire){ begin(T1.free); S.thrown=true; } else return false; }
+    if(S.t<0){ P.qcd=0; if(S.want&&time-S.want<.4&&P.q>0&&S.loaded){ S.want=0; begin(0); } else if(marine()&&!S.loaded&&P.q>0&&P.rel<=0&&!keys.fire&&!MELEE.on){ begin(T1.free); S.thrown=true; } else return false; }
     if(kitId==='gunner') return stepG(dt);
-    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
+    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force||MELEE.on; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
     S.t+=dt; P.qcd=Math.max(.01,T1.end-S.t);
     if(!S.shot&&S.t>=T1.fire){ S.shot=true; launch(); }
     if(at(T1.open,t0)) click(0,2600,.26); if(at(T1.slid,t0)){ click(0,1500,.3,.06); } if(at(T1.case,t0)&&!S.thrown){ S.thrown=true; drop(); }

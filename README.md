@@ -24,6 +24,7 @@ Three.js, no build step. Serve the folder and open it:
 | `launcher.js` | The 40 mm launcher under the carbine and the gunner's recoilless rifle: their shapes, hands, clock, shells in flight and spent cases |
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
+| `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
