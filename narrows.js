@@ -25,7 +25,7 @@ LANDS.narrows=(()=>{
   function grow(){ if(wood) return wood; let sd=911; const r=(a=1,b)=>{ sd=sd*16807%2147483647; const u=sd/2147483647; return b===undefined?u*a:a+(b-a)*u; }; const L=[],cell=new Map(),key=(x,z)=>Math.floor(x/5)*1000+Math.floor(z/5),near=(x,z,d)=>{ for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) for(const t of cell.get(key(x+a*5,z+b*5))||[]) if((t.x-x)**2+(t.z-z)**2<d*d) return true; return false; };
     const put=(x,z,o={})=>{ const k=r()<.42?1:0,t={x,z,k,h:r(15,23),...o}; t.r??=(k?.27:.34)*r(.8,1.35)*t.h/19; t.f??=t.h*r(.34,.46); t.ry=r(6.28); t.lean??=r(-.05,.05); t.c=r(); L.push(t); const q=key(x,z); (cell.get(q)||cell.set(q,[]).get(q)).push(t); };
     put(52,-60,{k:0,h:17,r:.55,lean:.2}); put(56,30,{k:0,h:22,r:.72}); put(47.5,-30,{k:0,h:21,r:.66}); // old oaks worth remembering
-    for(const[x,z]of[[21,-52],[18.5,14],[22,58],[15,-88],[20,92]]) put(x,z,{k:0,h:r(12,15),r:r(.4,.55),f:r(3.2,4.4)}); // the few left standing in the pasture
+    for(const[x,z]of[[21,-52],[19,29],[22,58],[15,-88],[20,92]]) put(x,z,{k:0,h:r(12,15),r:r(.4,.55),f:r(3.2,4.4)}); // the few left standing in the pasture
     for(let i=0;i<9000&&L.length<650;i++){ const x=39+Math.pow(r(),1.12)*82,z=r(-150,160); if(room(x,z)||near(x,z,r(3.3,4.9))) continue; put(x,z); }
     return wood=L; }
   /* ---------- bark, drawn here ---------- */
@@ -62,7 +62,7 @@ LANDS.narrows=(()=>{
     far:(c,s)=>1.15*sst(.05,.6,c)*(.7+.3*Math.sin(s*5))+.18*sst(-.15,.1,c),
     trees(add,q,tint){ const G=(a,b,s0,s1,l0,l1)=>new THREE.Color().setHSL(rnd(a,b),rnd(s0,s1),rnd(l0,l1)).getHex(),oak=()=>G(.16,.25,.08,.3,.5,.72),hazel=()=>G(.19,.29,.1,.34,.42,.66),sere=()=>G(.08,.14,.25,.45,.5,.68),lo=gfx==='low';
       // crowns: three layers of leaves on each solid trunk, and limbs of the trunk reaching into them
-      for(const t of grow()){ const y0=t.f*.86+(sight(t.x,t.z)?3.2:0),Hc=t.h-y0,s=Hc*1.14,up=(y,k)=>-y/k; if(t.x<36){ add(4,t.x,t.z,s*1.15,up(y0*.95,s*1.15),oak()); add(3,t.x,t.z,s*.85,up(y0+Hc*.3,s*.85),oak()); continue; }
+      for(const t of grow()){ const y0=t.f*.86+(t.x>36&&sight(t.x,t.z)?3.2:0),Hc=t.h-y0,s=Hc*1.14,up=(y,k)=>-y/k; if(t.x<36){ add(4,t.x,t.z,s*1.15,up(y0*.95,s*1.15),oak()); add(3,t.x,t.z,s*.85,up(y0+Hc*.3,s*.85),oak()); continue; }
         add(t.k?4:3,t.x,t.z,s,up(y0,s),oak()); add(t.k?3:4,t.x+rnd(-1.3,1.3),t.z+rnd(-1.3,1.3),s*.86,up(y0+Hc*rnd(.3,.45),s*.86),oak()); if(!lo&&t.x<92&&!sight(t.x,t.z)&&Math.random()<.6) add(4,t.x+rnd(-2.6,2.6),t.z+rnd(-2.6,2.6),s*.6,up(y0-rnd(.2,1.6),s*.6),hazel()); }
       // deeper in, young trees with leaves to the ground close the view
       for(let i=0;i<230*q;i++){ const x=rnd(80,121),z=rnd(-150,160); if(Math.hypot(x-76,z-20)<11||lane(x,z,52,-60)) continue; add(Math.random()<.3?0:1,x,z,rnd(8,14),.2,oak()); }
