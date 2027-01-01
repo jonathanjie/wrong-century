@@ -103,7 +103,7 @@ const MELEE=(()=>{
     if(!M.kind&&M.t>=FORK){ const blade=spec().knife,hold=held()&&(st.hold!=='thrust'||blade); if(hold&&st.hold==='thrust'&&!M.fixed){ M.t=FORK; M.fx=FIX; M.click=0; } M.kind=hold?st.hold:st.tap[M.n++%st.tap.length]; M.e=pick({reach:MOVES[M.kind].reach+.5,cone:.6}); Snd.noise(M.fx||.02,.15,520,1500,.07,'bandpass',1.1); if(M.fx>0) return true; }
     const m=MOVES[M.kind||st.tap[M.n%st.tap.length]];
     // step in, and turn a little towards him
-    if(!M.done){ const e=M.e,s=e&&e.s; if(s&&hittable(s)){ const d=ahead(s),l=Math.hypot(s.x-P.x,s.z-P.z),left=Math.max(.05,m.hit-M.t),gap=m.gap+s.d.r-.38,v=clamp((l-gap)/left,0,M.kind==='thrust'?6.5:4.6); c=P.vx*d.x+P.vz*d.z,brake=Math.max(0,c-Math.max(0,l-gap)/left); P.vx-=d.x*brake; P.vz-=d.z*brake; if(M.t>.07&&l-s.d.r*.6<m.reach+.9){ const u=Math.max(0,v-Math.max(0,c)); P.x+=d.x*u*dt; P.z+=d.z*u*dt; } const a=Math.atan2(Math.sin(Math.atan2(d.x,d.z)-P.yaw),Math.cos(Math.atan2(d.x,d.z)-P.yaw)); if(Math.abs(a)<.55) P.yaw+=clamp(a,-.2,.2)*(1-Math.exp(-dt*9)); } else if(M.kind&&P.ground){ P.x+=Math.sin(P.yaw)*1.5*dt; P.z+=Math.cos(P.yaw)*1.5*dt; }
+    if(!M.done){ const e=M.e,s=e&&e.s; if(s&&hittable(s)){ const d=ahead(s),l=Math.hypot(s.x-P.x,s.z-P.z),left=Math.max(.05,m.hit-M.t),gap=m.gap+s.d.r-.38,v=clamp((l-gap)/left,0,M.kind==='thrust'?6.5:4.6),c=P.vx*d.x+P.vz*d.z,brake=Math.max(0,c-Math.max(0,l-gap)/left); P.vx-=d.x*brake; P.vz-=d.z*brake; if(M.t>.07&&l-s.d.r*.6<m.reach+.9){ const u=Math.max(0,v-Math.max(0,c)); P.x+=d.x*u*dt; P.z+=d.z*u*dt; } const a=Math.atan2(Math.sin(Math.atan2(d.x,d.z)-P.yaw),Math.cos(Math.atan2(d.x,d.z)-P.yaw)); if(Math.abs(a)<.55) P.yaw+=clamp(a,-.2,.2)*(1-Math.exp(-dt*9)); } else if(M.kind&&P.ground){ P.x+=Math.sin(P.yaw)*1.5*dt; P.z+=Math.cos(P.yaw)*1.5*dt; }
       if(M.kind&&M.t>=m.hit){ M.done=true; blow(m); } }
     else if(M.hitting&&M.t<m.hit+.3){ const k=Math.exp(-dt*14); P.vx*=k; P.vz*=k; } // you do not run through the man you have just struck
     if(M.t>=m.end-(M.next&&time-M.next<.4||held()?.14:0)){ const again=M.next&&time-M.next<.4||held(); stop(); if(again&&start()){ M.re=M.re0; return true; } if(M.re0){ M.re0=false; reload(); } }
@@ -148,7 +148,6 @@ const MELEE=(()=>{
   const kid=c=>c?{c,p:c.position.clone(),q:c.quaternion.clone()}:null;
   const snap=(g,o)=>({p:g.position.clone(),q:g.quaternion.clone(),kids:[kid(o.left),kid(o.bag)]});
   function pose(g,dt){ const o=VM[kitId]; stepReels(dt); // here and not in step(), so that men still straighten up once you are down
-   
     if(M.noMag&&o.mag){ const u=P.rel>0?1-P.rel/K.p.rel:1; if(!M.on&&!(M.re0&&u>=1)&&u>=.4) M.noMag=false; else { o.mag.visible=false; o.out=true; } }
     const A=ARMS[kitId],knife=A&&A.knife; if(knife) knife.visible=!!M.fixed; if(A) A.lining.visible=false; if(!M.on){ rest(); return; }
     const m=MOVES[M.kind||STYLE[spec().style].tap[M.n%STYLE[spec().style].tap.length]],t=M.t,end=m.end,out=1-ease(end-.26,end,t),into=ease(0,.13,t),F=M.from,fx=M.fx>0?FIX-M.fx:-1;
