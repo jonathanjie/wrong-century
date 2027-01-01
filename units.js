@@ -36,7 +36,7 @@ class Build {
 }
 // Ragdoll bones (numbered in ragdoll.js) for each vertex: [bone, second bone, share of the second].
 const ease=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
-function partBones(part,x,y,tag){ const L=x>0; if(tag?.length) return [tag[0],tag[1],Math.abs(y-1.12)<.1?1:0]; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,part===4?26:27,ease(.13,.07,y)]; if(part===21) return y<.86?[9,7,ease(-.09,.09,x)]:[0,x>1e-6?7:9,.98*ease(.97,.84,y)*(.5+.5*ease(0,.06,Math.abs(x)))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
+function partBones(part,x,y,tag){ const L=x>0; if(tag?.length) return [tag[0],tag[1],Math.abs(y-1.12)<.1?1:0]; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===7||part===8) return [part===7?4:6,0,0]; /* cuffs and arm plates stay on the forearm */ if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,part===4?26:27,ease(.13,.07,y)]; if(part===21) return y<.86?[9,7,ease(-.09,.09,x)]:[0,x>1e-6?7:9,.98*ease(.97,.84,y)*(.5+.5*ease(0,.06,Math.abs(x)))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
 const ARMS={shield:{1:[[.167,1.37,.005],[.3,1.208,-.016],[.231,1.096,.211]],'-1':[[-.167,1.38,.005],[-.314,1.213,-.011],[-.296,1.094,.225]]},rifle:{1:[[.14,1.37,.04],[.073,1.256,.19],[-.046,1.132,.403]],'-1':[[-.167,1.38,.005],[-.301,1.219,-.034],[-.143,1.116,.137]]}};
 // Belly and hip near the hands are labelled as arm in the scans, hence the arm weight check.
 const waist=y=>ease(.94,1.2,y);
@@ -55,7 +55,7 @@ const HIP=.945,KNEE=.514;
 // Dresses the real body: modelled shirt, trousers and shoes go over photographed skin. Plate armour hugs the body itself.
 // Surfaces: 0 cloth, 1 skin or paint, 2 metal, 3 leather, 4 mail, 5 horse, 7 folded cloth, 8 folded camouflage, 9 shoe, 10 eye, 11 photographed skin.
 function body(b,s,ride,two,sk,boot,bare,only){
-  const nm=two?'rifle_':'shield_',lod=b.q>1?'hi':b.q?'mid':'lo',Cc=new THREE.Color(),S0=new THREE.Color(SKIN),metal=c=>SURF.get(c)??0,tunic=s.body!==sk&&s.body!==SKIN,dark=new THREE.Color(s.skin?0x17100c:0x35241a),tall=!bare&&!s.camo;
+  const nm=two?'rifle_':'shield_',lod=b.q>1?'hi':b.q?'mid':'lo',Cc=new THREE.Color(),S0=new THREE.Color(SKIN),metal=c=>SURF.get(c)??0,tunic=s.body!==sk&&s.body!==SKIN,dark=new THREE.Color(s.skin?0x17100c:0x35241a),tall=!bare&&!s.camo&&!s.long,shin=(y,b0)=>s.hose!==undefined&&y>.1?s.hose:b0;
   const shirt=b.q&&tunic&&metal(s.body)!==2,pants=b.q&&!bare&&metal(s.legs)!==2,sl=b.q&&s.sleeve&&metal(s.sleeve)!==2,short=b.q&&tunic&&!s.sleeve,fold=c=>{ const m=metal(c); return m?m:s.camo&&c===CAMO?8:7; };
   const layer=(d,paint)=>{ const n=d.p.length/3,L=new Array(n);
     for(let i=0;i<n;i++){ const a=i*3,y0=d.p[a+1]; let x=d.p[a],y=y0,z=d.p[a+2],nx=d.q[a],ny=d.q[a+1],nz=d.q[a+2]; const r=Math.round(d.r[i]*255),sg=d.d[i]>.5?1:-1,P=paint(i,r,x,y,z,nz,sg); if(!P) continue;
@@ -67,8 +67,8 @@ function body(b,s,ride,two,sk,boot,bare,only){
   const rgb=(c,m,o)=>{ Cc.set(c); return{R:Cc.r,G:Cc.g,B:Cc.b,m,o}; };
   const d=model(nm+lod);
   layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0; if(!b.q&&r>2&&r<6&&d.a[i]<.3&&y<1.1) r=y>.99?2:6; // hips marked as arm in the scans
-    if(r===6||r===9){ if(pants||r===9&&shirt&&y>.99) return y<.36&&tall?rgb(boot,3,.02):null; if(!bare||r===9&&tunic){ c=r===9&&bare?(s.skirt||s.body):s.legs; m=metal(c); o=.014; } }
-    else if(r===7){ if(tall&&pants){ return y<(s.kit?.5:.37)?rgb(boot,3,s.kit&&y>.38?-.012:.022+.009*Math.max(0,(y-.1)/.27)):null; } if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&y<(bare?.16:.33)&&!(bare&&s.crest&&y>.13)){ c=boot; m=3; o=.013; } }
+    if(r===6||r===9){ if(pants||r===9&&shirt&&y>.99) return y<.36&&tall?rgb(shin(y,boot),s.hose===undefined?3:0,s.hose===undefined?.02:.008):null; if(!bare||r===9&&tunic){ c=r===9&&bare?(s.skirt||s.body):s.legs; m=metal(c); o=.014; } }
+    else if(r===7){ if(tall&&pants){ return y<(s.kit?.5:.37)?rgb(shin(y,boot),s.hose===undefined?3:0,s.kit&&y>.38?-.012:s.hose===undefined?.022+.009*Math.max(0,(y-.1)/.27):.008+.012*Math.max(0,(y-.1)/.27)):null; } if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } else if(s.wrapc!==undefined&&y<.43&&y>.095){ c=s.wrapc; m=0; o=.007+.0022*Math.sin(y*150); } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&!(s.long&&y>.08)&&y<(bare?.16:.33)&&!(bare&&(s.crest||s.wrapc!==undefined)&&y>(s.crest?.13:.095))){ c=bare?boot:shin(y,boot); m=c===boot?3:0; o=.013; } }
     else if(r===8){ if(pants) return null; if(bare){ if(y<.022||y>.07&&y<.085){ c=boot; m=3; o=.004; } } else { c=metal(s.legs)===2?s.legs:boot; m=metal(c)||3; o=-.012; } }
     else if(r===2){ if(shirt) return null; if(tunic){ c=s.body; m=metal(c); o=.016; } }
     else if(r===3){ if(sl) return null; if(s.sleeve||s.slv){ c=s.sleeve||s.slv; m=metal(c); o=.012; } }
@@ -179,14 +179,17 @@ const UNITS = {
 // Discipline: how well each kind of soldier copes with seeing the impossible.
 const DISC={hoplite:.85,immortal:.7,legionary:.62,phalangite:.58,huscarl:.68,guard:.82,knight:.6,cuirassier:.66,manatarms:.6,english:.62,russian:.72,french:.58,norman:.5,african:.58,celt:.45,cannon:.75,cavalry:.45,elephant:.3,pcommander:.95,ncommander:.95,fcommander:.95};
 const DYE={persian:2,parcher:2,celt:2,narcher:2,norman:2,knight:2,huscarl:1,english:1,longbow:1,manatarms:1,african:1,cavalry:1,immortal:1}; // how freely an army's cloth strays from its main colour
-for(const k in UNITS){ const u=UNITS[k]; u.dye=DYE[k]||0; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
+function enlist(k){ const u=UNITS[k]; u.dye=DYE[k]||0; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
+for(const k in UNITS) enlist(k);
 const geoCache={};
+// The same shape for another mesh, without a second copy of it in memory. Only what is set on it afterwards is its own.
+const lend=g=>{ const o=new THREE.BufferGeometry(); for(const k in g.attributes) o.setAttribute(k,g.attributes[k]); o.boundingSphere=g.boundingSphere; return o; };
 function unitGeo(k,q){
   if(UNITS[k].boss) q=q||1; // one of a kind, so no plain version
   const id=k+q; if(geoCache[id]) return geoCache[id];
   const u=UNITS[k],b=new Build(q);
-  if(k==='elephant') GEAR.elephant(b); else if(k==='cannon') GEAR.cannon(b,u.s);
-  else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
+  if(k==='elephant') GEAR.elephant(b); else if(k==='cannon') GEAR.cannon(b,u.s); else if(u.gun) TROOPS.gun(b,u.gun,q);
+  else if(u.horse){ b.tack=u.tack; horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
   else { b.one=1; man(b,u.s); }
   return geoCache[id]=b.done();
 }
