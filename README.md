@@ -19,6 +19,7 @@ Three.js, no build step. Serve the folder and open it:
 | `hud.js` | The battle display: icons and numbers, no words |
 | `horde.js` | Drawing armies of thousands: which body each man gets by distance, the light bodies for far men, shadows on the ground, company standards |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
+| `morale.js` | Nerve: what frightens men and what steadies them, and the leaders on both sides. All the numbers are in tables at the top |
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
 | `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
@@ -30,7 +31,29 @@ Three.js, no build step. Serve the folder and open it:
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
-Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
+## Nerve
+
+Battles are decided by nerve more than by killing, and both armies follow the same rules, near you or far away.
+
+**Each man** has a nerve, a ceiling it can climb back to, and a resistance to shocks. Nerve falls and returns all the time. The ceiling only falls. Each kind of soldier has its own resistance, speed of recovery and number of times it can be brought back. Spartans and the Old Guard stand until about a fifth of them are left. A Persian levy goes when half are. Gauls and Iberians hit hard at first and tire sooner than others. Horsemen run easily and are soon back. Some armies also began the day tired, or sure of themselves.
+
+**Each company** adds up its men, its losses and what presses on it, four times a second. Below its breaking point it runs, all of it.
+
+- *Shocks* fade: friends running nearby, more so if they stood next to you or were thought better than you; horsemen charging home; a deep fresh body coming up; a fallen leader.
+- *Pressures* last as long as their cause: being struck from the side, from behind or from both ends; losing men quickly, and worse if you cannot hit back; being winded; being outnumbered; lower ground; elephants; standing alone. Steady friends on each side, a reserve behind, a wall in front or higher ground help.
+- A hill in the way takes most of the force out of what happens behind it. Seeing the enemy run gives heart.
+
+You can see it coming. A company that wavers edges back, bunches up and looks over its shoulder. A few men slip away from the rear. Then it holds, or it all goes. Men who got away gather at a distance, near a leader if there is one, and come back with a lower ceiling.
+
+**Leaders** ride or stand with a company, go to one that is giving way, and can be killed by anyone, you included. Near them men stand firmer, recover faster and rally sooner. So they do near you, and nearer still to a tank. When a leader falls the news runs outward through his army at about the pace of a shout, 14 metres a second. Most of the shock is gone after a minute or two. Part of it stays for the rest of the battle, more for those who were close and for armies that hung on one man, less for trained troops who know who is next. After a while another leader or an officer takes over, with less pull. A leader who runs away does more harm than one who falls.
+
+Who led, and how each of them ended, is noted in `LEAD` in `morale.js`. Who was there is history. Where the lesser ones stood, and every number, is a judgement: sources tell us that Gauls tired early or that an army broke when its king fell, not by how much.
+
+On the map the crowns are leaders, a cross marks where one fell and the ring around it is the news spreading. Companies grow fainter as they lose men and nerve, and blink when they waver. Over the field a tilting flag marks a company of yours that is giving way, and a crown your commander, when the enemy is at his throat.
+
+An army gets used to gunfire, aircraft and the rest, slowly.
+
+## Your own side
 
 Your fire hits whoever is in front of it, your own side included. Your men duck or step out of the line you aim along if they see it in time; men already at blows often do not. Killing them costs the nerve of everyone nearby, and a few deaths close together can break your own line. Settings has a switch for this. A 40 mm round needs ten metres to arm: closer than that it only strikes like a thrown stone. A blue badge on a heavy weapon's box means its shell would hit your own men, on the way or where it lands.
 

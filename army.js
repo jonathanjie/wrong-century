@@ -108,44 +108,38 @@ function command(g,dt){
     if(ride&&g.inC>rnd(3,7)&&g.away<=0){ aboutTurn(g); g.away=rnd(3.5,5.5); v=5; }
     else if(!ride&&g.inC>g.wind&&g.rest<=0){ g.rest=rnd(4,8); g.wind=rnd(11,24); g.inC=0; if(q&&!q.ride&&q.inC>3){ q.rest=g.rest+rnd(-.5,1); q.inC=0; } } }
   if(g.rest>0&&!ride&&near<5.5) v=-.9;
-  g.v=v;
-  const tight=g.d.s?.shield&&near<32&&!rng; const o=g.open||0; g.cg=lerp(g.cg,g.gap*(tight&&!o?.84:1+o*(T.kind==='pass'?.1:.35)),.08); g.rg=lerp(g.rg,g.gap*((con?.8:v>0?1.3:tight?.95:1.15)+o*.8),.12);
+  g.v=v=MORALE.pace(g,v,near);
+  const tight=g.d.s?.shield&&near<32&&!rng; const o=g.open||0; g.cg=lerp(g.cg,g.gap*(tight&&!o?.84:1+o*(T.kind==='pass'?.1:.35))*(near<45?1-.13*g.wav:1),.08); g.rg=lerp(g.rg,g.gap*((con?.8:v>0?1.3:tight?.95:1.15)+o*.8),.12);
   // a heave: the ranks behind throw their weight on the front
   if(con&&!g.rest&&(g.heave-=dt)<0){ g.heave=rnd(1.8,4); for(const f of g.files) for(let i=0;i<Math.min(4,f.length);i++) if(!f[i].far&&(f[0].td||99)<4.5) f[i].hv=.05+i*.07+rnd(.06); const c=g.files[g.files.length>>1][0]; if(c&&!c.far) Snd.shove?.(c.x,c.z); }
   // blown to pieces, a company opens its ranks
   if(near>14&&g.was-n>g.n*.05) g.open=Math.min(1,(g.open||0)+.4); else g.open=Math.max(0,(g.open||0)-dt*(near<14?.5:.02)); g.was=n;
   // officers turn and try to stop a rout
   if(g.run>.12) for(const s of g.all) if(s.off&&!s.stood&&inRank(s)&&near>5){ s.stood=1; s.rally=rnd(6,11); }
-  waver(g,dt,near,cx,cz); }
+  if(MORALE.weigh(g,dt,near,cx,cz)) rout(g); }
 const pace=(g,near)=>{ const s=g.d.spd,slow=battle.stakes?.72:1; return g.ride?near<48?s:s*.5:g.side&&battle.whip?s*(near<17?1.1:near<90?1:.85):near<17?s*slow:near<45?s*.72*slow:(g.res===2||battle.terrain==='pass'?.68:.6)*s*slow; };
 
-// Men fight while their company holds. It holds on numbers, nerve, steady neighbours and a safe back; when it goes, all of it goes.
-function waver(g,dt,near,cx,cz){
-  let flank=0; for(const f of HOT[1-g.side]) if(f!==g.foe&&f.con&&boxGap(g,f.x,f.z)<4){ const a=Math.cos(f.hd-g.hd); flank=Math.max(flank,a>.5?.16:a>-.5?.1:.03); }
-  // the commander near them, or you (a tank most of all), keeps men steady
-  const A=army[g.side],lead=g.side?boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0:P.alive&&Math.hypot(P.x-cx,P.z-cz)<(kitId==='tank'?70:45)?(kitId==='tank'?.08:.06):0;
-  g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+lead-g.run*.3-flank-g.scare+(g.elan>0?.1:0)-.14*(1-A.mor),0,1);
-  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.9,apache:2.2}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
+// Men fight while their company holds. What it holds on is in morale.js; when it goes, all of it goes.
 function rout(g){
-  for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=s.boss?s.nv:rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
+  for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
   const x=g.x,z=g.z; disband(g); g.ran=time; g.routs=(g.routs||0)+1;
-  for(const o of HOT[g.side]){ const d=Math.hypot(o.x-x,o.z-z); if(d<70){ const k=1-d/70; o.scare=Math.min(.22,o.scare+.1*k*(1.25-g.d.disc)); for(const s of o.all) s.nv-=.12*k*(1.2-s.disc); } }
+  MORALE.routed(g);
   // the victors take heart and look for the next, and that is how a line is rolled up
-  for(const o of HOT[1-g.side]) if(o.foe===g||boxGap(o,x,z)<14){ o.elan=g.side?26:14; o.inC=0; o.rest=0; for(const s of o.all) s.nv=Math.min(1,s.nv+.25); }
+  for(const o of HOT[1-g.side]) if(o.foe===g||boxGap(o,x,z)<14){ o.elan=g.side?26:14; o.inC=0; o.rest=0; for(const s of o.all) s.nv=Math.min(s.top,s.nv+.25); }
   // the nearest reserve steps into the gap
   if(!g.side){ let b=null,bd=150; for(const o of HOT[0]) if(o.res===true&&!o.con){ const d=Math.hypot(o.x-x,o.z-z); if(d<bd){ bd=d; b=o; } } if(b){ b.res=2; b.hx=g.hx; b.hz=g.hz; b.hh=g.hh; b.free=true; } } }
 // A company that got away with enough men finds its officers again, once or twice, if the army still stands. Then it comes back.
 function rally(g){
-  if(!g.ran||!g.routs||g.routs>(g.d.disc>.5?3:2)||time-g.ran<14||army[g.side].broke||army[g.side].mor<.32) return; if(time-g.ran>70){ g.ran=0; return; } g.t=1.5+rnd(.5);
+  if(!g.ran||!g.routs||!MORALE.again(g)||time-g.ran<MORALE.backIn(g)||army[g.side].broke||army[g.side].mor<.32) return; if(time-g.ran>70){ g.ran=0; return; } g.t=1.5+rnd(.5);
   let n=0,x=0,z=0; for(const s of g.all) if(live(s)){ n++; x+=s.x; z+=s.z; } if(n<Math.max(12,g.n*.3)){ g.ran=0; return; } x/=n; z/=n; for(const f of HOT[1-g.side]) if(boxGap(f,x,z)<60) return; if(g.side&&P.alive&&Math.hypot(P.x-x,P.z-z)<75) return;
   // form up between where they are and where they began
-  const L=g.all.filter(live),c=Math.min(g.files.length||12,Math.max(8,Math.round(Math.sqrt(n*4)))); let hx=lerp(x,g.hx,.5),hz=lerp(z,g.hz,.5); const k=Math.min(1,215/Math.hypot(hx,hz)); g.x=hx*k; g.z=hz*k; if(g.side){ g.hd=Math.atan2(-g.x,-g.z); } else g.hd=g.hh; const fx=Math.sin(g.hd),fz=Math.cos(g.hd);
-  g.files=Array.from({length:c},()=>[]); L.sort((p,q)=>(q.x-p.x)*fx+(q.z-p.z)*fz); L.forEach((s,i)=>{ const f=g.files[i%c]; s.row=f.length; s.col=i%c; f.push(s); s.nv=Math.max(s.nv,.75); s.lostCo=0; s.st=g.side?'stand':'hold'; s.fh=undefined; s.veer=null; s.stood=0; });
-  Object.assign(g,{on:true,ran:0,n:Math.round(n*1.15),left:n,v:0,t:.25,foe:null,near:99,con:false,inC:0,rest:0,away:0,halt:0,firing:false,scare:0,elan:0,stuck:0,sink:0,free:true,pause:rnd(6,14),hx:g.side?g.x:g.hx,hz:g.side?g.z:g.hz}); measure(g); sortSides(); }
+  const L=g.all.filter(live),c=Math.min(g.files.length||12,Math.max(8,Math.round(Math.sqrt(n*4)))); let hx=lerp(x,g.hx,.5),hz=lerp(z,g.hz,.5); const to=MORALE.gather(g,x,z); if(to)[hx,hz]=to; const k=Math.min(1,215/Math.hypot(hx,hz)); g.x=hx*k; g.z=hz*k; if(g.side){ g.hd=Math.atan2(-g.x,-g.z); } else g.hd=g.hh; const fx=Math.sin(g.hd),fz=Math.cos(g.hd);
+  g.files=Array.from({length:c},()=>[]); L.sort((p,q)=>(q.x-p.x)*fx+(q.z-p.z)*fz); L.forEach((s,i)=>{ const f=g.files[i%c]; s.row=f.length; s.col=i%c; f.push(s); s.nv=Math.max(s.nv,Math.min(s.top,.75)); s.lostCo=0; s.st=g.side?'stand':'hold'; s.fh=undefined; s.veer=null; s.stood=0; });
+  Object.assign(g,{on:true,ran:0,n:Math.round(n*1.15),left:n,v:0,t:.25,foe:null,near:99,con:false,inC:0,rest:0,away:0,halt:0,firing:false,scare:0,elan:0,stuck:0,sink:0,free:true,pause:rnd(6,14),hx:g.side?g.x:g.hx,hz:g.side?g.z:g.hz}); MORALE.back(g); measure(g); sortSides(); }
 function disband(g){ g.on=false; g.con=false; if(g.foe){ g.foe.on2--; g.foe=null; } for(const f of g.files) for(const s of f) s.row=-1; sortSides(); }
 // Horses striking a line: some of it goes down, and so do some of them.
 function impact(g,q){ const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
-function stepRanks(dt){ mapFallen(dt); census(dt); const L=LANE()-.4; for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
+function stepRanks(dt){ mapFallen(dt); census(dt); MORALE.step(dt); const L=LANE()-.4; for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
     if(L<100){ const e=Math.min(L,Math.abs(Math.cos(g.hd))*g.hw+Math.abs(fx)*g.dep/2),m=g.x-fx*g.dep/2,o=m-clamp(m,e-L,L-e); g.x-=clamp(o,-1.4*dt,1.4*dt); } // between cliffs or woods a company keeps all its files on open ground
     if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
 
@@ -170,9 +164,8 @@ function think(s){
   if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
   // nerve
   const crowd=s.fr+s.fl; if(s.far) s.nv-=ranked?.12*g.run*(1.15-s.disc):0; else if(crowd>1) s.nv-=.2*(s.fl/crowd)*(1.15-s.disc); // panic spreads
-  if(boss&&s.side&&live(boss)&&Math.hypot(boss.x-s.x,boss.z-s.z)<22) s.nv+=.05;
-  s.nv=clamp(s.nv+(s.lostCo?.012:s.st==='flee'?(s.pd>55?.1:.03):.085)*s.disc*(A.broke?0:1)*(.5+.5*A.mor)+(s.side||s.lostCo?0:.05*(1-army[1].mor)),0,1);
-  if(s.boss) s.nv=Math.max(s.nv,A.broke?0:.6);
+  s.nv=clamp(s.nv+(s.lostCo?.012:s.st==='flee'?(s.pd>55?.1:.03):.085)*s.disc*MORALE.mend(s)*(A.broke?0:1)*(.5+.5*A.mor)+(s.side||s.lostCo?0:.05*(1-army[1].mor)),0,s.top);
+  if(s.boss) s.nv=Math.max(s.nv,A.broke||s.lead?.fled?0:.6);
   const was=s.st; if(was==='pause') return;
   if(A.broke||s.nv<.13){ if(was!=='flee'){ s.st='flee'; s.rally=0; s.veer=null; s.fh=s.side?Math.atan2(s.hx*1.6-P.x,s.hz*1.6-P.z)+rnd(-.35,.35):(g?g.hh+Math.PI:Math.PI)+rnd(-.5,.5); bolted(s); if(s.side&&!s.ran){ s.ran=1; stats.fled++; } } }
   else if(s.nv<.3){ if(was!=='flee') s.st='cower'; }
@@ -197,7 +190,7 @@ function stepFar(s,i){
   else if(s.st==='cower'){}
   else if(s.st==='balk'){ face=s.side?Math.atan2(-ex,-ez):s.hd; vx=-Math.sin(s.yaw)*.9; vz=-Math.cos(s.yaw)*.9; }
   else if(s.rally>0){ s.rally-=e; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); }
-  else if(s.bg&&s.bg.on&&!(dd<9)){ const b=s.bg,k=b.dep+7,tx=b.x-Math.sin(b.hd)*k-s.x,tz=b.z-Math.cos(b.hd)*k-s.z,l=Math.hypot(tx,tz); if(l>2){ const v=Math.min(spd,l*.7); vx=tx/l*v; vz=tz/l*v; face=Math.atan2(vx,vz); } else face=b.hd; }
+  else if((s.lead||s.aide)&&!ranked&&dd>MORALE.fights(s)&&MORALE.post(s,slot)){ const tx=slot.x-s.x,tz=slot.z-s.z,l=Math.hypot(tx,tz); if(l>.9){ const v=Math.min(spd,l*.9); vx=tx/l*v; vz=tz/l*v; face=Math.atan2(vx,vz); } else face=dd<40?Math.atan2(dx,dz):(s.lead||s.aide).g?.hd??s.yaw; }
   else if(d.rng&&d.spd===0) face=q?Math.atan2(dx,dz):s.hd;
   else if(ranked&&!melee){ place(s,slot); const a=slot.x-s.x,b=slot.z-s.z,l=Math.hypot(a,b),fx=Math.sin(g.hd),fz=Math.cos(g.hd); vx=fx*g.v+g.bx+a*1.1; vz=fz*g.v+g.bz+b*1.1; let v=Math.hypot(vx,vz),top=d.spd*1.35; if(l<(s.set?.55:.25)&&Math.abs(g.v)<.05&&!g.home||v<.2){ s.set=true; vx=vz=0; face=watch(s,q); } else { s.set=false; if(v>top){ vx*=top/v; vz*=top/v; v=top; } const fwd=vx*fx+vz*fz; if(!g.home&&(v<1.1||g.v<0||fwd<.3&&l<2.8)){ face=watch(s,q); if(v>1.2&&l<2.8){ vx*=1.2/v; vz*=1.2/v; } } else face=Math.atan2(vx,vz); } }
   else if(q&&(s.st==='adv'||ranked)){ face=Math.atan2(dx,dz); const stop=reach*.8; if(d.rng&&!ranked&&dd<d.rng.d&&dd>11&&!(s.side===0&&army[0].charge)){} else if(dd>stop){ const v=Math.min(spd*(dd<18?1.2:.8),.5+(dd-stop)*2); vx=dx/dd*v; vz=dz/dd*v; }
