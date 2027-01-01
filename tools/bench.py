@@ -8,6 +8,9 @@ It tries WebGPU first, in several ways, because Chrome on a server without a scr
 what happened each time. If no way works it measures WebGL 2, which the game falls back to by itself. Everything goes into OUT
 (/tmp/wc-bench): a picture of each scene, frames.json with every number, report.txt with the text below. It sends nothing anywhere.
 
+Every picture is waited for before the next one begins, so the times are on the safe side. mtris leaves out the crowd on WebGPU, whose
+numbers only the card knows. gpu_ms is missing where the driver gives no times.
+
 Settings: QUALITY="high medium low"  BATTLES="0 3 7" (default: all)  SECONDS_PER_SCENE=5  SIZE=1920x1080  ONLY=webgpu|webgl  ALSO_WEBGL=1
 (measure both, for comparison)  REF=branch or tag to download  CHROME_ARGS="..." (your own way of starting Chrome, tried first).
 """
@@ -179,7 +182,7 @@ def main():
             page = b.new_page(viewport={"width": W, "height": H})
             page.set_default_timeout(180000)
             page.on("pageerror", lambda e: say("PAGE ERROR", str(e)[:600]))
-            page.on("console", lambda m: say("PAGE SAYS", m.text[:400]) if m.type == "error" and "ERR_" not in m.text else None)
+            page.on("console", lambda m: say("PAGE SAYS", m.text[:400]) if m.type == "error" and not re.search("ERR_|Failed to load resource", m.text) else None)
             page.on("response", lambda r: say("MISSING", r.status, r.url[:200]) if r.status >= 400 and "favicon" not in r.url else None)
             page.on("requestfailed", lambda r: say("DID NOT LOAD", r.url[:200], r.failure))
             page.add_init_script(f"window.__manual=1;window.__noauto=1;window.GPU0={{gl:{'true' if kind == 'webgl' else 'false'},trackTimestamp:true}}")
