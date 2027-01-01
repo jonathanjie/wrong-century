@@ -10,7 +10,8 @@
 //   fill    ride to the nearest living string of camels; load = wait there while the quivers are filled
 //   scatter every man for himself after gunfire, then meet again 108 m out
 //   lure    just ahead of a chaser, shooting back;  hem = a tight ring round men who have been cut off
-//   dry     no arrows and no camels: gather at 110 m, then leave the field
+//   dry     no arrows and no camels: gather at 110 m, then leave the field. They are out of it but not beaten (s.left): each still
+//           counts for a little over a third of a man in his army's nerve
 const RIDERS=(()=>{
   let on=false,sq=null,parties=[],strings=[],romans=[],faces=[],rt=0,heat=60,drumT=0,drumAt=[],veil=null,sortie=null,hemT=0,seen=-9,seenMag=0,fog0=0,hadCamels=false,lost=false,litter=null,ln=0,lc=0,lshown=0;
   const TAU=6.28318,wrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI,ang=(x,z)=>Math.atan2(x,z),fit=s=>s.st==='adv'||s.st==='stand'||s.st==='hold';
@@ -36,7 +37,7 @@ const RIDERS=(()=>{
   /* ---------- the square ---------- */
   function square(){ const A=men.filter(s=>!s.side),of=r=>A.filter(s=>s.d.role===r),F=of('face'),n=F.length,rank=4,cols=Math.max(4,Math.round(n/4/rank)),half=clamp(cols*.625+5,12.5,18),gap=Math.min(1.45,(2*half-9)/cols); sq={half,order:0};
     for(let i=0;i<4;i++){ const h=i*Math.PI/2,m=F.slice(Math.round(i*n/4),Math.round((i+1)*n/4)),sh=Math.sin(h),ch=Math.cos(h); m.forEach((s,j)=>{ const a=((j%cols)-(cols-1)/2)*gap,b=-(j/cols|0)*gap*1.1; set(s,sh*half+ch*a+sh*b,ch*half-sh*a+ch*b,h); s.face=i; }); faces.push({m,cols,gap,x:sh*half,z:ch*half,h}); }
-    const C=of('corner'),per=Math.max(1,Math.ceil(C.length/4)); C.forEach((s,i)=>{ const c=i/per|0,j=i%per,a=-Math.PI/4+c*Math.PI/2,r=half*1.25-(j/2|0)*3,o=(j%2?1:-1)*1.25; set(s,Math.sin(a)*r+Math.cos(a)*o,Math.cos(a)*r-Math.sin(a)*o,a); s.near=9; });
+    const C=of('corner'),per=Math.max(1,Math.ceil(C.length/4)); C.forEach((s,i)=>{ const c=i/per|0,j=i%per,a=-Math.PI/4+c*Math.PI/2,r=half*1.25-(j/2|0)*3,o=(j%2?1:-1)*1.25; set(s,Math.sin(a)*r+Math.cos(a)*o,Math.cos(a)*r-Math.sin(a)*o,a); s.near=5; });
     of('core').forEach((s,i)=>{ const a=i*2.4,r=4.6+2.3*((i*.618)%1); set(s,Math.sin(a)*r*1.05,Math.cos(a)*r,a); s.near=3.2; });
     const B=[[-6.6,1.6,.2],[-6.2,-3.2,1.9],[-4.2,-6.6,2.6],[-.4,-7,3.2],[7,4.6,1.2],[6.6,-5.4,-.6],[-7,4.2,.6],[1.9,-7.4,2.9]]; of('beast').forEach((s,i)=>{ const q=B[i%8]; set(s,q[0],q[1],q[2]); s.near=-1; });
     const S={crassus:[-1.4,-2.6,.25],cassius53:[half-6.2,1,1.4],aquila53:[-3.2,-1.2,.1],vexil53:[.6,-4.4,.1]}; let u=0; of('staff').forEach(s=>{ const q=S[s.u]; if(q&&u++<9) set(s,...q); s.near=3; });
@@ -48,8 +49,8 @@ const RIDERS=(()=>{
   // A face that has been broken is filled up from the strongest one.
   function mend(){ const F=GR.filter(g=>!g.side),n=g=>g.files.reduce((a,f)=>a+f.length,0); if(F.length<2) return; let lo=F[0],hi=F[0]; for(const g of F){ if(n(g)<n(lo)) lo=g; if(n(g)>n(hi)) hi=g; } if(n(hi)<n(lo)*1.35+5||hi.near<8) return; for(let k=0;k<2;k++){ let f=hi.files[0]; for(const e of hi.files) if(e.length>f.length) f=e; const s=f.pop(); if(!s) return; while(lo.files.length<Math.min(8,1+n(lo)/2)) lo.files.push([]); let q=lo.files[0]; for(const e of lo.files) if(e.length<q.length) q=e; s.g=lo; s.row=q.length; s.col=undefined; s.hd=lo.hd; q.push(s); hi.all=hi.all.filter(e=>e!==s); lo.all.push(s); lo.on=true; } }
   const crouch=s=>s.g?.order==='lock'&&s.row>=0&&!s.side&&fit(s)&&s.td>4?(s.row===0?.78:.36):0;
-  // chance that an arrow which reaches this man fells him
-  function fells(s){ if(s.d.guard===undefined) return .55-s.d.def*.6; if(s.g&&!s.side) s.g.rain=(s.g.rain||0)+.16; s.nv-=.006; if(Math.random()<.3) s.flinch=Math.max(s.flinch||0,rnd(.1,.3)); return s.d.guard*(s.g?.order==='lock'?.4:1)*(s.st==='flee'?4:1); }
+  // does an arrow that reaches this man fell him? If not, his shield sheds it and it lies at his feet
+  function fells(s,a){ if(s.d.guard===undefined) return Math.random()<.55-s.d.def*.6; if(s.g&&!s.side) s.g.rain=(s.g.rain||0)+.16; s.nv-=.006; if(Math.random()<.3) s.flinch=Math.max(s.flinch||0,rnd(.1,.3)); if(Math.random()<s.d.guard*(s.g?.order==='lock'?.4:1)*(s.st==='flee'?4:1)) return true; if(Math.random()<.8) stick({x:a.x-a.vx*.02*rnd(.2,2.6)+rnd(-.5,.5),z:a.z-a.vz*.02*rnd(.2,2.6)+rnd(-.5,.5),vx:a.vx+rnd(-14,14),vy:-rnd(8,30),vz:a.vz+rnd(-14,14)}); return false; }
 
   const dust=()=>{ const c=DUST(),k=rnd(1.05,1.3); return [lerp(c[0],.5,.55)*k,lerp(c[1],.43,.55)*k,lerp(c[2],.33,.55)*k]; }; // dry dust, paler than the ground it comes from
   /* ---------- parties ---------- */
@@ -79,7 +80,7 @@ const RIDERS=(()=>{
     if(p.wav>0) v*=.45; const L=LANE()-4; if(Math.abs(p.x)>L||p.z<-L||p.z>L){ if(p.mode!=='dry') hd=ang(-p.x,-p.z); }
     p.hd+=clamp(wrap(hd-p.hd),-turn*dt,turn*dt); p.v=lerp(p.v,v,1-Math.exp(-dt*1.6)); p.gap=lerp(p.gap,kitId==='apache'&&Math.hypot(P.x-p.x,P.z-p.z)<60?1.7:1,dt); p.x+=Math.sin(p.hd)*p.v*dt; p.z+=Math.cos(p.hd)*p.v*dt;
     const t0=p.trail[0]; if(Math.hypot(p.x-t0.x,p.z-t0.z)>=.6){ p.trail.unshift({x:p.x,z:p.z,h:p.hd}); if(p.trail.length>92) p.trail.pop(); }
-    if(p.mode==='dry'&&p.t<0) for(const s of p.m) if(fit(s)&&Math.hypot(s.x,s.z)>146) s.st='gone';
+    if(p.mode==='dry'&&p.t<0) for(const s of p.m) if(fit(s)&&Math.hypot(s.x,s.z)>146){ s.st='gone'; s.left=1; }
     // dust: it hangs behind the horses and hides what is beyond them
     const k=size(); p.du=(p.du||0)+dt*n*p.v*.1*k*(p.mode==='hem'||p.mode==='lure'?2.2:1); while(p.du>1){ p.du--; const s=p.m[Math.random()*p.m.length|0]; if(!fit(s)||s.sp<3) continue; puff(s.x-Math.sin(s.yaw)*rnd(.6,1.8)+rnd(-.6,.6),s.y+rnd(.15,.5),s.z-Math.cos(s.yaw)*rnd(.6,1.8)+rnd(-.6,.6),Math.sin(s.yaw)*rnd(.4,1.6)+.5,rnd(.25,.75),Math.cos(s.yaw)*rnd(.4,1.6),{c:dust(),s:rnd(1,1.9)/Math.sqrt(k),gr:rnd(1.4,2.4),l:rnd(4,8),a:.4,k:.8}); }
   }
@@ -89,7 +90,7 @@ const RIDERS=(()=>{
   function mind(s){ const p=s.pt; if(army[1].broke||s.nv<=.02&&p.hab>4){ if(s.st!=='flee'){ s.st='flee'; s.bow=undefined; s.fh=ang(s.x-P.x*.4,s.z-P.z*.4)+rnd(-.3,.3); if(!s.ran){ s.ran=1; stats.fled++; } } return; }
     if(s.st==='flee'||s.st==='pause') return; s.st='adv'; s.nv=clamp(s.nv+.05*s.disc,0,1); s.tp=false; s.pd=Math.hypot(P.x-s.x,P.z-s.z);
     const out=Math.max(Math.abs(P.x),Math.abs(P.z))>(sq?.half||15)+6||!playerBody(),hem=p.mode==='hem'&&p.onP; if(P.alive&&mode==='play'&&s.pd<62&&(time-seen<5||out)&&s.seed<(hem?.4:out?.22:.125)){ s.tp=true; s.td=s.pd; s.tg=P; return; }
-    let b=null,bd=1e9; const pool=p.mode==='lure'||p.mode==='hem'&&!p.onP?sortie?.m.filter(fit)||[]:romans; for(let i=0;i<6&&pool.length;i++){ const q=pool[Math.random()*pool.length|0],e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd&&live(q)){ bd=e; b=q; } } if(b){ const w=pool===romans?4:1.6; s.tg={x:b.x+rnd(-w,w),z:b.z+rnd(-w,w),y:b.y,d:b.d}; s.td=Math.sqrt(bd); } else { s.tg=null; s.td=99; } }
+    let b=null,bd=1e9; const pool=p.mode==='lure'||p.mode==='hem'&&!p.onP?sortie?.m.filter(fit)||[]:romans; for(let i=0;i<6&&pool.length;i++){ const q=pool[Math.random()*pool.length|0],e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd&&live(q)){ bd=e; b=q; } } if(b){ const w=pool===romans?5:1.8; s.tg={x:b.x+rnd(-w,w),z:b.z+rnd(-w,w),y:b.y,d:b.d}; s.td=Math.sqrt(bd); } else { s.tg=null; s.td=99; } }
   // steer() asks here first. Returns true when it has set where he looks (SF) and how fast he goes (SV).
   function ride(s,T,dt){
     if(s.d.meek){ if(s.bolt){ SF=s.fh; SV=s.spd*1.5; if(Math.hypot(s.x,s.z)>140) s.st='gone'; } else { SF=s.hd; SV=0; } return true; }
@@ -119,10 +120,10 @@ const RIDERS=(()=>{
     if(!sortie){ if(!sq||time<74||time>110) return; const m=men.filter(s=>s.d.role==='corner'&&fit(s)); if(m.length<7){ sortie={m:[],end:1}; return; } let b=null,bd=1e9; for(const p of parties) if(!p.gone&&p.w.done&&/ring|away|cross/.test(p.mode)&&quiv(p)>1){ const e=Math.hypot(p.x+62,p.z-45); if(e<bd){ bd=e; b=p; } } if(!b||bd>50) return; sortie={m,p:b,t:time}; go(b,'lure',60); for(const s of m){ s.sortie=1; s.near=400; } Snd.horn?.(165); return; }
     if(sortie.end) return; const m=sortie.m.filter(s=>live(s)); let x=0,z=0; for(const s of m){ x+=s.x; z+=s.z; } x/=m.length||1; z/=m.length||1;
     if(!sortie.hem&&m.length&&(Math.hypot(x,z)>72||time-sortie.t>28)){ sortie.hem=time; sortie.c={x,z}; sortie.m.forEach((s,i)=>{ s.sortie=2; const a=i*2.4,r=1.6+Math.sqrt(i)*1.5; s.near=6; s.home=[s.hx,s.hz]; s.hx=x+Math.sin(a)*r; s.hz=z+Math.cos(a)*r; s.hd=a; }); parties.filter(p=>!p.gone&&p.w.done&&(p.mode==='ring'||p===sortie.p)&&quiv(p)>1).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,3).forEach((p,i)=>{ p.C=sortie.c; p.R=30+i*6; p.onP=0; go(p,'hem',rnd(26,34)); }); }
-    if(sortie.hem&&(m.length<3||time-sortie.hem>36)){ sortie.end=1; for(const p of parties) if(p.C===sortie.c){ p.C={x:0,z:0}; go(p,'ring',5); p.out=100; } for(const s of m){ s.sortie=0; if(s.home){ [s.hx,s.hz]=s.home; s.hd=ang(s.hx,s.hz); } s.near=9; } } }
+    if(sortie.hem&&(m.length<3||time-sortie.hem>36)){ sortie.end=1; for(const p of parties) if(p.C===sortie.c){ p.C={x:0,z:0}; go(p,'ring',5); p.out=100; } for(const s of m){ s.sortie=0; if(s.home){ [s.hx,s.hz]=s.home; s.hd=ang(s.hx,s.hz); } s.near=5; } } }
   function step(dt){ if(!on) return; stuck(); if(mode!=='play'&&!parties.length) return;
     if(P.mag<seenMag||P.ads>.5) seen=time; seenMag=P.mag; if((rt-=dt)<0){ rt=.4; romans=men.filter(s=>!s.side&&live(s)&&!s.sortie); for(const c of strings) for(const s of c.m) fled(s);
-      out(); const ok=stock(); if(hadCamels&&!lost&&strings[0].m[0].w.done&&!ok.length){ lost=true; for(const p of parties) for(const s of p.m) s.nv-=.06; for(const w of waves) if(!w.done&&UNITS[w.u].ride){ w.done=true; for(const s of men) if(s.w===w) s.st='gone'; } } // no arrows, no second day's ride
+      out(); const ok=stock(); if(hadCamels&&!lost&&strings[0].m[0].w.done&&!ok.length){ lost=true; for(const p of parties) for(const s of p.m) s.nv-=.06; for(const w of waves) if(!w.done&&UNITS[w.u].ride){ w.done=true; for(const s of men) if(s.w===w){ s.st='gone'; s.left=1; } } } // no arrows, no second day's ride
       if((hemT-=.4)<0&&P.alive&&mode==='play'&&kitId!=='apache'&&kitId!=='tank'&&Math.hypot(P.x,P.z)>42&&!parties.some(p=>p.onP&&p.mode==='hem')){ const p=parties.filter(p=>!p.gone&&p.w.done&&p.mode==='ring'&&quiv(p)>2).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0]; if(p&&Math.hypot(p.x-P.x,p.z-P.z)<70){ p.C=P; p.R=33; p.onP=1; go(p,'hem',rnd(9,13)); hemT=16; } }
       if(sq){ for(const g of GR) if(!g.side) orders(g); mend(); } if(fog0&&scene.fog){ let k=0; for(const p of parties) if(p.w.done&&!p.gone) k+=p.m.length; scene.fog.density=lerp(scene.fog.density,fog0*(1+.75*Math.min(1,k/130)),.03); } }
     if(mode==='play'||time>0) for(const p of parties) party(p,dt); if(veil&&veil.w.done&&(veil.t-=dt)<0&&mode==='play') unveil();
@@ -130,8 +131,8 @@ const RIDERS=(()=>{
     if(sq&&(heat-=dt)<0){ heat=60; const w=men.filter(s=>s.d.role==='beast'&&live(s)).length; for(const s of men) if(!s.side&&live(s)) s.nv=clamp(s.nv+(w>2?.04:-.09),0,1); } }
 
   /* ---------- arrows that stay where they fell: nine hundred, the oldest taken first ---------- */
-  function stick(a){ if(!on) return false; litter??=(()=>{ const g=new THREE.CylinderGeometry(.011,.011,.72,4).rotateX(1.5708),f=new THREE.BoxGeometry(.055,.008,.15),m=f.clone().rotateZ(1.5708),P=[],C=[],N2=[]; for(const[q,z,c]of[[g,0,[.3,.2,.1]],[f,-.3,[.62,.12,.07]],[m,-.3,[.75,.68,.55]]]){ const e=q.toNonIndexed().translate(0,0,z-.2); P.push(...e.attributes.position.array); N2.push(...e.attributes.normal.array); for(let i=0;i<e.attributes.position.count;i++) C.push(...c); } const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); const M=new THREE.InstancedMesh(G,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),900); M.frustumCulled=false; M.count=0; scene.add(M); return M; })();
+  function stick(a){ if(!on) return false; litter??=(()=>{ const g=new THREE.CylinderGeometry(.011,.011,.72,4).rotateX(1.5708),f=new THREE.BoxGeometry(.042,.006,.13),m=f.clone().rotateZ(1.5708),P=[],C=[],N2=[]; for(const[q,z,c]of[[g,0,[.3,.2,.1]],[f,-.3,[.62,.12,.07]],[m,-.3,[.75,.68,.55]]]){ const e=q.toNonIndexed().translate(0,0,z-.2); P.push(...e.attributes.position.array); N2.push(...e.attributes.normal.array); for(let i=0;i<e.attributes.position.count;i++) C.push(...c); } const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); const M=new THREE.InstancedMesh(G,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),900); M.frustumCulled=false; M.count=0; scene.add(M); return M; })();
     tv.set(a.vx,a.vy,a.vz).normalize(); tv.y=Math.min(tv.y,-.3); tv.normalize(); q4.setFromUnitVectors(zA,tv); m4.compose(tmpP.set(a.x,H(a.x,a.z)+.1,a.z),q4,ts.set(1,1,1)); litter.setMatrixAt(ln,m4); ln=(ln+1)%900; lc=Math.min(900,lc+1); return true; }
   function stuck(){ if(!litter) return; litter.visible=lc>0; litter.count=lc; if(lshown!==ln){ lshown=ln; litter.instanceMatrix.needsUpdate=true; } }
-  return {field,count,muster:muster4,step,mind,ride,pace,lancer,crouch,fells,stick,call,get on(){ return on; },get square(){ return !!sq; },get parties(){ return parties; },get strings(){ return strings; },get sortie(){ return sortie; }};
+  return {field,count,muster:muster4,step,mind,ride,pace,lancer,crouch,fells,stick,call,get on(){ return on; },get square(){ return !!sq; },get parties(){ return parties; },get strings(){ return strings; },get litter(){ return lc; },get sortie(){ return sortie; }};
 })();
