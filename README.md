@@ -12,14 +12,17 @@ Three.js, no build step. Serve the folder and open it:
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `troops.js` | More of the same: the soldiers, horse, guns, flags and commanders of Bunker Hill, Fredericksburg, Constantinople and Shiroyama, and what the older battles lacked |
+| `tribes.js` | The men of AD 9: three legions on the march, their baggage train, and the tribes in the trees |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `lands.js` | The four fields with their own ground: Breed's Hill, Marye's Heights, the land walls of Constantinople and Shiroyama. Shape of the ground, buildings, walls, ships, trees and standing smoke |
+| `narrows.js` | The field of Teutoburg: track, turf wall, bog, and a wood of solid trunks that stop men and shots. The bark is drawn by the script |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `ranks.js` | Formations, walls and bodies in the way, shoving, horses, the wounded, routs |
+| `column.js` | An army on the march: sections, wagons, eagles, and raiders who wait in cover, strike, go back and strike elsewhere |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `game.js` | Soldier behaviour, weapons, player, screens |
