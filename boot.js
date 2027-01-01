@@ -80,7 +80,10 @@ const mixin=(Base,lit)=>class extends Base{
   constructor(p){ super(); this.sl=true; this.slOn=TSL.float(1); if(p) this.setValues(p); }
   setValues(p){ super.setValues(p); }
   onBeforeCompile(){}
-  customProgramCacheKey(){ return 'sl'+this.slKey()+(GPU.direct?'d':'')+(this.toneMapped?'t':'')+(this.fog?'f':'')+(this.map?'m':''); }
+  // Here a shader is bound to the pictures and numbers of the one material it was made for, so a key the game sets is only ever added to it.
+  get customProgramCacheKey(){ return this.slKeyAll; }
+  set customProgramCacheKey(f){ this.slOwn=f; }
+  slKeyAll(){ return 'sl'+this.slKey()+(this.slOwn?.()||'')+(GPU.direct?'d':'')+(this.toneMapped?'t':'')+(this.fog?'f':'')+(this.map?'m':''); }
   slKey(){ let k=KEYS.get(this); if(!k) KEYS.set(this,k=++keyN); return k; }
   slSource(b,stage){ const o=b.object,g=b.geometry,D={}; if(lit){ D.LIT=D.RE_Direct=''; D.NUM_DIR_LIGHTS='1'; } if(o.isInstancedMesh||o.slBind?.placed) D.USE_INSTANCING=''; if(o.instanceColor) D.USE_INSTANCING_COLOR=''; colors(D,this,g); if(D.USE_COLOR===''||o.instanceColor) D.USE_VCOLOR=''; if(this.map) D.USE_MAP=''; if(this.normalMap) D.USE_NORMALMAP=''; if(this.bumpMap) D.USE_BUMPMAP=''; if(this.roughnessMap) D.USE_ROUGHNESSMAP=''; if(this.metalnessMap) D.USE_METALNESSMAP=''; if(this.alphaTest>0) D.USE_ALPHATEST=''; if(this.side===2) D.DOUBLE_SIDED=''; if(!this.transparent) D.OPAQUE=''; if(this.fog&&THREE.scene?.fog) D.USE_FOG=''; if(GPU.direct){ D.DIRECT=''; if(this.toneMapped) D.TONE_MAPPING=''; }
     const s={uniforms:{...THREE.ShaderLib.standard.uniforms,...this.uniforms,fogDensity:fogD},vertexShader:VPARS+VSTD,fragmentShader:FPARS+FSTD,defines:D}; this.onBeforeCompile(s); if(lit&&(CH.lights_fragment_end||!s.fragmentShader.includes(LAMP))) D.MORE_LIGHT=''; return {more:'MORE_LIGHT' in D,ast:SL.read(stage==='vertex'?s.vertexShader:s.fragmentShader,D,CH),u:s.uniforms,s}; }
@@ -107,7 +110,9 @@ const enc=c=>TSL.vec4(c.rgb.max(0).pow(.45454),c.a); THREE.SpriteMaterial=class 
 // Shaders that do everything themselves: the sky, smoke, marks on the ground, and the passes over the finished picture.
 THREE.ShaderMaterial=class extends THREE.NodeMaterial{
   constructor(p={}){ super(); this.uniforms={}; this.vertexShader=this.fragmentShader=''; this.lights=false; this.fog=false; this.toneMapped=true; for(const k in p) this[k]=p[k]; this.slOn=TSL.float(1); this.fragmentNode=TSL.Fn(b=>this.slFrag(b))(); }
-  customProgramCacheKey(){ return 'sm'+(KEYS.get(this)||(KEYS.set(this,++keyN),keyN))+(GPU.direct&&!this.pass?'d':''); }
+  get customProgramCacheKey(){ return this.smKey; }
+  set customProgramCacheKey(f){ this.slOwn=f; }
+  smKey(){ return 'sm'+(this.slOwn?.()||'')+(KEYS.get(this)||(KEYS.set(this,++keyN),keyN))+(GPU.direct&&!this.pass?'d':''); }
   slDefs(){ const D={}; if(GPU.direct&&!this.pass){ D.DIRECT=''; if(this.toneMapped) D.TONE_MAPPING=''; } return D; }
   setupVertex(b){ const ast=SL.read(VPARS+this.vertexShader,colors(this.slDefs(),this,b.geometry),CH),T=TSL,o=b.object,pos=T.vec4(0).toVar(),ps=T.float(1).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'vertex',{gl_Position:pos,gl_PointSize:ps,...o.slBind?.(b)})); r.main(); b.addStack(); b.context.position=b.removeStack();
     if(o.slPoints){ const c=T.attribute('corner','vec2'); T.varyingProperty('vec2','v_pc').assign(T.vec2(c.x.add(.5),T.float(.5).sub(c.y))); pos.xy.assign(pos.xy.add(c.mul(ps).mul(2).div(T.screenSize).mul(pos.w))); } return pos; }
@@ -128,12 +133,11 @@ THREE.FullScreenQuad=class{ constructor(m){ m.pass=true; m.depthTest=m.depthWrit
 const o=window.GPU0||{},forceGL=!!o.gl||/\bgl\b/.test(location.hash),canvas=document.getElementById('view');
 // The fallback would ask for a see-through canvas, and the shaders use alpha for the edges of leaves: the page would shine through the grass.
 { const g=canvas.getContext; canvas.getContext=function(k,a){ return g.call(this,k,k==='webgl2'?{...a,alpha:false}:a); }; }
-async function make(gl){ const r=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',forceWebGL:gl,trackTimestamp:!!o.trackTimestamp}); await r.init(); return r; }
+async function make(gl){ const r=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',forceWebGL:gl,trackTimestamp:!!o.trackTimestamp}); r.outputColorSpace=LIN; r.toneMapping=THREE.NoToneMapping; /* the shaders and the film pass finish the picture themselves; set after init the screen would get no smooth edges */ await r.init(); return r; }
 let renderer; try{ renderer=await make(forceGL); }catch(e){ GPU.errors.push('start: '+e.message); renderer=await make(true); }
 GPU.renderer=renderer; GPU.webgpu=!!renderer.backend.isWebGPUBackend; GPU.backend=GPU.webgpu?'webgpu':'webgl2';
 // what this graphics processor can do with the crowd: see crowd.js
 GPU.compute=GPU.webgpu&&!renderer.backend.compatibilityMode;
-renderer.outputColorSpace=LIN; renderer.toneMapping=THREE.NoToneMapping; // the shaders and the film pass finish the picture themselves
 { const on=renderer.onError; renderer.onError=e=>{ if(GPU.errors.length<50) GPU.errors.push(e.type+': '+e.message); on?.call(renderer,e); }; const ol=renderer.onDeviceLost; renderer.onDeviceLost=e=>{ GPU.lost=e.message||e.reason||'lost'; ol?.call(renderer,e); }; }
 // Writes n rows of numbers into a picture already on the graphics processor.
 function texRows(tex,data,row,n){ const b=renderer.backend,W=tex.image.width; renderer.initTexture(tex); const g=b.get(tex);
