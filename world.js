@@ -114,8 +114,8 @@ Object.assign(sunL.shadow.camera,{left:-52,right:52,top:52,bottom:-52,near:10,fa
 const flashL=new THREE.PointLight(0xffb060,0,70,1.6); scene.add(flashL);
 const pmrem=new THREE.PMREMGenerator(renderer); let envRT;
 function setSky(k){
-  const s=SKIES[k],D=SKYDATA[k],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
-  u.map.value=getT('sky_'+k+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.rain||s.dim||k==='overcast'?.1:s.glow||1); u.ex.value=s.ex||1;
+  const s=SKIES[k],D=SKYDATA[s.pic||k],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
+  u.map.value=getT('sky_'+(s.pic||k)+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.rain||s.dim||k==='overcast'?.1:s.glow||1); u.ex.value=s.ex||1;
   const d=V(Math.sin(s.az)*Math.cos(s.el),Math.sin(s.el),Math.cos(s.az)*Math.cos(s.el)); u.dir.value.copy(d); sunL.userData.d=d;
   scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si*1.75; hemi.intensity=.1; hemi.color.copy(hz); hemi.groundColor.set(s.g2);
   // light everything with the photographed sky itself
@@ -138,6 +138,10 @@ function H(x,z){
 // Height of the drawn ground, which is coarser than H, so things on steep banks do not float.
 function drawnH(x,z){ const c=560/220,i=Math.floor(x/c),j=Math.floor(z/c),u=x/c-i,v=z/c-j,h=(a,b)=>H((i+a)*c,(j+b)*c); return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v; }
 const LANE=()=>T.L?T.L.lane:T.kind==='pass'?18:T.kind==='woods'?52:150;
+// Keeps x on the field. Most fields are as wide on both sides; some give `lo` and `hi`. p: room past the edge.
+const laneX=(x,p=0)=>T.L?.lo!==undefined?clamp(x,T.L.lo-p,T.L.hi+p):clamp(x,-LANE()-p,LANE()+p);
+// How fast a man who wants to do v gets on over this ground.
+const paceOn=(s,v)=>T.L?.foot?T.L.foot(s,v):v;
 const NOISE2=`float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); } float f2(vec2 p){ return .5*n2(p)+.25*n2(p*2.1+3.)+.125*n2(p*4.3+9.)+.0625*n2(p*8.7); }`;
 const GW=256,gU={tH:{value:null},tA:{value:null},tAn:{value:null},tB:{value:null},tBn:{value:null},tC:{value:null},tCn:{value:null},g1:{value:new THREE.Color(1,1,1)},dirt:{value:new THREE.Color(0x7a6244)},bare:{value:.4},wet:{value:0},rockT:{value:new THREE.Color(1,1,1)}};
 const groundMat=new THREE.MeshStandardMaterial({roughness:1,envMapIntensity:.8});
