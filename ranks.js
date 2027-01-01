@@ -15,7 +15,7 @@ function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4
       const k=(R-l)/l,side=s.seed<.5?1:-1; s.x+=ex*k; s.z+=ez*k; if(h>1.5||s.d.h>2){ s.x+=ez/l*side*dt*1.6; s.z-=ex/l*side*dt*1.6; } } // too tall: feel the way round
   const up=s.up||0; s.up=want>up?Math.min(want,up+dt*(want<.55?3:1.35)):Math.max(want,up-dt*3.6); return s.up; }
 // What a bullet meets first: a wall, or nothing.
-function raySolid(o,d,max){ let best=max,hit=null; for(const b of T.solid||[]){ const r=b.k==='drum'?b.r:b.k==='rock'?(rockSize[b.m]?.r||.5)*b.s:(b.x2+b.z2)/2,dx=b.x-o.x,dz=b.z-o.z,f=d.x*d.x+d.z*d.z; if(f<1e-4) continue; const t=(dx*d.x+dz*d.z)/f; if(t<.3||t-r>best) continue; const ex=o.x+d.x*t-b.x,ez=o.z+d.z*t-b.z,e=ex*ex+ez*ez; if(e>r*r) continue; const tt=Math.max(.2,t-Math.sqrt((r*r-e)/f)),y=o.y+d.y*tt,top=b.k==='drum'?b.y+b.h/2:b.k==='rock'?b.y+(rockSize[b.m]?.h||.5)*b.s*.9:b.y+b.y2; if(y>top||tt>=best) continue; best=tt; hit=b; } return {t:best,b:hit}; }
+function raySolid(o,d,max){ let best=max,hit=null; for(const b of T.solid||[]){ if(b.thin) continue; const r=b.k==='drum'?b.r:b.k==='rock'?(rockSize[b.m]?.r||.5)*b.s:(b.x2+b.z2)/2,dx=b.x-o.x,dz=b.z-o.z,f=d.x*d.x+d.z*d.z; if(f<1e-4) continue; const t=(dx*d.x+dz*d.z)/f; if(t<.3||t-r>best) continue; const ex=o.x+d.x*t-b.x,ez=o.z+d.z*t-b.z,e=ex*ex+ez*ez; if(e>r*r) continue; const tt=Math.max(.2,t-Math.sqrt((r*r-e)/f)),y=o.y+d.y*tt,top=b.k==='drum'?b.y+b.h/2:b.k==='rock'?b.y+(rockSize[b.m]?.h||.5)*b.s*.9:b.y+b.y2; if(y>top||tt>=best) continue; best=tt; hit=b; } return {t:best,b:hit}; }
 
 // The fallen, as a coarse map of half-metre squares, so the living can step round them.
 const DN=600,DC=.5,lain=new Uint8Array(DN*DN); let lainT=0;
@@ -34,7 +34,7 @@ function muster(){ GR=[]; layObstacles(); lainT=0;
   const add=(L,cols,gap,x,z,hd,w)=>{ if(L.length<5||L[0].u==='cannon'||L[0].d.h>4) return; const g={files:Array.from({length:Math.min(cols,L.length)},()=>[]),n:L.length,gap,cg:gap,rg:gap*1.15,x,z,hd,v:0,w,side:L[0].side,d:L[0].d,t:rnd(.25),on:true,inC:0,halt:0,near:99,run:0,heave:rnd(2,4),all:L}; L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%g.files.length]; s.row=f.length; f.push(s); });
     if(g.d.h<2&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(g.files.length-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; } GR.push(g); };
   const gapOf=d=>d.h>4?7:d.h>2.3?2.3:1.25; let i=0; const mine=men.filter(s=>!s.side);
-  if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+Math.max(4,Math.round(a.n*SCALE()))); i+=L.length; if(L.length) add(L,a.w,gapOf(L[0].d),0,battle.terrain==='hill'?-6:battle.advance?2:6,0,null); }
+  if(mine.length&&!(battle.id==='cannae'||battle.waves.some(w=>w.ring))) for(const a of battle.allies){ const L=mine.slice(i,i+Math.max(4,Math.round(a.n*SCALE()))); i+=L.length; if(L.length) add(L,a.w,gapOf(L[0].d),...allyAt(battle,a),0,null); }
   const by=new Map(); for(const s of men) if(s.side&&!s.boss) (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s);
   for(const[w,L]of by){ if(w.ring) continue; const a=(w.a||0)*Math.PI/180; add(L,w.w||20,w.gap||gapOf(L[0].d),Math.sin(a)*w.d,Math.cos(a)*w.d,a+Math.PI,w); } }
 const inRank=s=>s.st==='adv'||s.st==='hold'||s.st==='stand';

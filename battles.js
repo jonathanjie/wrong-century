@@ -2,6 +2,7 @@
 // waves: t = seconds until it arrives, u = unit (see units.js), n = men, a = bearing in degrees
 // (0 = ahead, 180 = behind, 90 = your left), d = distance in metres, w = men per rank,
 // ring = spread all the way around you, hold = stands its ground instead of advancing.
+// allies: x, z = where the front rank stands, if not in the usual place.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
   terrain:'pass', sky:'dawn',
@@ -61,6 +62,30 @@ const BATTLES = [
   barks:['“Once more unto the— no. No, not once more.”','“Loose!” “At what?” “At all of it!”','“We few, we happy few, we considerably fewer.”'],
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
+{ id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
+  terrain:'landwall', sky:'predawn',
+  fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
+  goal:'Hold the gap until sunrise. Silence the great guns.',
+  allies:[{u:'genoese',n:72,w:24},{u:'byzantine',n:60,w:20,x:30},{u:'byzantine',n:60,w:20,x:-30},{u:'crossbow',n:36,w:36,z:1}],
+  waves:[{t:0,u:'bombard',n:3,a:0,d:116,w:3,hold:1,gap:14},{t:0,u:'irregular',n:125,a:0,d:78,w:44},{t:6,u:'azab',n:50,a:28,d:88,w:25},{t:10,u:'azab',n:40,a:-28,d:88,w:20},
+    {t:42,u:'anatolian',n:110,a:20,d:104,w:34,msg:'Armour, over the rise on the left'},{t:80,u:'janissary',n:100,a:0,d:108,w:36,msg:'The Janissaries'},{t:104,u:'janissary',n:24,a:-93,d:84,w:6,msg:'Inside the walls, on your right'}],
+  boss:{name:'Mehmed II',t:80,a:3,d:122,u:'mehmed'},
+  barks:['“It is only a barrel.” “It is a very brave barrel.”','“Is that the relief fleet?” “It is one man.”','“It reloads in three hours.” “His does not.”'],
+  win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
+  lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
+{ id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
+  terrain:'breeds', sky:'june',
+  fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
+  goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
+  allies:[{u:'militia',n:90,w:26},{u:'militia',n:45,w:38,x:48,z:10},{u:'militia',n:64,w:22,x:113,z:-28.8},{u:'militia',n:12,w:12,x:-42,z:7}],
+  waves:[{t:0,u:'lightinf',n:36,a:62,d:146,w:4,msg:'A column on the beach'},{t:0,u:'grenadier',n:44,a:42,d:124,w:22},{t:0,u:'britgun',n:2,a:23,d:117,w:2,hold:1,gap:9},
+    {t:6,u:'redcoat',n:60,a:17,d:112,w:30},{t:10,u:'redcoat',n:60,a:-3,d:112,w:30},{t:14,u:'redcoat',n:50,a:-36,d:112,w:25},
+    {t:60,u:'redcoat',n:70,a:8,d:112,w:35,msg:'They are coming again'},{t:60,u:'grenadier',n:30,a:38,d:120,w:15},
+    {t:100,u:'redcoat',n:80,a:12,d:112,w:8,msg:'Packs off. Bayonets only'},{t:100,u:'redcoat',n:40,a:-42,d:108,w:8}],
+  boss:{name:'General Howe',t:100,a:20,d:116,u:'howe'},
+  barks:['“They sent twelve-pound balls for a six-pound gun.” “What did he bring?”','“Hold your fire.” “He is not holding his.”','“Which hill is this?” “Do not start.”'],
+  win:['The powder lasts','The British went back to Boston to think. The battle is still named after the wrong hill, because some mistakes are beyond even you.'],
+  lose:['Out of powder','The hill was taken at a price nobody wished to pay twice. Somewhere in the grass lies a magazine that fits no known musket.'] },
 { id:'borodino', name:'Borodino', year:'1812', place:'West of Moscow, Russia', side:'the Russians', foe:'Napoleon’s army',
   terrain:'redoubt', sky:'smoke',
   fact:'About 250,000 men and over a thousand guns met on the road to Moscow. Some 70,000 were killed or wounded in a single day. The French took the great redoubt, then a burned and empty Moscow, then the long way home.',
@@ -71,7 +96,29 @@ const BATTLES = [
   boss:{name:'Napoleon',t:84,a:0,d:116,u:'fcommander'},
   barks:['“Sire, the Russians have a… a very angry bird.”','“Never interrupt your enemy when he has one of those.”','“Form square!” “Against what side?” “Up!”'],
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
-  lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] }
+  lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
+{ id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
+  terrain:'maryes', sky:'winter',
+  fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
+  goal:'Get them across the field. Break the wall, then the guns.',
+  allies:[{u:'union',n:130,w:52,x:32},{u:'irish',n:60,w:30,x:-22},{u:'union',n:70,w:35,x:-66},{u:'union',n:60,w:40,x:8,z:-20},{u:'uniongun',n:3,w:3,x:-52,z:16}], advance:1,
+  waves:[{t:0,u:'confederate',n:130,a:0,d:84,w:84,hold:1},{t:0,u:'rebelgun',n:3,a:0,d:116,w:3,hold:1,gap:9},{t:0,u:'rebelgun',n:3,a:27,d:130,w:3,hold:1,gap:9},{t:0,u:'rebelgun',n:3,a:-30,d:134,w:3,hold:1,gap:9},
+    {t:30,u:'confederate',n:70,a:12,d:112,w:35,msg:'More men coming down to the wall'},{t:65,u:'confederate',n:80,a:-18,d:114,w:40,msg:'And more'}],
+  boss:{name:'General Longstreet',t:65,a:4,d:126,u:'longstreet'},
+  barks:['“General, a fifteenth time?” “Let him go first.”','“That is not one of ours.” “It is now.”','“Aim at the blue ones.” “That one is no colour at all.”'],
+  win:['The wall comes down','The war ended early and so did slavery. The men who had crossed the field sat on what was left of the wall and wrote home. General Burnside is remembered for his judgement as well as his whiskers, which surprised everyone, him most of all.'],
+  lose:['The wall holds','Darkness ended it, as it did the first time. They went forward because they were asked to. They deserved a better plan.'] },
+{ id:'shiroyama', name:'Shiroyama', year:'1877', place:'Kagoshima, Japan', side:'the last samurai', foe:'the Imperial Army',
+  terrain:'valley', sky:'mist',
+  fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
+  goal:'Hold the mouth of the valley. Watch the hill behind you.',
+  allies:[{u:'satsuma',n:70,w:24},{u:'satsuma',n:20,w:10,x:18,z:-7},{u:'satsuma',n:20,w:10,x:-15,z:-10}],
+  waves:[{t:0,u:'mountaingun',n:4,a:0,d:118,w:4,hold:1,gap:9},{t:0,u:'imperial',n:90,a:0,d:92,w:30},{t:24,u:'imperial',n:60,a:62,d:84,w:20,msg:'Over the ridge on your left'},{t:46,u:'imperial',n:70,a:-122,d:84,w:24,msg:'They are on the hill behind you'},
+    {t:70,u:'police',n:40,a:0,d:84,w:14,msg:'Swords'},{t:88,u:'imperial',n:60,a:180,d:86,w:16,msg:'The ring closes'},{t:104,u:'imperial',n:80,a:0,d:106,w:30}],
+  boss:{name:'General Yamagata',t:104,a:0,d:116,u:'yamagata'},
+  barks:['“Three guns. That is the signal.” “Then what was that?”','“Is it modern?” “Very.” “I thought we were against that.”','“Eighty to one.” “Then there is plenty for everyone.”'],
+  win:['The hill keeps its garrison','Saigo went home to his dogs and his hunting, which was all he had asked for. The government sent a very polite letter. Hollywood still made the film and still got the armour wrong.'],
+  lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] }
 ];
 const SKIES = {
   dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
@@ -80,9 +127,15 @@ const SKIES = {
   overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
   rain:{n:'Rain',top:0x5d7281,hor:0xaab7b8,sun:0xdfe6e6,si:.65,amb:.85,g1:0x7c6a4c,g2:0x6c7546,fog:.0095,az:.7,el:.7,tint:0xb5b49a,grass:0xa9ab84,rain:1},
   smoke:{n:'Gun smoke',top:0x6f8fa6,hor:0xe7d3c0,sun:0xffe3bd,si:1.05,amb:.72,g1:0x8a9450,g2:0x66803f,fog:.0068,az:-1.2,el:.26,tint:0xd6d6ae,grass:0xc9c795},
-  snow:{n:'Snow',top:0x8fb2c9,hor:0xe9f0f3,sun:0xfff1dc,si:.95,amb:.85,g1:0xeef3f6,g2:0xd7e1e6,fog:.008,az:.8,el:.36,snow:1}
+  snow:{n:'Snow',top:0x8fb2c9,hor:0xe9f0f3,sun:0xfff1dc,si:.95,amb:.85,g1:0xeef3f6,g2:0xd7e1e6,fog:.008,az:.8,el:.36,snow:1},
+  june:{n:'Hot afternoon',sun:0xffefcf,si:1.3,amb:.66,g2:0x6f7f40,fog:.0036,az:-1.95,el:.66,tint:0xe6dca8,grass:0xdcd190},
+  winter:{n:'Cold low sun',sun:0xffdcaa,si:1,amb:.72,g2:0x6e6650,fog:.0062,az:.5,el:.2,tint:0xcfc4a0,grass:0xc4b88c,smoky:1},
+  predawn:{n:'Before sunrise',sun:0xffc9b0,si:.4,amb:.5,g2:0x4a4e44,fog:.0052,az:-2.6,el:.34,ex:.42,dim:1,tint:0xb9b8a8,grass:0xa8a888,smoky:1},
+  mist:{n:'Misty sunrise',sun:0xffd2a0,si:1,amb:.66,g2:0x56663c,fog:.0062,az:-.38,el:.15,ex:.74,glow:.55,tint:0xc4cba2,grass:0xb4c08a}
 };
-const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort'};
+const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort',breeds:'Hilltop fort above a harbour',maryes:'Stone wall and sunken road',landwall:'City walls with a breach',valley:'Wooded valley by a bay'};
+// Armies the player never fights for
+const FOE_ONLY=['confederate','confed','rebel','rebelgun','confedgun','longstreet'];
 const KITS = {
   marine:{n:'Marine rifleman',s:'On foot. The one you daydream about.',mult:3,hp:100,arm:{melee:1,shot:1,ball:1},eye:1.7,
     p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:.9}, f:{n:'A-10 gun run',cd:38}},
