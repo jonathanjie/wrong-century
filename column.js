@@ -17,10 +17,10 @@ const COLUMN=(()=>{
       z-=s0.len+(g.u==='wagon'?6.5:1.7); });
     build(); }
   // Men of an ambush lie scattered in cover, in bands of about thirty-five.
-  function start(b){ bands=[]; tickT=quiet=0; lastNote=-9; anyRaid=false; if(!b.column){ C=null; E=[]; carts=[]; } const by=new Map(); for(const s of men){ if(!s.w||!s.w.amb) continue; if(s.boss){ s.st='stand'; s.hold=true; continue; } (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s); }
+  function start(b){ bands=[]; tickT=quiet=0; lastNote=-9; lastCome=-99; anyRaid=false; if(!b.column){ C=null; E=[]; carts=[]; } const by=new Map(); for(const s of men){ if(!s.w||!s.w.amb) continue; if(s.boss){ s.st='stand'; s.hold=true; continue; } (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s); }
     for(const[w,L]of by){ const sd=Math.sin((w.a||0)*Math.PI/180)>=0?1:-1; L.sort((p,q)=>p.z-q.z); const k=Math.max(1,Math.round(L.length/(w.block?999:36))); for(let i=0;i<k;i++){ const A=L.slice(Math.round(i*L.length/k),Math.round((i+1)*L.length/k)),bd={L:A,w,side:sd,st:'lurk',t:1e9,ready:false,n:A.length,hit:0,contact:0}; A.forEach((s,j)=>{ s.band=bd; s.st='lurk'; s.x=sd>0?Math.max(39.5,s.x+rnd(-2.5,9)):Math.min(-42,s.x+rnd(-5,4)); s.x=laneX(s.x,-.5); s.z+=rnd(-1.6,1.6); for(let n=0;n<4&&T.L?.dense&&inTrunk(s.x,-1e9,s.z,.5);n++) s.x+=.9; s.hx=s.x; s.hz=s.z; s.yaw=s.hd=-sd*1.5708+rnd(-.4,.4); s.cr=.95; s.y=H(s.x,s.z); if(w.block) s.post={x:(j%14-6.5)*1.25+rnd(-.2,.2),z:(w.pz||118)+(j/14|0)*1.5}; }); bd.z=A[A.length>>1].z; bands.push(bd); } }
     total=Math.max(1,men.filter(s=>!s.side&&!s.d.meek).length); if(army&&C) army[0].n=total; }
-  function arrive(w){ for(const b of bands) if(b.w===w){ b.ready=true; b.t=rnd(0,4); } if(w.amb) for(const s of men) if(s.w===w&&s.boss){ s.hold=false; s.st='adv'; }
+  let lastCome=-99; function arrive(w){ lastCome=time; for(const b of bands) if(b.w===w){ b.ready=true; b.t=rnd(0,4); } if(w.amb) for(const s of men) if(s.w===w&&s.boss){ s.hold=false; s.st='adv'; }
     if(w.at==='tail'){ let z=1e9; for(const s of men) if(!s.side&&s.mc&&fit(s)) z=Math.min(z,s.z); if(z>1e8) z=0; z=Math.max(z,-170); const mv=o=>{ o.z+=z; o.x+=trk(o.z); }; for(const s of men) if(s.w===w){ mv(s); s.hx=s.x; s.hz=s.z; } for(const g of GR) if(g.w===w) mv(g); } }
 
   /* ---------- one man ---------- */
@@ -34,6 +34,7 @@ const COLUMN=(()=>{
   // Called from steer() in ranks.js every step. True = he goes where this says.
   function steer(s,T2,dd,dt){ if(s.band){ const b=s.band; if(s.st==='lurk'){ SV=0; SF=Math.atan2(trk(s.z)-s.x,rnd(-.01,.01)+(s.seed-.5)*18); return true; }
       if(s.st==='back'){ const ex=s.gx-s.x,ez=s.gz-s.z,e=Math.hypot(ex,ez); if(e<1.4){ if(s.thief) return true; s.st='lurk'; s.hx=s.x; s.hz=s.z; SV=0; return true; } SF=Math.atan2(ex,ez); SV=s.d.spd*1.32*(s.thief?.82:1); return true; }
+      if(s.up>.6&&s.st==='adv'){ SF=-b.side*1.5708; SV=s.d.spd*.8; return true; } // nobody stops on top of the palisade
       if(s.post&&s.st==='adv'&&!s.tp&&s.td>11&&b.st==='raid'){ const px=trk(s.post.z)+s.post.x,ex=px-s.x,ez=s.post.z-s.z,e=Math.hypot(ex,ez); if(e<.6){ SV=0; SF=Math.PI; } else { SF=Math.atan2(ex,ez); SV=Math.min(s.d.spd*1.05,e*2); } return true; } return false; }
     const g=s.mc; if(s.st!=='hold') return false; s.veer=null; s.rear=0; if(s.fetch){ const e=s.fetch,ex=e.x-s.x,ez=e.z-s.z; SF=Math.atan2(ex,ez); SV=Math.hypot(ex,ez)<.8?0:s.d.spd*1.3; return true; }
     slotOf(s); const ex=goal.x-s.x,ez=goal.z-s.z,e=Math.hypot(ex,ez),sl=(trk(goal.z+1)-trk(goal.z-1))/2; s.ls=0;
@@ -94,4 +95,8 @@ const COLUMN=(()=>{
     n=0; for(const e of E){ if(e.st==='lost'||e.st==='safe') continue; const s=e.by,dn=e.st==='down'; if(s&&s!=='P'&&mode!=='play'){ e.x=s.x-Math.cos(s.yaw)*.29+Math.sin(s.yaw)*.3; e.z=s.z+Math.sin(s.yaw)*.29+Math.cos(s.yaw)*.3; } M1.compose(v1.set(e.x,H(e.x,e.z)+(dn?.12:0),e.z),q1.setFromEuler(e1.set(dn?1.5:.03*Math.sin(time*2.1)+(e.st==='taken'?.5:0),s&&s!=='P'?s.yaw:e.x,.03*Math.sin(time*1.6+e.x))),one); set(mesh.eg,n++); } end(mesh.eg,n); }
 
   function step(dt){ if(!C&&!bands.length) return; if(C){ march(dt); roll(dt); eagles(dt); } if((tickT-=dt)>0) return; tickT=.25; if(C) look4(); direct(); }
-  return {form,start,arrive,step,steer,mind,draw,verdict,past:s=>T.L?.lo!==undefined&&(s.x>T.L.hi-1.5||s.x<T.L.lo+1.5),get eagles(){ return E; },get carts(){ return carts; },get bands(){ return bands; },get col(){ return C; },get total(){ return total; }}; })();
+  // A man of a band that has not been called on yet.
+  const unseen=s=>!!s.band&&!s.band.ready;
+  // The tribes do not give up while somebody is still on his way, nor in the half minute after the last of them has come.
+  const fresh=()=>time-lastCome<25;
+  return {unseen,fresh,form,start,arrive,step,steer,mind,draw,verdict,past:s=>T.L?.lo!==undefined&&(s.x>T.L.hi-1.5||s.x<T.L.lo+1.5),get eagles(){ return E; },get carts(){ return carts; },get bands(){ return bands; },get col(){ return C; },get total(){ return total; }}; })();
