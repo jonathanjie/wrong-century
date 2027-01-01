@@ -43,7 +43,7 @@ const BATTLES = [
 // A march, not a line: column.js reads column, once, amb, vol, at, ruse and block. z moves a wave along the road.
 { id:'teutoburg', name:'Teutoburg Forest', year:'AD 9', place:'Between hill and bog, Germania', side:'the Romans', foe:'Arminius and the tribes',
   terrain:'narrows', sky:'forest', once:1, brk:.3, yaw:.95,
-  fact:'Arminius, a Cheruscan prince and Roman officer, lured Varus and three legions into an ambush that lasted days. Strung out among wagons, trees, bog and rain, almost all were killed or captured. The legions’ numbers were never used again.',
+  fact:'Arminius, a Cheruscan prince and Roman officer, lured Varus and three legions into an ambush that lasted days. Strung out among wagons, trees, bog and rain, almost all were killed or captured. The legions’ numbers were never used again. Archaeologists still argue about who built the wall.',
   goal:'There is no front. Keep the column moving and the eagles upright.',
   allies:[],
   column:{from:58,speed:.6,lull:1.15,exit:135,share:.6,seg:[{u:'auxarcher',n:20,w:4},{u:'auxcav',n:16,w:4},{u:'legionary9',n:70,w:5,eagle:'XIX'},{u:'wagon',n:2,w:1},{u:'varusstaff',n:12,w:4},{u:'legionary9',n:80,w:5,eagle:'XVIII'},{u:'mule',n:12,w:2},{u:'wagon',n:3,w:1},{u:'follower',n:36,w:4},{u:'legionary9',n:80,w:5,eagle:'XVII'},{u:'auxfoot',n:30,w:5}]},
