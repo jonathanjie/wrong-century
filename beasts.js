@@ -4,8 +4,8 @@
 // What the rules rest on:
 // - A bullet that reaches the brain drops an elephant where it stands, but the brain is small and sits behind a hand's breadth or more of bone and
 //   tusk root. Heart and lungs kill too, after it has run on for a while. An elephant cannot walk on three legs.
-// - Ancient writers say again and again that a wounded or driverless elephant trampled whoever was nearest, mostly its own side (Polybius 5.84,
-//   Livy 27.14 and 30.33). At Heraclea itself one wounded elephant threw the others into confusion and stopped the pursuit (Zonaras 8.3).
+// - Ancient writers say again and again that a wounded or driverless elephant trampled whoever was nearest, often its own side: Panormus
+//   (Polybius 1.40), and Pyrrhus's own elephants at Beneventum, five years after Heraclea (Plutarch, Pyrrhus 25). At Heraclea itself one wounded elephant threw the others into confusion and stopped the pursuit (Zonaras 8.3).
 // - Livy (27.49) gives the drivers a chisel and mallet to kill a beast that had turned, and says Hasdrubal, who died at the Metaurus in 207 BC, was the first
 //   to order it. No battle here is late enough, so no driver here has one.
 const BEAST=(()=>{
@@ -17,6 +17,7 @@ const BEAST=(()=>{
     bone:w=>w.dmg<2?.2:w.dmg<3?.4:1,                       // a leg breaks at 1
     bleed:{heart:.05,lung:.017,gut:.0016},                 // share of its blood lost each second, for each hit, times the round's weight
     fear:w=>w.dmg<2?.04:w.dmg<3?.06:.16,
+    slip:.07,                                               // share of its own side in its path that a driven elephant at a run does not miss
     wild:.27,nervy:.62,steady:.05,                         // nerve below which it bolts or shows fear; what a driver gives back each second
     tyres:[15,27] };                                       // seconds it can run wild
   // Where things are on the standing animal, and which bone carries them: ell = ellipsoid, cap = capsule, disc = flat ear, box.
@@ -35,7 +36,7 @@ const BEAST=(()=>{
     {id:'man',n:1,b:9,k:'cap',a:[-.22,4.2,-.05],e:[-.22,4.72,-.04],r:.19},{id:'man',n:1,head:1,b:9,k:'cap',a:[-.22,4.94,-.01],e:[-.22,5.0,-.01],r:.12},
     {id:'man',n:2,b:12,k:'cap',a:[.28,4.2,-.62],e:[.28,4.72,-.61],r:.19},{id:'man',n:2,head:1,b:12,k:'cap',a:[.28,4.94,-.58],e:[.28,5.0,-.58],r:.12} ];
   const SEAT=[[0,2.5,1.3],[-.22,3.3,-.05],[.28,3.3,-.62]],WHO=['mahout','elecrew','elebow']; // where each rider's feet would be if he stood
-  const PI=Math.PI,sm=ease,U0=()=>({m:'walk',t:0,blood:1,drain:0,leg:[0,0,0,0],lame:0,men:[1,1,1],dir:null,fx:0,fz:0,side:0,sink:0,over:0,wind:0,v:0,turn:0,bow:rnd(1,4),jav:rnd(2,6),hits:[],ear:0,up:0,head:0,hy:0,tz:0,swing:0,look:0,sway:0,stall:0,ppT:0,mine:false});
+  const PI=Math.PI,sm=ease,U0=()=>({trod:[0,0],m:'walk',t:0,blood:1,drain:0,leg:[0,0,0,0],lame:0,men:[1,1,1],dir:null,fx:0,fz:0,side:0,sink:0,over:0,wind:0,v:0,turn:0,bow:rnd(1,4),jav:rnd(2,6),hits:[],ear:0,up:0,head:0,hy:0,tz:0,swing:0,look:0,sway:0,stall:0,ppT:0,mine:false});
   const of=s=>s.b||(s.b=U0());
 
   /* ---- the pose: a row of bone matrices, like everybody else's ---- */
@@ -139,7 +140,7 @@ const BEAST=(()=>{
     b.ear=lerp(b.ear,wild||b.m==='charge'?1:s.nv<B.nervy?.75:0,1-Math.exp(-dt*3)); const upW=wild?(b.wind>3?.75+.25*Math.sin(time*1.1+s.seed*20):0):b.m==='charge'?.45:s.nv<B.nervy?.35+.3*Math.sin(time*.8+s.seed*20):0; b.up=lerp(b.up,Math.max(0,upW)*(b.swing?.4:1),1-Math.exp(-dt*3.5)); b.head=lerp(b.head,wild?-.16:b.m==='charge'?-.02:s.nv<B.nervy?-.1:.03,1-Math.exp(-dt*3));
     b.swT=Math.max(0,(b.swT||0)-dt); b.swing=b.swT>0?Math.sin((1-b.swT/.9)*2*PI)*1.3:0; b.hy=lerp(b.hy,clamp(b.turn*.5,-.4,.4)+b.swing*.25,1-Math.exp(-dt*6));
     let want=0,dir=s.yaw; const wm=b.m;
-    if(wild){ b.wind-=dt; if(b.t<0){ b.t=rnd(2,4.5); b.dir+=rnd(-.5,.5)*(own?.6:1.3); } dir=b.dir; want=b.wind>0?B.panic*(.75+.25*clamp(b.wind/6,0,1)):B.tired; if(own&&b.wind<4&&s.nv>.6&&b.blood>.5){ s.st=s.side||!s.hold?'adv':'hold'; b.m='walk'; b.t=3; if(army[s.side].broke) s.st='flee'; } if(!own&&b.wind<0){ const e=Math.hypot(s.x,s.z); if(e>1&&b.t<1) b.dir=Math.atan2(s.x,s.z)+rnd(-.3,.3); } }
+    if(wild){ b.wind-=dt; if(b.t<0){ b.t=rnd(2,4.5); b.dir+=own?rnd(-.3,.3):rnd(-1.25,1.25); } dir=b.dir; want=b.wind>0?B.panic*(.75+.25*clamp(b.wind/6,0,1)):B.tired; if(own&&b.wind<4&&s.nv>.6&&b.blood>.5){ s.st=s.side||!s.hold?'adv':'hold'; b.m='walk'; b.t=3; if(army[s.side].broke) s.st='flee'; } if(!own&&b.wind<0){ const e=Math.hypot(s.x,s.z); if(e>1&&b.t<1) b.dir=Math.atan2(s.x,s.z)+rnd(-.3,.3); } }
     else if(b.m==='lost'){ want=.9; if(b.t<-.01){ if(Math.random()<.6||s.nv<.5) { b.fx=b.fx||Math.sin(s.hd+PI); b.fz=b.fz||Math.cos(s.hd+PI); bolt(s); } else { b.t=rnd(4,8); b.dir=s.hd+PI+rnd(-.6,.6); } } dir=b.dir??s.yaw; }
     else { const r=mind(s,b,dt); want=r[0]; dir=r[1]; }
     if(army[s.side].broke&&!wild&&own){ b.fx=Math.sin(s.hd+PI); b.fz=Math.cos(s.hd+PI); b.mine=false; bolt(s); b.wind=4; }
@@ -158,15 +159,15 @@ const BEAST=(()=>{
   const seen=q=>1.15-q.disc*.3;
   function tread(s,b,dt){ const S=Math.sin(s.yaw),C=Math.cos(s.yaw),v=b.v,wild=s.st==='flee'; if(v<.7&&!b.swT) { guard(s,b,dt,S,C); return; } const now=(b.look3=(b.look3||0)-dt)<0; if(now) b.look3=.16; const far=now?5+v*1.5:2.9,a0=gi(s.x-far),a1=gi(s.x+far),c0=gi(s.z-far),c1=gi(s.z+far); let bodies=0;
     for(let j=c0;j<=c1;j++) for(let i=a0;i<=a1;i++) for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(!q||q===s||q.d.beast||!live(q)) continue; const ex=q.x-s.x,ez=q.z-s.z,f=ex*S+ez*C,w=ex*C-ez*S,aw=Math.abs(w),foe=q.side!==s.side||wild; if(f>-2.1&&f<3+.1*v&&aw<1.02+q.d.r*.7){
-          if(q.tr>time){ shove(q,C*Math.sign(w||1)*.35,-S*Math.sign(w||1)*.35,1); continue; } if(!foe&&v<3.4){ shove(q,C*Math.sign(w||.1)+S*.2,-S*Math.sign(w||.1)+C*.2,2.2); q.tr=time+.25; continue; }
+          if(q.tr>time){ shove(q,C*Math.sign(w||1)*.35,-S*Math.sign(w||1)*.35,1); continue; } if(!foe&&(v<3.4||Math.random()>B.slip)){ shove(q,C*Math.sign(w||.1)+S*.2,-S*Math.sign(w||.1)+C*.2,2.2); q.tr=time+.25; continue; }
           q.tr=time+1.6; bodies++; const hard=clamp((v-1.2)/3.5,0,1); if(q.d.h<2){ if(Math.random()<hard*(aw<.75?.62:.3)*(q.dg>time?.45:1)){ const fl=Math.random()<.4; kill(q,{beast:1,v:fl?[S*v*.8+C*Math.sign(w)*rnd(1,4),rnd(2,5.5),C*v*.8-S*Math.sign(w)*rnd(1,4)]:[S*v*.5,rnd(.2,1),C*v*.5]}); felledBy(s,b,q); } else { shove(q,C*Math.sign(w||.1)+S*.35,-S*Math.sign(w||.1)+C*.35,rnd(3.5,6)*hard+1.5); q.flinch=1; q.nv-=.16*seen(q); } } else { if(Math.random()<hard*.3) hurt(q,2,{beast:1,v:[S*v*.6,2,C*v*.6]}); baulk(q,s.yaw+(w>0?1.2:-1.2)*-1+rnd(-.4,.4),rnd(2,3.5)); }
           ruin(q.g,wild||foe?.011:0); }
         else if(now&&f>0&&f<3+v*(wild?1.4:.9)&&aw<1.9&&(wild||foe)&&v>2){ if(!(q.dg>time)&&Math.random()<(wild?.14:.09)*(Math.cos(q.yaw-s.yaw)>.3?.3:1)){ /* he has to see it coming */ q.dg=time+.6; } if(q.dg>time){ const k=Math.sign(w||q.seed-.5); shove(q,C*k,-S*k,q.d.h>2?6:2.6); q.flinch=Math.max(q.flinch||0,.38); } if(Math.random()<.2) q.nv-=.03*seen(q); } }
     // it ploughs in, and the press slows it
     if(bodies) b.v=Math.max(wild?2.2:.6,b.v-bodies*(wild?.16:.3)*(1-.3*Math.min(1,v/6))); guard(s,b,dt,S,C); if(now) frighten(s,wild); }
-  function felledBy(s,b,q){ if(b.cause&&q.side){ stats.tram=(stats.tram||0)+1; stats.kills++; } if(Math.random()<.5) puff(q.x,q.y+.4,q.z,0,.8,0,{c:DUST(),s:.8,gr:1.5,l:.8,a:.35}); }
+  function felledBy(s,b,q){ b.trod[q.side===s.side?1:0]++; if(b.cause&&q.side){ stats.tram=(stats.tram||0)+1; stats.kills++; } if(Math.random()<.5) puff(q.x,q.y+.4,q.z,0,.8,0,{c:DUST(),s:.8,gr:1.5,l:.8,a:.35}); }
   // The company it runs through loses its order and much of its nerve; those beside it see that.
-  function ruin(g,n){ if(!g||!g.on||!n) return; g.scare=Math.min(.45,g.scare+n); g.open=Math.min(1,(g.open||0)+.03); for(const o of HOT[g.side]) if(o!==g&&Math.hypot(o.x-g.x,o.z-g.z)<46) o.scare=Math.min(.3,o.scare+n*.22); }
+  function ruin(g,n){ if(!g||!g.on||!n) return; g.scare=Math.min(.45,g.scare+n); g.open=Math.min(1,(g.open||0)+.09); for(const o of HOT[g.side]) if(o!==g&&Math.hypot(o.x-g.x,o.z-g.z)<46) o.scare=Math.min(.3,o.scare+n*.22); }
   function frighten(s,wild){ for(const q of men) if(q.d.horse&&!q.boss&&live(q)&&!q.veer&&(wild||q.side!==s.side)){ const d=Math.hypot(q.x-s.x,q.z-s.z); if(d<15&&Math.random()<.1) baulk(q,Math.atan2(q.x-s.x,q.z-s.z)+rnd(-.5,.5),rnd(2,4)); } }
   // You are in its way too.
   function guard(s,b,dt,S,C){ if(!playerBody()||kitId==='apache') return; const tk=kitId==='tank',ex=P.x-s.x,ez=P.z-s.z,f=ex*S+ez*C,w=ex*C-ez*S,R=1.05+(tk?1.9:.4),F=tk?4.6:3.1; if(f<-2.2-(tk?1.5:0)||f>F||Math.abs(w)>R) return; const k=w>0?1:-1; if(tk){ shove(s,-ex/Math.hypot(ex,ez),-ez/Math.hypot(ex,ez),.9); b.v*=.94; } else { P.x+=C*k*Math.min(R-Math.abs(w),dt*5); P.z-=S*k*Math.min(R-Math.abs(w),dt*5); } if(b.v>1.6&&time>b.ppT&&(s.side||s.st==='flee')){ b.ppT=time+1; damage(clamp(b.v*11,18,62)*K.arm.melee,s); if(!tk){ P.vx+=S*b.v; P.vz+=C*b.v; } } }
@@ -199,5 +200,5 @@ const BEAST=(()=>{
   let told=[]; const tell=k=>{ stats[k]=(stats[k]||0)+1; told.push({k,t:time}); },news=()=>{ told=told.filter(e=>e.t<=time&&time-e.t<2.4); return told.map(e=>e.k); };
   const prize=()=>(stats.mahout||0)*40+(stats.ramp||0)*120+(stats.tram||0)*4+(stats.beast||0)*90;
   const reset=()=>{ told=[]; wl.length=0; wi=0; nextRow=0; herd=[]; herdOf=null; herdN=0; };
-  return {data:B,zones:Z,rig,of,row,send,trace,shot,harm,step,reset,drawWounds,news,tell:k=>tell(k),prize,pose,WHO,SEAT,die,get herd(){ return list(); }};
+  return {data:B,zones:Z,rig,of,lose,bolt,row,send,trace,shot,harm,step,reset,drawWounds,news,tell:k=>tell(k),prize,pose,WHO,SEAT,die,get herd(){ return list(); }};
 })();
