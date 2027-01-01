@@ -3,7 +3,8 @@
 // (0 = ahead, 180 = behind, 90 = your left), d = distance in metres, w = men per rank,
 // ring = spread all the way around you, hold = stands its ground instead of advancing.
 // once = comes in the first pass only, veil = armour hidden under hides for so many seconds. square = the allies form a hollow square (by the
-// role of each unit), drums = drums instead of a horn when a wave arrives. one (on allies) = not scaled with the graphics setting.
+// role of each unit), drums = drums instead of a horn when a wave arrives. first (on a boss) = comes in the first pass.
+// one (on allies) = not scaled with the graphics setting.
 // allies: x, z = where the front rank stands, if not in the usual place.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
@@ -50,7 +51,7 @@ const BATTLES = [
   waves:[{t:0,u:'cataphract',n:30,a:0,d:108,w:15,veil:12},{t:20,u:'harcher',n:60,a:50,d:112,w:12,msg:'They are riding around us'},{t:20,u:'harcher',n:60,a:-50,d:112,w:12,once:1},
     {t:45,u:'harcher',n:48,a:180,d:112,w:12,once:1,msg:'Horse archers behind you. The ring is closed'},{t:50,u:'pcamel',n:12,a:24,d:122,w:4,gap:4,hold:1,once:1,msg:'Camels behind the rise. They are carrying arrows'},
     {t:95,u:'osrhoene',n:30,a:165,d:110,w:10,once:1,msg:'Our guides have changed sides'},{t:125,u:'cataphract',n:40,a:0,d:112,w:20,msg:'The armoured horse comes in'}],
-  boss:{name:'Surena',t:125,a:0,d:122,u:'surena'},
+  boss:{name:'Surena',first:1,t:125,a:0,d:122,u:'surena'},
   barks:['“They will run out of arrows.” “Then who are the camels for?”','“They are running away!” “They are still shooting.” “Backwards?”','“The guide said there would be shade.” “Where is the guide?”','“Lock shields!” “Against which side?” “Yes!”','“Is that thunder?” “It has bells on.”'],
   win:['The arrows run out','Surena went home with a great many camels and a great deal to explain. Rome kept its eagles, so Augustus never had to negotiate for them, and had to find something else to put on the coins.'],
   lose:['The camels come back','They kept coming back, all afternoon, fully loaded. Somewhere in Ctesiphon a clerk listed the day’s finds: eagles, shields, and one green helmet, purpose unknown.'] },

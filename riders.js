@@ -58,10 +58,10 @@ const RIDERS=(()=>{
   const quiv=p=>{ let n=0,q=0; for(const s of p.m) if(s.qv!==undefined&&fit(s)){ n++; q+=s.qv; } return n?q/n:0; };
   const stock=()=>strings.filter(c=>c.m.some(s=>(live(s)||s.st==='wait')&&!s.bolt)),go=(p,m,t)=>{ p.mode=m; p.t=t; };
   function party(p,dt){
-    if(!p.w.done||p.gone) return; let n=0,nv=0,far=0; for(const s of p.m) if(fit(s)){ n++; nv+=s.nv; } if(!n){ p.gone=1; return; } nv/=n;
+    if(!p.w.done||p.gone) return; let n=0,nv=0,far=0; for(const s of p.m) if(fit(s)){ n++; nv+=s.nv; } if(!n){ p.gone=1; return; } nv/=n; p.hurt=(p.hurt||0)*Math.exp(-dt/4)+Math.max(0,(p.n||n)-n); p.n=n;
     if(!fit(p.lead)){ p.lead=p.m.find(fit); p.wav=3; p.m=p.m.filter(s=>s.st!=='dead'); p.m.sort((a,b)=>a.k-b.k).forEach((s,i)=>s.k=i); } p.wav-=dt; p.t-=dt;
     if(p.mode==='scatter'){ p.v=0; if(p.t<0){ let x=0,z=0; for(const s of p.m) if(fit(s)){ x+=s.x; z+=s.z; s.nv=Math.max(s.nv,.82); s.veer=null; } p.x=x/n; p.z=z/n; p.hd=ang(p.x,p.z)+p.dir*1.57; p.trail=Array.from({length:90},(_,t)=>({x:p.x-Math.sin(p.hd)*t*.3,z:p.z-Math.cos(p.hd)*t*.3,h:p.hd})); p.out=108; go(p,n<4?'dry':'ring',rnd(7,12)); } return; }
-    if(nv<.5-.07*Math.min(4,p.hab)&&p.mode!=='dry'){ p.hab++; go(p,'scatter',rnd(4.5,7)); for(const s of p.m){ s.sa=ang(s.x-P.x,s.z-P.z)+rnd(-.7,.7); s.bow=undefined; } return; }
+    if((nv<.6-.07*Math.min(4,p.hab)||p.hurt>1.6+.6*Math.min(4,p.hab))&&p.mode!=='dry'){ p.hab++; p.hurt=0; p.C={x:0,z:0}; go(p,'scatter',rnd(4.5,7)); for(const s of p.m){ s.sa=ang(s.x-P.x,s.z-P.z)+rnd(-.7,.7); s.bow=undefined; } return; }
     const C=p.C,rx=p.x-C.x,rz=p.z-C.z,r=Math.hypot(rx,rz)||1,a=ang(rx,rz),round=(R,d,k=15,m=.9)=>a+d*(1.571+clamp((r-R)/k,-1,1)*m); let hd=p.hd,v=7,turn=.95; const q=quiv(p);
     switch(p.mode){
       case'ring': { const R=p.out||p.lane; if(p.out&&(p.out-=dt*3)<p.lane) p.out=0; hd=round(R,p.dir); if(q<=2&&p.t>0&&p.t<5&&!stock().length&&q>0) p.t=0; if(q<=2&&stock().length&&strings[0].m[0].w.done) go(p,'fill',60); else if(q<.4&&!p.out&&!stock().length){ go(p,'dry',rnd(6,10)); } else if(p.t<0&&!p.out&&q>.3){ go(p,'run',9); } break; }
@@ -71,7 +71,7 @@ const RIDERS=(()=>{
       case'fill': { const S=stock(); if(!S.length){ go(p,'ring',3); break; } let b=S[0]; for(const c of S) if(Math.hypot(c.x-p.x,c.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)) b=c; p.S=b; const ca=ang(b.x,b.z),A=ang(p.x,p.z),e=wrap(ca-A),l=Math.hypot(b.x-p.x,b.z-p.z); v=8; if(l<8) go(p,'load',6.5); else if(Math.abs(e)>.34&&l>34) hd=A+Math.sign(e)*(1.571+clamp((Math.hypot(p.x,p.z)-103)/12,-1,1)*.9); else { hd=ang(b.x-p.x,b.z-p.z); turn=1.6; } break; }
       case'load': v=0; if(p.t<0){ const k=Math.min(1,stock().length/Math.max(1,strings.length)); for(const s of p.m) if(s.qv!==undefined&&fit(s)) s.qv=Math.max(s.qv,Math.round(s.d.quiver*k*rnd(.75,1))); p.hd=ang(p.x,p.z)+p.dir*1.9; go(p,'ring',rnd(4,9)); } break;
       case'dry': { const A=ang(p.x,p.z),R=Math.hypot(p.x,p.z); v=p.t>0?5:6.5; hd=p.t>0?A+p.dir*(1.571+clamp((R-110)/15,-1,1)*.9):A; break; }
-      case'lure': { const T=sortie?.m.filter(fit)||[]; let g=99; for(const s of T) g=Math.min(g,Math.hypot(s.x-p.x,s.z-p.z)); v=clamp(9+(24-g)*.45,5.5,12); hd=ang(-112-p.x,92-p.z); turn=1.3; if(!T.length) go(p,'ring',5); break; }
+      case'lure': { const T=sortie?.m.filter(fit)||[]; let g=99; for(const s of T) g=Math.min(g,Math.hypot(s.x-p.x,s.z-p.z)); v=clamp(9+(24-g)*.45,5.5,12); hd=ang(-112-p.x,92-p.z); turn=1.3; if(!T.length||sortie.hem||sortie.end||time-sortie.t>45) go(p,'ring',5); break; }
       case'hem': hd=round(p.R,1,9,.8); v=9; turn=1.5; if(p.t<0||q<.5){ p.C={x:0,z:0}; p.out=r>60?108:0; go(p,q<=2?'ring':'away',3); } break; }
     // nobody rides up to a man with a gun, or to a tank
     if(P.alive&&mode==='play'&&kitId!=='apache'&&p.mode!=='load'){ const ex=p.x-P.x,ez=p.z-P.z,e=Math.hypot(ex,ez),D=kitId==='tank'?40:22; if(e<D){ hd=ang(ex,ez)+.3; v=Math.max(v,10); turn=1.6; if(p.mode==='fill'&&e<14) go(p,'ring',4); } }

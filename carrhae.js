@@ -22,8 +22,8 @@ LANDS.steppe={lane:150,bare:.74,sz:1.05,at:{ally:0,eye:[-2.5,5],tank:[-25,23],ap
   raw(x,z){ const g=x>14&&x<82&&z>10&&z<116?1-sst(1.6,4.6,gullyD(x,z)[0]):0,p=.55*(1-sst(6,16,Math.hypot(x-50,z-111))),q=.5*(1-sst(7,15,Math.max(Math.abs(x),Math.abs(z)))); return Math.min(1,Math.max(SAND(x,z),g*.85,p,q,.8*(1-sst(1,4,Math.abs(z+115+4*Math.sin(x*.045)))))); },
   far:()=>.16,
   // thorn and tamarisk, waist high, in a few patches; a line of green along the stream behind
-  trees(add,q,tint){ const C=[[-42,48],[36,62],[-30,92],[88,38],[-112,22],[104,-28],[62,-66],[-54,-50],[-20,-82],[118,92]]; for(const[x,z]of C) for(let i=0;i<9*q;i++){ const a=rnd(6.28),r=Math.sqrt(rnd(1))*5.5; add(0,x+Math.cos(a)*r,z+Math.sin(a)*r,rnd(1.3,2.3),.36,0xcdbf96); }
-    for(let i=0;i<70*q;i++){ const x=rnd(-170,170); add(0,x,-115-4*Math.sin(x*.045)+rnd(-3.2,3.2),rnd(1.2,2.6),.34,tint()); } for(let i=0;i<46*q;i++){ const a=rnd(6.28),r=rnd(165,250); add(0,Math.sin(a)*r,Math.cos(a)*r,rnd(1.5,2.8),.36,0xc4b78e); } },
+  trees(add,q,tint){ const C=[[-42,48],[36,62],[-30,92],[88,38],[-112,22],[104,-28],[62,-66],[-54,-50],[-20,-82],[118,92]]; for(const[x,z]of C) for(let i=0;i<9*q;i++){ const a=rnd(6.28),r=Math.sqrt(rnd(1))*5.5; const k=i%5<3; add(k?2:0,x+Math.cos(a)*r,z+Math.sin(a)*r,k?rnd(1.5,2.6):rnd(1.1,1.8),k?.42:.36,k?0xd8c8a0:0xffffff); }
+    for(let i=0;i<70*q;i++){ const x=rnd(-170,170); add(0,x,-115-4*Math.sin(x*.045)+rnd(-3.2,3.2),rnd(1.2,2.6),.34,tint()); } for(let i=0;i<46*q;i++){ const a=rnd(6.28),r=rnd(165,250); add(0,Math.sin(a)*r,Math.cos(a)*r,rnd(1.5,2.8),.36,0xfff4d8); } },
   worn(w){ for(let i=0;i<60;i++) w(rnd(-13,13),rnd(-13,13),rnd(3,5),.5); for(let i=0;i<34;i++) w(50+rnd(-11,11),111+rnd(-9,9),rnd(3,5),.5); for(let i=0;i<120;i++){ const a=i/120*6.283,r=rnd(70,90); w(Math.sin(a)*r,Math.cos(a)*r,rnd(4,7),.28); } for(let z=-125;z<-15;z+=3) w(rnd(-9,9),z,rnd(4,6),.4); },
   build(hi){ const K=new Kit(),wood=0x7a6344,hide=0x8d7350,cloth=[0x9a8c6c,0x8a7a5c,0xa39470,0x7c6c50];
     // the wagon in the middle of the square: the one place from which a man on foot sees over four ranks. A box to step on behind it
