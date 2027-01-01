@@ -13,7 +13,7 @@ Three.js, no build step. Serve the folder and open it:
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
-| `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early |
+| `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
 | `horde.js` | Drawing armies of thousands: which body each man gets by distance, the light bodies for far men, shadows on the ground, company standards |
@@ -46,6 +46,12 @@ About 5,000 to 6,000 men stand on the field on high quality, 3,000 on medium and
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
 
 You can also build a battle inside the game and share it as a code that starts with `WC1.`.
+
+Only the men who die near you fall with full physics. The rest take the pose of a body that has already settled, turned their own way and laid along the slope.
+
+If a machine falls behind, everybody is drawn a little more simply, and then the detail setting drops. Nobody is taken off the field in the middle of a battle. The next battle is drawn up with fewer men, and the numbers return once the machine keeps up.
+
+The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
 
 ## Rebuilding the assets
 

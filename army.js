@@ -156,7 +156,7 @@ const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>cl
 let stabT=0;
 function stab(s){ stabT=Math.max(stabT,time-.6); if(stabT>time) return; stabT+=s.d.h>4?.3:.12; damage((s.d.h>4?55:s.d.h>2?17:9)*K.arm.melee,s); }
 function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0); let shooters=0;
-  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'){ if(s.done&&!(s.rag>=0)&&!s.late&&(s.x-camera.position.x)**2+(s.z-camera.position.z)**2>900) RAG.lay(s); continue; } if(st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
+  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'){ if(s.done&&!(s.rag>=0)&&!s.late) RAG.lay(s); continue; } if(st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
   const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,12/(shooters+1)); }
 function farFoe(s){ const Q=SQ[1-s.side],a=ci(s.x),b=ci(s.z); let best=null,bd=1e9,stop=CN2; for(let r=0;r<stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=CN2) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=CN2) continue; const k=Q[j*CN2+i]; if(k<0) continue; const q=men[k]; if(!q||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd){ bd=e; best=q; if(stop===CN2) stop=r+2; } } } return best; }
 function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
@@ -224,6 +224,8 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
 const DEADLY=.11;
 const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal());
+// A volley is hundreds of shots in the same moment. Let through as many as an ear can tell apart: nearly all close by, few from afar.
+function bang(e,x,z){ if(time<bangT||time-bangT>(e<20?.04:e<60?.08:.14)){ bangT=time; Snd.musket(e,x,z); } }
 // With friendly fire on you must often hold your fire. In return your own side fights harder while you keep felling the enemy. Stand idle and it does not.
 const zeal=()=>OWN.on()?stats.zeal:0;
 function blow(s,q){ if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
@@ -234,7 +236,7 @@ let bangs=0,bangT=0;
 function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); return; }
   if(k==='arrow'){ s.shotAt=time; s.atk=0; if(Math.random()<(shots.length<500?.5:.2)) loose(s,T2,dd); return; }
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
-  if(time<bangT||time-bangT>.13){ bangT=time; Snd.musket(e,s.x,s.z); }
+  bang(e,s.x,s.z);
   if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
   let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06-.024*zeal():.11+.035*zeal())*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 

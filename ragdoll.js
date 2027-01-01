@@ -29,7 +29,7 @@ const RAG=(()=>{
     for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&u!=='cannon') spec(u);
     world.step(); }
   // The browser runs code slowly until it has seen it at work, so the first explosion used to stall. Rehearse one while loading, then wipe it.
-  let hot=false; function rehearse(){ if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&u!=='cannon'),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
+  let hot=false; function rehearse(){ if(world) stock(); if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&u!=='cannon'),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
     for(let i=0;i<n;i++){ const s=soldier(us[i%us.length],1,x+i%4*.9,z+(i>>2)*.9,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; make(s,i%2?{v:[rnd(-5,5),rnd(3,7),rnd(-5,5)]}:{bx:0,bz:1,hy:1.3,f:3}); } throwClods(x,z,5); for(let i=0;i<50;i++){ if(i===25) blast(x+1,H(x,z),z+1,5,1); step(1/60); } draw(); reset();
   }
 
@@ -86,8 +86,8 @@ const RAG=(()=>{
     return make(s,o); }
   const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
   const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
-  function make(s,o){
-    s.late=false; if(!world||!near(s)||!room()) return false; fresh++;
+  function make(s,o,sure){
+    s.late=false; if(!world||!sure&&(!near(s)||!room())) return false; fresh++;
     const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y,s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=ANIM.bones(s),head=o.hy>1.5&&s.d.h<2,drop={};
     // a helmet usually stays on and a strapped shield often does; the rest is dropped
     if(sp.S.some(p=>p.b===13)&&Math.random()>(o.v?.55:head?.6:.12)) drop[13]=2; if(sp.S.some(p=>p.b===12)&&Math.random()<(o.v?.25:.5)) drop[12]=4; if(s.d.s.weapon==='bow') drop[12]=11; // the string stays on the bow
@@ -106,6 +106,10 @@ const RAG=(()=>{
   // RING rows are the real ones and the rows after them this small collection. Each is turned his own way and laid along the slope.
   const lib={}; let shelf=RING; const tilt=(x,z,a)=>{ const c=Math.cos(a),n=Math.sin(a),e=.6; return [(H(x+n*e,z+c*e)-H(x-n*e,z-c*e))/2/e,(H(x+c*e,z-n*e)-H(x-c*e,z+n*e))/2/e]; };
   function learn(r,row){ const s=r.s,L=lib[s.u]??=[]; if(L.length>5||shelf>=ROWS||s.d.h>4) return; const h=s.ay-ground(s.ax,s.az),[a,b]=tilt(s.ax,s.az,0); if(h>(r.sp.ride?.9:.3)||h<-.05||Math.hypot(a,b)>.13) return; const n=shelf++; data.copyWithin(n*W*4,row*W*4,(row+1)*W*4); const one=mkT(data.subarray(n*W*4,(n+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,n),one,tex); one.dispose(); L.push({row:n,h}); }
+  // In the menu, one kind at a time, and the rest when a battle starts: let a few of each new kind fall on level ground, so that the first far dead have something to go by.
+  const tried=new Set(); function stock(most=99){ if(!world) return; const us=[...new Set(men.map(s=>s.u==='cannon'?'french':s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&!tried.has(u)&&!(lib[u]?.length>1)).slice(0,most),n=gfx==='low'?2:3; if(!us.length||shelf>=ROWS) return; for(const u of us) tried.add(u); let x=0,z=0,best=9; for(let i=0;i<80;i++){ const a=i*2.4,d=4+i*.9,px=P.x+Math.cos(a)*d,pz=P.z+Math.sin(a)*d; let w=Math.max(0,d-40)*.001; for(let q=0;q<9;q++){ const[u,v]=tilt(px+(q%3-1)*4,pz+((q/3|0)-1)*4,0); w=Math.max(w,Math.hypot(u,v)); } if(w<best){ best=w; x=px; z=pz; } }
+    for(let k=0;k<us.length;k+=6){ const L=[]; us.slice(k,k+6).forEach((u,i)=>{ for(let j=0;j<n;j++){ const s=soldier(u,1,x+(i-2.5)*2.2,z+(j-1)*2.6,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; if(free.length&&make(s,j===1?{bx:0,bz:1,hy:1.3,f:3}:{dir:rnd(6.28),hy:rnd(.8,1.4)},true)) L.push(live[live.length-1]); } });
+      for(let i=0;i<150;i++){ world.timestep=1/50; world.step(); if(i===20) for(const r of L) part(r); if(i===100) for(const r of L) for(const e of r.B){ e.b.setLinearDamping(1.2); e.b.setAngularDamping(5); } } for(const r of L){ write(r); if(isFinite(r.s.ay)) learn(r,r.slot); wipe(r); } } }
   function lay(s){ if(s.late||s.air||s.rag>=0||s.d.h>4||!s.d.s||s.u==='cannon') return false; let L=lib[s.u]; if(!L||!L.length){ const ride=!!s.d.horse,two=/musket|rifle|mg|bow|pike/.test(s.d.s.weapon||''),K=Object.keys(lib).filter(u=>lib[u].length&&!!UNITS[u].horse===ride),k=K.find(u=>/musket|rifle|mg|bow|pike/.test(UNITS[u].s.weapon||'')===two)||K[0]; if(!k) return false; L=lib[k]; }
     const e=L[Math.floor(s.seed*997)%L.length]; s.lib=true; s.rag=e.row; s.yaw=s.seed*81.7%6.2832; const[a,b]=tilt(s.x,s.z,s.yaw); s.pitch=-Math.atan(a); s.roll=Math.atan(b); s.ax=s.x; s.az=s.z; s.ay=s.y=H(s.x,s.z)+e.h; s.dt=9; s.done=true; return true; }
   function wake(s){ const l=s.lie; if(!l||!room()) return null; const m=new Map(l.at.map(a=>[a[0],a])); if(baked[s.rag]===s) baked[s.rag]=null; s.lie=null; const r=build(s,l.sp,p=>{ const a=m.get(p.b); return [a[1],a[2]]; },l.hang); r.feet=l.feet; r.split=0; if(l.sp.ride) part(r); write(r); return r; }
@@ -146,5 +150,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();
