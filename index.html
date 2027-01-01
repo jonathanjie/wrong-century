@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Wrong century</title>
 <meta name="claude:search" content="A 3D browser shooter about time travel. The player drops into famous historical battles such as Thermopylae, Cannae and Borodino with modern weapons, a tank or an attack helicopter, and tries to turn the losing side around. Hundreds of soldiers panic, rally and flee. Includes a battle builder with shareable codes. An alternate-history first-person war game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
 <link rel="stylesheet" href="style.css"></head><body data-s="menu">
 <canvas id="view" aria-label="Battlefield"></canvas>
 <main id="menu"><div class="scroll">
@@ -16,18 +16,20 @@
     <label>Graphics <select id="o-gfx"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
     <label>Look speed <input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
     <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
+  <details><summary>Controls</summary><p class="keys">On foot: WASD to move, Shift to run, Space to jump, right click to aim, R to reload. Tank: W and S to drive, A and D to turn. Apache: WASD to fly, Space to climb, C to descend. Q and F fire the heavy weapons. Esc pauses.</p></details>
 </main>
 <section id="hud" hidden>
-  <div id="tide"><span id="h-us"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them"></span></div>
-  <p id="h-kills"></p><canvas id="map" width="260" height="260"></canvas>
-  <p id="banner" role="status"></p><p id="toast" role="status"></p><p id="bark"></p>
-  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="dmg"></div>
-  <div id="hp"><div class="bar"><i id="h-hp"></i></div><p id="help"></p></div>
-  <div id="ammo"><p><strong id="h-mag"></strong> <span id="h-res"></span></p><p id="a-p"></p><div id="q-box" class="ab"><b id="a-q"></b><span id="n-q"></span></div><div id="f-box" class="ab"><b id="a-f"></b><span id="n-f"></span></div></div>
-  <div id="touch"><button data-k="pause" type="button">Pause</button><button data-k="fire" type="button">Fire</button><button data-k="q" type="button">Q</button><button data-k="f" type="button">F</button><button data-k="aim" type="button">Aim</button><button data-k="r" type="button">Reload</button><button data-k="up" id="t-up" type="button">Up</button><button data-k="dn" id="t-dn" type="button">Down</button></div>
+  <div id="tide"><span id="h-us" class="us" role="img"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them" class="them" role="img"></span></div>
+  <div id="tally"><span role="img" aria-label="Felled" data-i="skull"></span><b id="n-kill"></b><span role="img" aria-label="Fled" data-i="run"></span><b id="n-fled"></b></div>
+  <canvas id="map" width="300" height="300" role="img" aria-label="Map"></canvas>
+  <div id="note" role="status"></div><div id="pop"></div><div id="way" role="img" aria-label="Ammunition" data-i="crate" hidden></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="reload" data-i="reload"></div><div id="dmg"></div>
+  <div id="hp" role="img" aria-label="Health"><span id="hp-i"></span><div class="bar"><i id="h-hp"></i></div></div>
+  <div id="ammo"><div id="gun"></div><div id="count"><b id="h-mag"></b><span id="h-res"></span></div><div id="rounds"></div><div id="kit2"><div id="q-box" class="ab" role="img"></div><div id="f-box" class="ab" role="img"></div></div></div>
+  <div id="touch"><button data-k="pause" data-i="pause" aria-label="Pause" type="button"></button><button data-k="fire" data-i="fire" aria-label="Fire" type="button"></button><button data-k="q" aria-label="First heavy weapon" type="button"></button><button data-k="f" aria-label="Second heavy weapon" type="button"></button><button data-k="aim" data-i="aim" aria-label="Aim" type="button"></button><button data-k="r" data-i="reload" aria-label="Reload" type="button"></button><button data-k="up" data-i="hi" aria-label="Up" id="t-up" type="button"></button><button data-k="dn" data-i="lo" aria-label="Down" id="t-dn" type="button"></button></div>
   <div id="stick" hidden><i id="knob"></i></div>
 </div></section>
-<section id="pause" class="card" hidden><h2>Paused</h2><div class="row"><button id="p-resume" class="main" type="button">Resume</button><button id="p-restart" type="button">Restart</button><button id="p-quit" type="button">Leave battle</button></div></section>
+<section id="pause" class="card" hidden><div class="row"><button id="p-restart" data-i="reload" aria-label="Restart" type="button"></button><button id="p-resume" data-i="play" aria-label="Resume" class="main" type="button"></button><button id="p-quit" data-i="exit" aria-label="Leave battle" type="button"></button></div></section>
 <section id="result" class="card" hidden><p id="r-year"></p><h2 id="r-title"></h2><p id="r-body"></p><dl id="r-stats"></dl><div class="row"><button id="r-again" class="main" type="button">Fight again</button><button id="r-menu" type="button">Other battles</button><button id="r-copy" type="button">Copy result</button></div></section>
 <section id="forge" class="card" hidden><h2>Build a battle</h2><p>Set it up, then play it or send the code to a friend.</p>
   <div class="grid"><label>Name <input id="f-name" maxlength="40"></label><label>Year <input id="f-year" maxlength="16"></label>
@@ -39,7 +41,7 @@
   <label class="w">If you win, history says <input id="f-win" maxlength="300"></label>
   <label class="w">Battle code (paste one here to load it) <textarea id="f-code" rows="3" spellcheck="false"></textarea></label></div>
   <p id="f-msg" role="status"></p><div class="row"><button id="f-play" class="main" type="button">Save and choose kit</button><button id="f-copy" type="button">Copy code</button><button id="f-load" type="button">Load pasted code</button><button id="f-back" type="button">Back</button></div></section>
-<p id="load" role="status">Loading</p><div id="flash"></div>
+<p id="load" role="status" aria-label="Loading"></p><div id="flash"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -48,5 +50,5 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="assets/body.js"></script><script src="assets/props.js"></script><script src="assets/tank.js"></script><script src="assets/skies.js"></script>
-<script src="battles.js"></script><script src="units.js"></script><script src="world.js"></script><script src="ragdoll.js"></script><script src="game.js"></script>
+<script src="battles.js"></script><script src="units.js"></script><script src="world.js"></script><script src="ragdoll.js"></script><script src="hud.js"></script><script src="game.js"></script>
 </body></html>
