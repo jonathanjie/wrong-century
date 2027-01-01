@@ -7,10 +7,11 @@ function hem(s,dt){ const flee=s.st==='flee',o=Math.abs(s.x)-LANE()-(flee?2:0); 
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.
 let OB=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
 const rockSize={};
+const barrier=(x,z,r,top)=>{ const b={x,z,r,top},m=r+.9; for(let i=Math.floor((x-m)/OC);i<=Math.floor((x+m)/OC);i++) for(let j=Math.floor((z-m)/OC);j<=Math.floor((z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } };
 function layObstacles(){ OB=new Map(); for(const o of T.solid||[]){ let r,top;
     if(o.k==='rock'){ const e=rockSize[o.m]??=(()=>{ const p=model(o.m).p; let w=0,h=0,n=0; for(let i=0;i<p.length;i+=3){ h=Math.max(h,p[i+1]); w+=p[i]*p[i]+p[i+2]*p[i+2]; n++; } return {r:Math.sqrt(w/n)*1.15,h}; })(); r=e.r*o.s; top=o.y+e.h*o.s; }
     else if(o.k==='drum'){ r=o.r; top=o.y+o.h/2; } else { r=(o.x2+o.z2)/2; top=o.y+o.y2; }
-    if(top-H(o.x,o.z)<.28) continue; const b={x:o.x,z:o.z,r,top},m=r+.9; for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
+    if(top-H(o.x,o.z)<.28) continue; barrier(o.x,o.z,r,top); } }
 // Keeps a man out of a wall, or lets him climb it if it is low. Returns how high off the ground he stands.
 function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4) for(const o of c){ let ex=s.x-o.x,ez=s.z-o.z; const R=o.r+s.d.r*.8,l2=ex*ex+ez*ez; if(l2>R*R) continue; const l=Math.sqrt(l2)||.01,h=o.top-H(s.x,s.z),up=s.up||0; if(h<.25) continue; if(up>h-.3){ want=Math.max(want,h); continue; }
       const into=-(ex*Math.sin(s.yaw)+ez*Math.cos(s.yaw))/l; if(v>.3&&into>.35&&h<(s.d.h>2?.6:1.5)) want=Math.max(want,h);
@@ -35,7 +36,7 @@ function gate(s,tx,tz){ const far=s.d.h>2?99:3+4*s.seed; if(s.d.h>4) return null
 function place(s,o){ const g=s.g,fx=Math.sin(g.hd),fz=Math.cos(g.hd); if(s.col===undefined||g.files[s.col]?.[s.row]!==s){ s.col=g.files.findIndex(f=>f[s.row]===s); } const a=(s.col-(g.files.length-1)/2)*g.cg+(s.jx||0),b=-s.row*g.rg+(s.jz||0)+(s.off&&g.v>0&&g.near>16?2.2:0),L=LANE()-.4; o.x=clamp(g.x+fz*a*(g.side?1:1)+fx*b,-L,L); o.z=g.z-fx*a+fz*b; return o; }
 
 // Which way a man in the ranks looks: with the line, turned a little to the enemy he has in mind, and fully to one close by or on the flank.
-function watch(s,q){ const g=s.g; if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) return g.hd; const a=Math.atan2(q.x-s.x,q.z-s.z),e=Math.atan2(Math.sin(a-g.hd),Math.cos(a-g.hd)); if(s.d.rng||s.td<7) return a; s.side2=Math.abs(e)>(s.side2?.9:1.2); return s.side2?a:g.hd+e*.35; }
+function watch(s,q){ const g=s.g; if(HEDGE.keeps(s)) return g.hd+(q&&s.td<9?clamp(turnBy(Math.atan2(q.x-s.x,q.z-s.z),g.hd),-.2,.2):0); if(!q||s.td>60&&!(s.d.rng&&s.st==='stand')) return g.hd; const a=Math.atan2(q.x-s.x,q.z-s.z),e=Math.atan2(Math.sin(a-g.hd),Math.cos(a-g.hd)); if(s.d.rng||s.td<7) return a; s.side2=Math.abs(e)>(s.side2?.9:1.2); return s.side2?a:g.hd+e*.35; }
 
 /* ---------- one man's steps ---------- */
 let SF=0,SV=0; const slot={x:0,z:0};
@@ -44,8 +45,8 @@ function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
   s.ls=0; if(s.rear>0) s.rear-=dt;
   if(s.veer){ SF=s.veer.a; SV=s.rear>.25?0:d.spd*.95; if((s.veer.t-=dt)<0) s.veer=null; }
   else if(s.rally>0){ s.rally-=dt; const e=s.look; if(e&&e.st==='flee') SF=Math.atan2(e.x-s.x,e.z-s.z); SV=0; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); if(s.rally<=0&&g.run>.45) s.nv=0; }
-  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=g.rest>0||g.away>0?2:ride?12:s.row<2?(g.inC>6?10:5):(g.inC>15?6:2.7);
-    if(hold||s.st==='stand'||dd>(s.tp?12:brk)||g.firing&&dd>7){ place(s,slot); const ex=slot.x-s.x,ez=slot.z-s.z,e=Math.hypot(ex,ez),vx=Math.sin(g.hd)*g.v+g.bx+ex*1.3,vz=Math.cos(g.hd)*g.v+g.bz+ez*1.3,v=Math.hypot(vx,vz),fwd=vx*Math.sin(g.hd)+vz*Math.cos(g.hd);
+  else if(g&&g.on&&s.row>=0&&inRank(s)){ const hold=!g.side&&s.st==='hold',ride=d.h>2,brk=HEDGE.keeps(s)?0:s.rush>time?12:g.rest>0||g.away>0?2:ride?12:s.row<2?(g.inC>6?10:5):(g.inC>15?6:2.7);
+    if(hold||s.st==='stand'||dd>(s.tp&&brk?12:brk)||g.firing&&dd>7){ place(s,slot); const ex=slot.x-s.x,ez=slot.z-s.z,e=Math.hypot(ex,ez),vx=Math.sin(g.hd)*g.v+g.bx+ex*1.3,vz=Math.cos(g.hd)*g.v+g.bz+ez*1.3,v=Math.hypot(vx,vz),fwd=vx*Math.sin(g.hd)+vz*Math.cos(g.hd);
       const still=s.set?e<.5:e<.25; s.set=false; if(!g.v&&!g.home&&still||v<.25){ s.set=s.shf=true; SV=0; SF=watch(s,T2); } else if(s.shf=!g.home&&e<(s.shf?2.8:1.1)&&(!g.v||v<(s.shf?1.3:.9)||fwd<(s.shf?.8:.3))){ SF=watch(s,T2); const lx=vx-Math.sin(g.hd)*fwd,lz=vz-Math.cos(g.hd)*fwd,l=Math.hypot(lx,lz)||1,m=Math.min(l,1.1)/l; SV=clamp(fwd,-1,1.5); s.x+=lx*m*dt; s.z+=lz*m*dt; s.ls=l*m; } else { SF=Math.atan2(vx,vz); SV=Math.min(v,d.spd*1.35); } } }
   else if(s.bg&&s.bg.on&&dd>9){ const b=s.bg,k=b.dep+7,x=b.x-Math.sin(b.hd)*k-s.x,z=b.z-Math.cos(b.hd)*k-s.z,l=Math.hypot(x,z); if(l>2){ SF=Math.atan2(x,z); SV=Math.min(s.spd,l*.7); } else SV=0; } // a commander rides behind his men
   if(s.via&&Math.abs(SV)>.4){ SF=Math.atan2(s.via.x-s.x,s.via.z-s.z); }
@@ -70,9 +71,6 @@ function baulk(s,a,t){ s.rear=rnd(.85,1.15); s.r0=s.rear; s.veer={a,t}; if(Math.
 function startle(x,z,r,kind){ if(kind!=='blast'&&kind!=='air') return; for(const s of men) if(s.d.horse&&live(s)&&!s.veer){ const d=Math.hypot(s.x-x,s.z-z); if(d<r&&Math.random()<1.1-d/r){ const a=Math.atan2(s.x-x,s.z-z)+rnd(-.5,.5); if(Math.random()<.45&&s.sp<9) baulk(s,a,rnd(1.6,3.2)); else s.veer={a,t:rnd(1.2,2.8)}; } } }
 // Height and tilt while rearing. The model turns about its feet, so it is lifted to keep the hind hooves down.
 function rearing(s){ const k=s.rear>0?Math.sin(clamp(s.rear/s.r0,0,1)*Math.PI):0; s.rk=k; if(s.an&&time-s.an.t<.1){ s.pitch=0; return 0; } s.pitch=-.62*k; return Math.sin(.62*k)*1.05*s.sc; } // close by, anim.js lifts the forelegs instead
-// A terrified elephant does not care whose army it is in.
-function amok(s,dt){ if((s.am=(s.am||0)-dt)>0) return; s.am=.7; let n=0; for(const q of men) if(q!==s&&live(q)&&q.d.h<4&&(q.x-s.x)**2+(q.z-s.z)**2<4.4&&n++<2){ if(q.d.h<2&&n<2&&Math.random()<.6) kill(q,{v:[rnd(-3,3)+Math.sin(s.yaw)*4,rnd(2,5),rnd(-3,3)+Math.cos(s.yaw)*4]}); else if(q.d.h<2){ shove(q,q.x-s.x,q.z-s.z,2.5); q.flinch=1; } else baulk(q,rnd(6.28),2); } }
-
 /* ---------- the wounded ---------- */
 // Some who would fall are only out of the fight. They limp for the rear, sit down, and may not get up. Nobody counts them as soldiers.
 const hittable=s=>live(s)||s.st==='hurt';

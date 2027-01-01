@@ -54,9 +54,11 @@ const ANIM=(()=>{
     const leg=s=>{ const h=[s*.095,.92,0],k=[s*.16,.514,.015],a=[s*.207,.085,.03],t=.16*s; return{h,k,a,l1:Math.hypot(...k.map((v,i)=>v-h[i])),l2:Math.hypot(...a.map((v,i)=>v-k[i])),B0:axes(M(),...k.map((v,i)=>v-h[i]),Math.cos(t),0,-Math.sin(t)),B1:axes(M(),...a.map((v,i)=>v-k[i]),Math.cos(t),0,-Math.sin(t)),F:axes(M(),Math.sin(.315*s),0,Math.cos(.315*s),Math.cos(.315*s),0,-Math.sin(.315*s))}; };
     K.lL=leg(1); K.lR=leg(-1);
     // the line each weapon was modelled along: a point, a direction, and how far from that point it is held
-    const A={spear:[[-.294,1.25,.3],.62,-.12],lance:[[-.294,1.15,.3],1.38,-.45],pike:[[-.09,1.35,.3],1.2,-1.15],sword:[[-.294,1.09,.3],.3,0],axe:[[-.294,1.4,.42],.35,K.axe2?-.12:-.42],bow:[[-.08,1.12,.47],0,0],musket:[[-.085,1.125,.5],1.5108,0],rifle:[[-.085,1.165,.3],1.5708,0],mg:[[-.085,1.165,.3],1.5708,0]}[w]||[[-.294,1.1,.3],.3,0];
+    const A={spear:[[-.294,1.25,.3],.62,-.12],lance:[[-.294,1.15,.3],1.38,-.45],pike:[[-.09,1.35,.3],1.2,-1.5],sword:[[-.294,1.09,.3],.3,0],axe:[[-.294,1.4,.42],.35,K.axe2?-.12:-.42],bow:[[-.08,1.12,.47],0,0],musket:[[-.085,1.125,.5],1.5108,0],rifle:[[-.085,1.165,.3],1.5708,0],mg:[[-.085,1.165,.3],1.5708,0]}[w]||[[-.294,1.1,.3],.3,0];
     K.d0=[0,Math.cos(A[1]),Math.sin(A[1])]; K.B=axes(M(),...K.d0,1,0,0); K.g=w==='musket'||w==='rifle'||w==='mg'?K.R.h.slice():up(A[0].map((v,i)=>v+K.d0[i]*A[2]));
     K.nock=[-.08,1.12+oy,/longbow|narcher/.test(u)?.071:.123]; // where the string of each bow in gear.js hangs
+    // a pikeman's other weapon, held in the same right hand
+    if(w==='pike'){ const t=.3,d=[0,Math.cos(t),Math.sin(t)]; K.short={...K,w:'sword',two:false,shield:false,fist2:true,d0:d,B:axes(M(),...d,1,0,0),g:up([-.09,1.085,.3])}; }
     return kits[u]=K;
   }
 
@@ -73,6 +75,7 @@ const ANIM=(()=>{
   const aimAt=(m,p,q,l)=>{ const bx=(q[0]-p[0])/l,by=(q[1]-p[1])/l,bz=(q[2]-p[2])/l,x=m[4]*bz-m[7]*by,y=m[7]*bx-m[1]*bz,z=m[1]*by-m[4]*bx,w=Math.max(.05,1+m[1]*bx+m[4]*by+m[7]*bz),n=1/Math.hypot(x,y,z,w); ofQ(mT,x*n,y*n,z*n,w*n); mul(mD,mT,m); m.set(mD); };
   // Roll the forearm so that the fist closes round the shaft. g: the grip in the modelled pose, w: where the shaft points now.
   function twist(D,f,g,w,out){ const ax=f[0],ay=f[1],az=f[2],gx=D[0]*g[0]+D[1]*g[1]+D[2]*g[2],gy=D[3]*g[0]+D[4]*g[1]+D[5]*g[2],gz=D[6]*g[0]+D[7]*g[1]+D[8]*g[2],a=gx*ax+gy*ay+gz*az,b=w[0]*ax+w[1]*ay+w[2]*az,ux=gx-a*ax,uy=gy-a*ay,uz=gz-a*az,vx=w[0]-b*ax,vy=w[1]-b*ay,vz=w[2]-b*az; let t=Math.atan2(ax*(uy*vz-uz*vy)+ay*(uz*vx-ux*vz)+az*(ux*vy-uy*vx),ux*vx+uy*vy+uz*vz); t=Math.max(-1.5,Math.min(1.5,t))*Math.min(1,Math.hypot(vx,vy,vz)*2.5); const s=Math.sin(t/2); ofQ(mT,ax*s,ay*s,az*s,Math.cos(t/2)); mul(out,mT,D); }
+  const PIKES=[.98,1.16,1.33,1.47,1.56]; // how high each rank of a phalanx holds its lowered pike
   const GR=[0,.89,.45]; // the hole through the right fist
   // A: v speed, ph step phase, t clock, s 0-1 who he is, ready, duck, loose (arms free), atk 0-1 through a blow, aim, draw, shot (time since), load, cheer, look, gl/gr ground under each foot, tilt
   function solve(K,A,out,o){
@@ -111,7 +114,9 @@ const ANIM=(()=>{
     let follow=.65,slL=0,slR=0,freeR=0,mocap=0,one=!K.two&&!K.axe2; dW[0]=K.d0[0]; dW[1]=K.d0[1]; dW[2]=K.d0[2]; pW[0]=K.R.h[0]; pW[1]=K.R.h[1]-oy; pW[2]=K.R.h[2]; const up2=s*17%1;
     if(w==='spear'){ to(1,-.31-.02*s,1.1+br,.17,.02+n1,1,.02+n2); to(mv,-.29,1.06+bob,.16+sway,.04+n1,lerp(.95,.55,run*.7+.3*up2),.55); if(up2>.6&&K.shield) to(ready*(1-run*.4),-.27,1.56+bob+br,.02+sway,.03+n1,-.06+n2*2,1); else to(ready*(1-run*.3),-.29,1.1+bob+br,.1+sway,.05+n1,.24+n2*2,1);
       if(blow>0){ const hi=up2>.6&&K.shield,k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,lerp(-.24,-.1,k*.5+.5),(hi?1.55:1.22)+(hi?-.03:.06)*k,.22+.36*k,.06,hi?-.16:.05,1); follow=lerp(.65,.35,blow); } }
-    else if(w==='pike'){ const lv=Math.max(ready,A.level||0); to(1,-.12,1.12+br,.2,.03+n1*.3,1,.1+n2*.3); to(mv*(1-lv),-.12,1.1+bob,.2,.03,1,.22+.1*Math.sin(A.ph)*mv); to(lv,-.13,1.12+bob+br,.06+sway*.5,.02+n1*.3,.16+.1*s+n2*.5,1); slL=.36; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2,.1+.2*k,.02,.05,1); } follow=.4; }
+    else if(w==='pike'&&A.hl>0&&A.rk<5){ const r=A.rk,h=PIKES[r]; /* lowered: each rank's points over the shoulders of the men ahead, in the lane between two files */ to(1,-.12,1.1+bob,.2,.03,1,.15); to(A.hl,-.3-.01*r,h+bob*.5+br+n1*.3,.06+sway*.3,.004+n2*.12,(r?.012*(1-r):.035)+n1*.25,1); slL=.42; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.3-.01*r,h+.03,.1+.24*k,.01+n2*.5,-.02-.008*r,1); } follow=.25; }
+    else if(w==='pike'&&A.hl>0){ to(1,-.12,1.1+bob,.2,.03,1,.15); to(A.hl,-.2,1.14+bob+br,.16+sway*.3,.01+n1*.25,.74+.05*s+n2*.5,.66); slL=.36; follow=.3; } // the ranks behind slant theirs over the heads in front
+    else if(w==='pike'){ const lv=Math.max(ready,A.level||0)*(1-A.up2); to(1,-.12,1.12+br,.2,.03+n1*.3,1,.1+n2*.3); to(mv*(1-lv),-.12,1.1+bob,.2,.03,1,.22+.1*Math.sin(A.ph)*mv); to(lv,-.13,1.12+bob+br,.06+sway*.5,.02+n1*.3,.16+.1*s+n2*.5,1); slL=.36; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2,.1+.2*k,.02,.05,1); } follow=.4; }
     else if(w==='lance'){ to(1,-.3,1.12+A.bob*.5,.14,.04,lerp(1,.1,A.level||0),lerp(.25,1,A.level||0)); if(blow>0) to(blow,-.24,1.2,.3+.15*Math.sin(atk*9),.02,-.12,1); }
     else if(w==='sword'){ to(1,-.3,1.0+br,.2,-.06+n1,lerp(-.75,.8,up2),.8); to(mv,-.31,1.05+bob,.16+sway*1.6,-.05,.9,.45); to(ready,-.3,1.16+bob+br,.2+sway,.16+n1*2,.9,.42+n2*2); if(ride) to(1,-.3,1.2+A.bob,.2,-.05,.95,.35); mocap=blow; follow=lerp(.65,0,blow); }
     else if(w==='axe'&&one){ const sh2=up2<.55?1:0; if(sh2) to(1,-.25,1.2+br,.2,-.02,.62,-.78); else to(1,-.3,1.02,.2,0,.6,.8); to(mv,-.27,1.18+bob,.2+sway,-.02,.85,sh2?-.5:.4); to(ready,-.28,1.28+bob+br,.18+sway,.08+n1,.97,.1+n2); mocap=blow; follow=lerp(.7,0,blow); }
@@ -147,7 +152,7 @@ const ANIM=(()=>{
       for(let i=0;i<3;i++) tg[i]+=(ha[i]-tg[i])*free; mulT(mS,mW,K.B); // mS: how the weapon has turned from the way it was modelled
       anc.set(tg); const k0=K.g===Rr.h?0:0; if(slR) put(tg,anc,mS,K.d0[0]*slR,K.d0[1]*slR,K.d0[2]*slR);
       reach(sh,tg,Rr.l1,Rr.l2,lerp(lerp(-.55,-.9,aim),ex,free),lerp(lerp(-.7,-.35,aim),ey,free),lerp(-.45,ez,free),el,t0,mA,mB); if(!slR&&(one||K.axe2)) anc.set(t0);
-      lay(out,o,5,mulT(mD,mA,Rr.B0),sh,Rr.s); mulT(mD,mB,Rr.B1); { const f=[mB[1],mB[4],mB[7]],g=K.two?[mS[1],mS[4],mS[7]]:[mW[1],mW[4],mW[7]]; twist(mD,f,K.two?[0,1,0]:GR,g,mF); } lay(out,o,6,mF,el,Rr.e); lay(out,o,11,mS,anc,K.g);
+      lay(out,o,5,mulT(mD,mA,Rr.B0),sh,Rr.s); mulT(mD,mB,Rr.B1); { const f=[mB[1],mB[4],mB[7]],g=K.two?[mS[1],mS[4],mS[7]]:[mW[1],mW[4],mW[7]]; twist(mD,f,K.two||K.fist2?[0,1,0]:GR,g,mF); } lay(out,o,6,mF,el,Rr.e); lay(out,o,11,mS,anc,K.g);
       /* left arm */
       put(sh,waist,mC,Lr.s[0],Lr.s[1]-oy-SHO,Lr.s[2]); boneM(mA,3); boneM(mB,4); el[0]=sh[0]+mA[1]*Lr.l1; el[1]=sh[1]+mA[4]*Lr.l1; el[2]=sh[2]+mA[7]*Lr.l1; ha[0]=el[0]+mB[1]*Lr.l2; ha[1]=el[1]+mB[4]*Lr.l2; ha[2]=el[2]+mB[7]*Lr.l2; let px=el[0]-sh[0],py=el[1]-sh[1],pz=el[2]-sh[2],gw=null,g0=null;
       if(K.two||K.axe2){ const x=K.axe2?K.g[0]+K.d0[0]*slL:w==='pike'?K.g[0]+K.d0[0]*slL:Lr.h[0]+K.d0[0]*slL,y=(K.axe2||w==='pike'?K.g[1]:Lr.h[1])+K.d0[1]*slL,z=(K.axe2||w==='pike'?K.g[2]:Lr.h[2])+K.d0[2]*slL; put(tg,anc,mS,x-K.g[0],y-K.g[1],z-K.g[2]); px=.5; py=-.85; pz=-.1; if(K.axe2){ gw=[-mW[1],-mW[4],-mW[7]]; g0=GR; } else { gw=[mS[1],mS[4],mS[7]]; g0=[0,1,0]; } }
@@ -179,16 +184,17 @@ const ANIM=(()=>{
     // the seat, and a rider who gives with it
     put(hq.seat,hb,mP,0,ROOT+A.kit.oy-1.25,.45); hq.M.set(mP); const late=go*(.02*tt*Math.cos(2*k)+.03*ga*Math.cos(k+.6)); hq.seat[1]+=late*.6; hq.lean=.05+go*(.06*tt+.3*ga+.05*ga*Math.sin(k+2))-pit*.6; A.bob=late*1.4; A.H=hq;
   }
-  function pose(K,A,out,o){ A.kit=K; if(K.ride) horsePose(A,out,o); else out.fill(0,o+16*12,o+26*12); solve(K,A,out,o); }
+  function pose(K,A,out,o){ A.kit=K; if(K.ride) horsePose(A,out,o); else out.fill(0,o+16*12,o+26*12); const k=A.sw&&K.short; solve(k||K,A,out,o); if(k){ copy(out,o,11,15); out.fill(0,o+132,o+144); } }
 
   /* ---- from behaviour to pose ---- */
-  const base=()=>({v:0,ph:0,t:0,s:0,ready:0,duck:0,peek:0,loose:0,atk:0,aim:0,draw:0,pull:0,shot:9,load:0,cheer:0,look:0,level:0,up:0,nocked:false,gl:undefined,gr:0,tilt:0,bob:0,g:null,sit:0,rear:0});
+  const base=()=>({v:0,ph:0,t:0,s:0,ready:0,duck:0,peek:0,loose:0,atk:0,aim:0,draw:0,pull:0,shot:9,load:0,cheer:0,look:0,level:0,up:0,nocked:false,gl:undefined,gr:0,tilt:0,bob:0,g:null,sit:0,rear:0,rk:0,hl:0,sw:0,up2:0});
   const canShoot=s=>s.d.rng&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&s.tg&&s.td<s.d.rng.d&&s.td>5;
   const blowT=s=>s.hitAt===undefined?0:(time-s.hitAt)/1.05; // share of a blow that is done; the steel lands at .45
   function mood(s,A,dt){ // a negative dt jumps straight there
     const e=r=>dt<0?1:1-Math.exp(-dt*r),st=s.st,dead=st==='dead',near=s.td<12&&st!=='flee'&&st!=='hurt',ws=dead?A.v:s.gv??s.sp,hurt=st==='hurt'; A.s=s.seed; A.t=time; A.ph=s.ph; const turn=(s.turn||0)*.3; { const w=Math.abs(ws)<turn&&!K0(s)?turn:ws,m=dt<0?99:dt*(3+2.5*Math.abs(A.v)); A.v+=clamp((w-A.v)*e(12),-m,m); } // nobody is at full pace in one step
    
     A.ready+=((near&&(st==='adv'||st==='hold'||st==='stand')||st==='balk'?1:0)-A.ready)*e(4); A.level+=((s.td<(s.d.h>2?24:20)&&st!=='flee'&&st!=='cower'&&!hurt?1:0)-A.level)*e(2); A.loose+=((st==='flee'||dead?1:0)-A.loose)*e(5); { const c=dead?.32:hurt?.3:s.cr; A.sit+=((hurt&&!(s.lw>0)?1:dead?A.sit:0)-A.sit)*e(1.7); A.rear=s.rk||0; A.duck+=(c-A.duck)*e(c>A.duck?20:7); } A.peek+=((st==='cower'&&s.cr>.8?1:0)-A.peek)*e(3);
+    if(s.d.front&&HEDGE.pike(s)){ A.sw=s.sw||0; A.rk=HEDGE.cls(s); A.up2=HEDGE.keeps(s)?1:0; A.hl+=(HEDGE.down(s)-A.hl)*e(2.2); if(A.hl<.01) A.hl=0; }
     const b=blowT(s); A.atk=b>0&&b<1&&!dead?dt<0?b:Math.min(b,(A.atk<=b?A.atk:0)+Math.max(0,dt)*5):0; // a blow that was sprung on him still starts at the beginning
     A.cheer+=((!hurt&&(s.rally>0||army[1]?.broke&&!s.side&&st!=='flee'&&!dead&&s.td>6)?1:0)-A.cheer)*e(4);
     const d=s.d; if(d.rng&&!dead){ const since=s.shotAt===undefined?99:time-s.shotAt,go=canShoot(s)&&Math.abs(s.sp)<.6,bow=d.rng.k==='arrow'; A.shot=since; if(bow){ const up=go&&s.rcd<1.9||since<.45; A.aim+=((up?1:0)-A.aim)*e(5); A.draw=since<.45?1:clamp(1-(s.rcd-.35)/1.55,0,1); A.pull=since<.5||!go?0:sm(.15,.95,A.draw)*A.aim; A.nocked=go&&s.rcd<2.3&&since>.6; A.up=.06+.0045*Math.min(70,s.td); } else { A.aim+=((go&&s.rcd<1.15||since<.55?1:0)-A.aim)*e(5); A.load+=((canShoot(s)&&!A.ready&&since>.9&&s.rcd>1.7&&since<20?1:0)-A.load)*e(4); A.up=.004*Math.min(8,s.td*.1); } } else A.aim=A.load=0;
@@ -198,7 +204,7 @@ const ANIM=(()=>{
   let used=0,free=0,wide=1,short=0,cost=0,turnN=0; const holder=new Array(MAXN).fill(null),seenAt=new Int32Array(MAXN); // who has each row, and when he was last drawn
   const nearR=()=>(gfx==='high'?46:gfx==='medium'?28:15);
   // Called for every man drawn. Returns the row that holds his pose, or -1 for the few kinds that have none.
-  function row(s,d){ if(!s.late||s.st!=='dead') return row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
+  function row(s,d){ if(s.d.beast) return BEAST.row(s); if(!s.late||s.st!=='dead') return row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
   function row0(s,d){
     const k=kit(s.u); if(!k) return -1; let r=s.prow; const mine=r!==undefined&&holder[r]===s&&seenAt[r]>=turnN-2; if(d>nearR()*wide*(k.ride?1.3:1)*(mine?1.06:1)) return far(s,k); // a little slack, so that nobody flickers between the two
     if(!mine){ r=-1; for(let i=free;i<MAXN;i++) if(!holder[i]||seenAt[i]<turnN-1){ r=i; break; } if(r<0){ free=MAXN; short=1; return far(s,k); } free=r+1; holder[r]=s; s.prow=r; } else if(d>step2&&(turnN+r)%(d>step4?4:d>step3?3:2)&&seenAt[r]===turnN-1){ seenAt[r]=turnN; used=Math.max(used,r+1); return NEAR+r; } // every second to fourth frame is enough further off
@@ -214,14 +220,14 @@ const ANIM=(()=>{
 
   /* ---- the distance ---- */
   const SETS=[['idle',16],['ready',16],['walk',24],['jog',24],['run',24],['back',16],['atk',14],['duck',8],['half',4],['aim',8],['load',12],['cheer',8],['limp',4],['sit',8]],OFF={}; let FN=0; for(const[k,n]of SETS){ OFF[k]=[FN,n]; FN+=n; }
-  let sets={},slots=0; const MAXS=Math.floor((RAG.TALL-FAR0)/FN);
+  let sets={},slots=0; const MAXS=Math.floor((RAG.BEAST-FAR0)/FN);
   function bake(u,k){
     if(slots>=MAXS){ const like=Object.keys(sets).find(q=>{ const c=kit(q); return c.w===k.w&&c.ride===k.ride&&c.shield===k.shield; })||Object.keys(sets).find(q=>kit(q).ride===k.ride); return sets[u]=sets[like]; }
     const r0=FAR0+slots++*FN,h=k.ride; for(const[name,n]of SETS) for(let i=0;i<n;i++){ const A=base(),f=i/n; A.ph=f*PI2; A.s=(i*.618+.13)%1; A.t=i*1.7;
       if(name==='ready') A.ready=A.level=1; else if(name==='walk'||name==='jog'||name==='run'||name==='back'){ A.s=.37; A.t=0; A.v=name==='walk'?1.3:name==='jog'?h?3.3:2.9:name==='run'?h?8:4.3:h?-1:-1; if(h&&name==='run') A.level=1; } else if(name==='atk'){ A.s=.37; A.atk=.03+f*.97; A.ready=A.level=1; } else if(name==='duck'){ A.duck=.95; A.peek=1; } else if(name==='half') A.duck=.35+.1*i; else if(name==='aim'){ A.aim=1; A.draw=A.pull=f; A.nocked=true; A.up=.25; A.s=.37; } else if(name==='load'){ A.load=1; A.s=.37; A.t=f/.55; } else if(name==='cheer'){ A.cheer=1; A.s=.5; A.t=f*PI2/6; } else if(name==='sit') A.sit=1; else if(name==='limp'){ A.loose=1; A.v=h?3:2.5; A.duck=.3+.3*f; A.ph=i*2.1; }
       if(name==='run'&&!h) A.loose=.5; pose(k,A,data,(r0+i+OFF[name][0])*W*4); }
     up(r0,FN); return sets[u]=r0; }
-  function far(s,k){ const r0=sets[s.u]??bake(s.u,k),at=(n,f)=>{ const[o,c]=OFF[n]; return r0+o+((Math.floor(f*c)%c)+c)%c; },v=s.gv??s.sp,b=blowT(s),f=s.ph/PI2;
+  function far(s,k){ const r0=sets[s.u]??bake(s.u,k),at=(n,f)=>{ const[o,c]=OFF[n]; return r0+o+((Math.floor(f*c)%c)+c)%c; },v=s.gv??s.sp,b=blowT(s),f=s.ph/PI2; if(s.d.front){ const h=HEDGE.far(s,b); if(h>=0) return h; }
     if(s.st==='dead') return at('limp',s.seed); if(s.st==='hurt'&&!(s.lw>0)) return at('sit',s.seed+Math.floor(time*.2+s.seed*5)/8); if(b>0&&b<1) return at('atk',b); if(s.cr>.7) return at('duck',s.seed+time*.05); if(s.cr>.3) return at('half',clamp((s.cr-.35)*2.5,0,.99)); if(v<-.25) return at('back',f); if(Math.abs(v)>.35) return at(Math.abs(v)<(k.ride?2:2)?'walk':Math.abs(v)<(k.ride?5:3.7)?'jog':'run',f);
     if(army[1]?.broke&&!s.side&&s.td>6) return at('cheer',time+s.seed); if(s.d.rng){ const q=s.shotAt===undefined?99:time-s.shotAt; if(canShoot(s)&&s.rcd<1.3||q<.5) return at('aim',k.w==='bow'?clamp(1-s.rcd/1.3,0,.99):.5); if(k.w==='musket'&&canShoot(s)&&s.td>12&&q<20) return at('load',time*.55+s.seed); } return at(s.td<12?'ready':'idle',s.seed+Math.floor(time*.5+s.seed*8)*0); }
 
@@ -230,10 +236,10 @@ const ANIM=(()=>{
   function up(r,n){ T1.image={data:data.subarray(r*W*4,(r+n)*W*4),width:W,height:n}; renderer.copyTextureToTexture(at.set(0,r),T1,RAG.tex); }
   let t1=0,lastT=0,step2=28,step3=99,step4=99; const begin=()=>{ used=free=short=0; turnN++; t1=performance.now(); const quick=time-lastT<.024; lastT=time; step2=quick?12:28; step3=quick?19:99; step4=quick?30:99; };
   function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>2.5||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<1.8?1.006:1),.36,1); }
-  const reset=()=>{ holder.fill(null); sets={}; slots=0; for(const u in types) if(kit(u)) bake(u,kit(u)); };
+  const reset=()=>{ holder.fill(null); sets={}; slots=0; HEDGE.bake(pose,data,W); for(const u in types) if(kit(u)) bake(u,kit(u)); };
   // The player's own soldier on the title screen.
   let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }
   // His pose at this moment as matrices, for the ragdoll to start from.
   function bones(s){ const k=kit(s.u); if(!k) return null; const d=Math.hypot(s.x-camera.position.x,s.z-camera.position.z),st=s.st; s.st=s.was||'adv'; live(s,k,d,tmpF,0); s.st=st; const F=[]; for(let b=0;b<NB;b++){ const e=b*12; F[b]=new THREE.Matrix4().set(tmpF[e],tmpF[e+1],tmpF[e+2],tmpF[e+3],tmpF[e+4],tmpF[e+5],tmpF[e+6],tmpF[e+7],tmpF[e+8],tmpF[e+9],tmpF[e+10],tmpF[e+11],0,0,0,1); } return F; }
-  return {rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
+  return {rate,row,up,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
 })();

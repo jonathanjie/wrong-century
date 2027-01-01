@@ -5,7 +5,7 @@
 // texture, one row per body, which the crowd shader reads. Rows below LIVE are moving; the rest hold bodies that have come to rest.
 const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,arrow:15,trunk:16,neck:17,leg:18,footL:26,footR:27}; // four horse legs follow, two bones each
 const RAG=(()=>{
-  const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
+  const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,BEAST=3584,HEDGE=BEAST+64,TALL=HEDGE+112,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
   const tex=RAGT.value=mkT(data,TALL),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
   let cost=0,share=1; // fewer bodies at once when a step takes too long
   const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),FAR=()=>gfx==='high'?75:gfx==='medium'?48:28;
@@ -85,7 +85,7 @@ const RAG=(()=>{
     if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; s.late=true; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
     return make(s,o); }
   const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
-  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
+  const near=s=>{ if(mode!=='play'||s.d.beast||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
   function make(s,o,sure){
     s.late=false; if(!world||!sure&&(!near(s)||!room())) return false; fresh++;
     const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y,s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=ANIM.bones(s),head=o.hy>1.5&&s.d.h<2,drop={};
@@ -150,5 +150,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,stock,lay,lib,NB,ROWS,TALL,BEAST,HEDGE,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();

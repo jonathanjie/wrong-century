@@ -60,7 +60,7 @@ const HORDE=(()=>{
         const rim=(box?[W,PI-W,PI+W,2*PI-W].flatMap(a=>q?[a,a<PI/2?PI/2:a<PI?PI:a<1.5*PI?1.5*PI:2*PI]:[a]):Array.from({length:K},(_,i)=>i/K*2*PI)).map(a=>{ const v=far(a),x=v.p[0]-m[0],y=v.p[1]-m[1],l=Math.hypot(x,y)||1; return{p:v.p,n:(k=>[x/l*.35,y/l*.35,k])(.9),t:near(v.p).t}; }),mid=near([m[0],m[1]]),zc=Math.max(...V.filter(v=>Math.hypot(v.p[0]-m[0],v.p[1]-m[1])<.12).map(v=>v.p[2]),mid.p[2]); L.fan({p:[m[0],m[1],zc],t:mid.t},rim,[0,0,1],()=>pic?{...c,c:c.c.map(v=>v*.82)}:c,12,pic?4:3); } }
     /* weapons, with the measurements used in gear.js */
     { const x=two?-.09:-.294,G=by(f=>f.b===11),st=any(G,f=>f.m===2?1:0),wd=any(G,f=>f.m===2?0:1),pole=(len,y,t,wi,h,tip)=>{ const c=Math.cos(t),e=Math.sin(t),P=k=>up([x,y+c*k,.3+e*k]); L.ribbon(P(-len/2),P(len/2),.034,.034,11,wd,1); L.ribbon(P(len/2),P(len/2+h),wi,.006,11,st,1); };
-      if(w==='spear') pole(2.35,1.25,.62,.066,.27); if(w==='pike') pole(4.75,1.35,1.2,.056,.3); if(w==='lance') pole(2.9,1.15,1.38,.066,.27);
+      if(w==='spear') pole(2.35,1.25,.62,.066,.27); if(w==='pike'){ pole(5.3,1.35,1.2,.056,.3); const c=Math.cos(.3),e=Math.sin(.3); L.ribbon(up([x,1.06,.29]),up([x,1.085+c*.65,.3+e*.65]),.06,.035,15,st,1); } if(w==='lance') pole(2.9,1.15,1.38,.066,.27);
       if(w==='sword'){ const l=/cuir|comm/.test(u)?.9:u==='celt'?.76:.6,c=Math.cos(.3),e=Math.sin(.3); L.ribbon(up([x,1.06,.29]),up([x,1.085+c*(.1+l),.3+e*(.1+l)]),.06,.035,11,st,1); }
       if(w==='axe'){ const pw=s.legs===STEEL,l=pw?.78:.66,c=Math.cos(.35),e=Math.sin(.35),P=(k,o)=>up([x,1.4+c*k-e*o,.42+e*k+c*o]); L.ribbon(P(-l,0),P(l,0),.034,.034,11,wd,1); const h=l-.06,b=pw?.1:.17,t=pw?.06:.125; L.fan({p:P(h,b*.5)},[P(h,-.02),P(h+t,b),P(h-t,b)].map(p=>({p})),[1,0,0],()=>st,11); if(pw) L.ribbon(P(h,0),P(h+.3,0),.04,.008,11,st,1); }
       if(w==='musket'){ const P=(y,z)=>up([-.085,1.125+y+(z-.5)*.06,z]); L.ribbon(P(-.03,-.22),P(.01,.95),.075,.045,11,wd,1); L.ribbon(P(.05,.9),P(.075,1.62),.03,.014,11,st,1); }
@@ -179,7 +179,7 @@ const HORDE=(()=>{
     blob.mesh.visible=blob.n>0; blob.mesh.geometry.instanceCount=blob.n; if(blob.n){ blob.at.updateRange.offset=0; blob.at.updateRange.count=blob.n*4; blob.at.needsUpdate=true; const D=sunL.userData.d,l=Math.hypot(D.x,D.z)||1,soft=battle.sky==='overcast'||battle.sky==='rain'||battle.sky==='snow'; hd.value.set(-D.x/l,-D.z/l,0,0); hk.value.set(soft?.5:Math.min(4.2,1.75*l/Math.max(.05,D.y)),soft?.25:.5,.5,0); blobM.uniforms.fd.value=scene.fog.density; }
     // the last of the detailed bodies have a budget too
     const most=(gfx==='high'?[300e3,190e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3]).map(v=>v*PERF.ease); for(const k in crew){ const q=crew[k]; a3+=q.near[2].count*q.near[2].geometry.tri; if(q.light) a4+=q.light[0].n*q.light[0].tri; } const pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
-    PERF.rings(types); ANIM.end(); }
+    PERF.rings(types); ANIM.end(); BEAST.send(); BEAST.drawWounds(); }
   // One man into a detailed body's list.
   function near(m,s,pr,y){ const i=m.count++,a=m.instanceMatrix.array,o=i*16,B=m.geometry.attributes.iB.array,k=s.lib?1:s.sc,look=s.seed*.999+(s.d.dye||0);
     if(s.lib) pr=s.rag; else if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; B[i*2]=10+s.rag; B[i*2+1]=look; return; }
