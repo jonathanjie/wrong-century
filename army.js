@@ -93,6 +93,7 @@ function command(g,dt){
   if(g.away>0){ // horsemen ride off to charge again
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
   else if(go||q&&near<(g.side?45:g.res===true?16:24)){ let tx,tz; if(q){ const qx=Math.cos(q.hd),qz=-Math.sin(q.hd),l=clamp((g.x-q.x)*qx+(g.z-q.z)*qz,-q.hw*.7,q.hw*.7); tx=q.x+qx*l; tz=q.z+qz*l; if(boxGap(q,g.x,g.z)>45){ tx=q.x-Math.sin(q.hd)*q.dep/2+qx*l; tz=q.z-Math.cos(q.hd)*q.dep/2+qz*l; } } else { tx=P.x; tz=P.z; near=Math.min(near,Math.hypot(tx-g.x,tz-g.z)); g.near=near; }
+    const way=RUIN.route(g,tx,tz); if(way){ tx=way.x; tz=way.z; } // through the new gap, if that is the shorter way
     const e=turnBy(Math.atan2(tx-cx,tz-cz),g.hd);
     if(behind&&!con&&Math.abs(e)>2){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*dt*(Math.abs(e)>.6?1.6:1));
     if(rng&&near<rng.d*.82&&g.halt<(rng.k==='ball'?26:1e9)&&near>6&&!(A.charge&&!g.side)){ g.halt+=dt; g.firing=true; }
@@ -234,12 +235,14 @@ function blow(s,q){ if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinc
 function sweep(s){ s.cd*=2; let n=0; const R=s.d.sweep,a=gi(s.x),b=gi(s.z); for(let j=b-2;j<=b+2;j++) for(let c=a-2;c<=a+2;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)||Math.hypot(q.x-s.x,q.z-s.z)>R) continue; if(q.d.h<2&&n<2&&Math.random()<.45){ n++; kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); } else { shove(q,q.x-s.x,q.z-s.z,2); q.flinch=Math.max(q.flinch||0,.8); q.nv-=.06; } } } }
 // Shooting far from you. Arrows fly, fewer than are loosed; musket balls are too quick to see, so only the smoke and the man who falls are real.
 let bangs=0,bangT=0;
-function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); return; }
+// Before a walled city every other shot of the siege guns goes for the wall itself.
+function shoot(s,T2,dd){ const w=s.side&&s.d.bed&&Math.random()<.5?RUIN.target():null; if(!w||Math.abs(turnBy(Math.atan2(w[0]-s.x,w[2]-s.z),s.yaw))>.6) return loose(s,T2,dd); loose(s,{x:w[0],y:w[1]-1,z:w[2],d:{r:.5}},Math.hypot(w[0]-s.x,w[2]-s.z),.4); }
+function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ shoot(s,T2,dd); return; }
   if(k==='arrow'){ s.shotAt=time; s.atk=0; if(Math.random()<(shots.length<500?.5:.2)) loose(s,T2,dd); return; }
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
   bang(e,s.x,s.z);
-  if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
-  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06-.024*zeal():.11+.035*zeal())*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
+  if(T2===P){ if(Math.random()<.1*SHIELD.seen(s.x,s.y+1.45,s.z,P.x,P.y,P.z,kitId==='apache'?9:K.eye?1.7:2.4)) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
+  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06-.024*zeal():.11+.035*zeal())*(1-dd/80)*SHIELD.seen(s.x,s.y+1.45,s.z,q.x,q.y,q.z,q.d.h)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */
 let beat=0;

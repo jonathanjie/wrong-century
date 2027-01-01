@@ -23,11 +23,20 @@ const RAG=(()=>{
     if(!R) return; GN2=T.L?(gfx==='low'?280:448):220; CELL=GS/GN2; if(world) world.free(); world=new R.World({x:0,y:-11,z:0}); world.integrationParameters.numSolverIterations=6;
     live=[]; baked.fill(null); next=LIVE; free=[...Array(LIVE).keys()].reverse(); owner.clear(); late=[]; tankB=null; for(const c of clods) c.b=null; clodM.count=0;
     rise=new Float32Array((GN2+1)**2); for(let i=0;i<=GN2;i++) for(let j=0;j<=GN2;j++) rise[i*(GN2+1)+j]=H((i-GN2/2)*CELL,(j-GN2/2)*CELL);
-    const st=(d,bit=PROP)=>world.createCollider(d.setCollisionGroups(grp(bit,0xffff)).setFriction(1).setRestitution(.02));
-    st(R.ColliderDesc.heightfield(GN2,GN2,rise,{x:GS,y:1,z:GS}),STAT);
-    for(const o of T.solid||[]){ let d; if(o.k==='rock'){ const P=model(o.m).p,pt=[],n=P.length/3,e=Math.max(1,n/70|0); for(let i=0;i<n;i+=e) pt.push(P[i*3]*o.s,P[i*3+1]*o.s,P[i*3+2]*o.s); d=R.ColliderDesc.convexHull(new Float32Array(pt)); } else if(o.k==='drum') d=R.ColliderDesc.cylinder(o.h/2,o.r); else d=R.ColliderDesc.cuboid(o.x2,o.y2,o.z2); if(!d) continue; q0.setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,0)); st(d.setTranslation(o.x,o.y,o.z).setRotation(q0)); }
+    earth=[]; relay(0,GN2,0,GN2);
+    for(const o of T.solid||[]){ o.col=null; if(!o.dead) o.col=shape(o); } bits.clear();
     for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&!UNITS[u].gun) spec(u);
     world.step(); }
+  const st=(d,bit=PROP)=>world.createCollider(d.setCollisionGroups(grp(bit,0xffff)).setFriction(1).setRestitution(.02)); let earth=[];
+  function shape(o){ let d; if(o.k==='rock'){ const P=model(o.m).p,pt=[],n=P.length/3,e=Math.max(1,n/70|0); for(let i=0;i<n;i+=e) pt.push(P[i*3]*o.s,P[i*3+1]*o.s,P[i*3+2]*o.s); d=R.ColliderDesc.convexHull(new Float32Array(pt)); } else if(o.k==='drum') d=R.ColliderDesc.cylinder(o.h/2,o.r); else d=R.ColliderDesc.cuboid(o.x2,o.y2,o.z2); if(!d) return null; q0.setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,0)); return st(d.setTranslation(o.x,o.y,o.z).setRotation(q0)); }
+  // Walls that break take their shapes out of the physics and put smaller ones in. Loose blocks are bodies of their own.
+  const bits=new Set(); function solid(o){ if(world) o.col=shape(o); } function unsolid(o){ if(world&&o.col){ world.removeCollider(o.col,true); o.col=null; } }
+  function piece(p,wood){ if(!world) return null; const[a,b,c]=wood?[p.s[0]/2,.025*p.s[1],.075*p.s[2]]:p.s.map(v=>v*.42),e=Math.min(a,b,c)*.25,d=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation(p.q).setLinvel(p.vx,p.vy,p.vz).setAngvel({x:p.w.x,y:p.w.y,z:p.w.z}).setAngularDamping(1).setLinearDamping(.1)); world.createCollider(R.ColliderDesc.roundCuboid(a-e,b-e,c-e,e).setDensity(wood?500:1500).setFriction(.95).setRestitution(.06).setCollisionGroups(grp(LOOSE,0xffff)),d); bits.add(d); return d; }
+  function unpiece(b){ if(world&&bits.delete(b)) world.removeRigidBody(b); }
+  // the ground under a heap or a hole
+  function reground(x,z,r){ if(!world||Math.hypot(x-P.x,z-P.z)>r+FAR()+20) return; const lo=v=>Math.max(0,Math.floor((v-r)/CELL+GN2/2)),hi=v=>Math.min(GN2,Math.ceil((v+r)/CELL+GN2/2)); for(let i=lo(x);i<=hi(x);i++) for(let j=lo(z);j<=hi(z);j++) rise[i*(GN2+1)+j]=H((i-GN2/2)*CELL,(j-GN2/2)*CELL); relay(lo(x),hi(x),lo(z),hi(z)); }
+  // laid in squares, so that only the one that changed is made anew
+  function relay(i0,i1,j0,j1){ const q=GN2%8?4:8,n=GN2/q,w=n*CELL; for(let a=0;a<q;a++) for(let b=0;b<q;b++){ if(a*n>i1||(a+1)*n<i0||b*n>j1||(b+1)*n<j0) continue; const h=new Float32Array((n+1)**2); for(let i=0;i<=n;i++) for(let j=0;j<=n;j++) h[i*(n+1)+j]=rise[(a*n+i)*(GN2+1)+b*n+j]; const o=earth[a*q+b]; if(o) world.removeCollider(o,false); earth[a*q+b]=st(R.ColliderDesc.heightfield(n,n,h,{x:w,y:1,z:w}).setTranslation((a+.5)*w-GS/2,0,(b+.5)*w-GS/2),STAT); } }
   // The browser runs code slowly until it has seen it at work, so the first explosion used to stall. Rehearse one while loading, then wipe it.
   let hot=false; function rehearse(){ if(world) stock(); if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&!UNITS[u].gun),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
     for(let i=0;i<n;i++){ const s=soldier(us[i%us.length],1,x+i%4*.9,z+(i>>2)*.9,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; make(s,i%2?{v:[rnd(-5,5),rnd(3,7),rnd(-5,5)]}:{bx:0,bz:1,hy:1.3,f:3}); } throwClods(x,z,5); for(let i=0;i<50;i++){ if(i===25) blast(x+1,H(x,z),z+1,5,1); step(1/60); } draw(); reset();
@@ -65,7 +74,7 @@ const RAG=(()=>{
   // Limbs of one body must not collide with each other, so each body has a collision bit it ignores. There are 13: take the one used least nearby.
   function quiet(s,not){ const w=new Float32Array(BITS); for(const r of live){ const e=1/(1+(r.s.x-s.x)**2+(r.s.z-s.z)**2); w[Math.log2(r.mb)]+=e; if(r.sp.ride) w[Math.log2(r.hb)]+=e; } let b=-1; for(let i=0;i<BITS;i++) if(i!==not&&(b<0||w[i]<w[b])) b=i; return b; }
   // The living walk through walls and baskets. One who dies inside must not be squeezed out like a pip.
-  const boxed=s=>(T.solid||[]).some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.55+(o.r||o.x2||o.s*.6)&&Math.abs(o.y-s.y-.6)<1.4);
+  const boxed=s=>(T.solid||[]).some(o=>!o.dead&&Math.hypot(o.x-s.x,o.z-s.z)<.55+(o.r||o.x2||o.s*.6)&&Math.abs(o.y-s.y-.6)<1.4);
   const fallen=s=>{ s.rag=undefined; s.lie=null; if(s.d.h>2.3){ s.pitch=0; s.roll=1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+s.d.r*.25; } else { s.pitch=1.5; s.roll=s.twist||0; s.y=H(s.x,s.z)+.14; } }; // back to the cheap pose
   function build(s,sp,place,drop){
     const k=s.sc,slot=free.pop(),mb=1<<quiet(s,-1),hb=1<<quiet(s,Math.log2(mb)),wall=boxed(s)?PROP:0,r={wall,age:0,v:9,s,slot,k,sp,t:0,B:[],by:[],still:false,split:sp.ride?.7:0,mb,hb,hang:drop};
@@ -139,7 +148,7 @@ const RAG=(()=>{
   let owed=0; function step(dt){
     // on fast screens there is no need for more than about 70 steps a second
     owed+=dt; if(owed<.0143) return; dt=Math.min(owed,.04); owed=0; fresh=0; if(!world) return;
-    for(const[s,o]of late.splice(0,EACH)) if(s.st==='dead'&&!make(s,o)){ s.done=false; s.air=!!o.v; } let busy=false; for(const r of live) if(!r.still){ busy=true; break; } for(const c of clods) if(c.b&&!c.b.isSleeping()) busy=true;
+    for(const[s,o]of late.splice(0,EACH)) if(s.st==='dead'&&!make(s,o)){ s.done=false; s.air=!!o.v; } let busy=false; for(const r of live) if(!r.still){ busy=true; break; } for(const c of clods) if(c.b&&!c.b.isSleeping()) busy=true; if(!busy) for(const b of bits) if(!b.isSleeping()){ busy=true; break; }
     if(kitId==='tank'){ const q={x:0,y:Math.sin(P.body/2),z:0,w:Math.cos(P.body/2)},p={x:P.x,y:P.y+1.35,z:P.z}; if(!tankB){ tankB=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y,p.z).setRotation(q)); world.createCollider(R.ColliderDesc.cuboid(1.75,.8,3.8).setFriction(.5).setCollisionGroups(grp(STAT,0xffff)),tankB); } if(P.alive){ tankB.setNextKinematicTranslation(p); tankB.setNextKinematicRotation(q); } if(Math.abs(P.sp||0)>.3||Math.abs(P.body-hull)>1e-4) busy=true; hull=P.body; }
     if(!busy) return; const t0=performance.now(); world.timestep=Math.max(.001,dt); world.step(); cost=lerp(cost,Math.min(25,performance.now()-t0),.1); share=clamp(share+(cost>3.2?-Math.min(1.5,(cost/3.2-1)*1.2):cost<2.3?.12:0)*dt,.2,1); // fewer at once on slow machines
     if(cost>4&&live.length>CAP()) retire();
@@ -150,5 +159,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {solid,unsolid,piece,unpiece,reground,get pieces(){ return bits.size; },rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();
