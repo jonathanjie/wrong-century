@@ -85,7 +85,7 @@ const RAG=(()=>{
     if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; s.late=true; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
     return make(s,o); }
   const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
-  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
+  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>(FAR()+(K.eye?0:12))*SNIPER.zoom()||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
   function make(s,o){
     s.late=false; if(!world||!near(s)||!room()) return false; fresh++;
     const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y,s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=ANIM.bones(s),head=o.hy>1.5&&s.d.h<2,drop={};

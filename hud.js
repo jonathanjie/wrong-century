@@ -34,9 +34,9 @@ const HUD=(()=>{
   const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[n]}</svg>`,E=(h,id)=>{ const e=$(id); if(e) e.innerHTML=h; return e; };
   const v=new THREE.Vector3(); let noteT,last='';
   // Something has happened: a large picture for a moment, and for an attack an arrow to where it comes from.
-  const SAY={in:'Enemy attack',boss:'Commander down',up:'Your line advances',run:'The enemy is running',a10:'Aircraft inbound',mortar:'Mortars firing',crate:'Resupplied',mag:'Out of ammunition'};
-  function note(k,ang){ if(mode!=='play') return; const e=$('note'),p={in:'swords',boss:'crown',up:'up',run:'run',a10:'a10',mortar:'mortar',crate:'crate',mag:'mag'}[k]; let r=null; if(ang!==undefined){ const x=Math.sin(ang),z=Math.cos(ang),s=Math.sin(P.yaw),c=Math.cos(P.yaw); r=Math.atan2(-x*c+z*s,x*s+z*c); }
-    e.className=(k==='in'||k==='mag'?'bad ':k==='up'||k==='crate'?'good ':'')+(k==='boss'?'gone ':''); e.innerHTML=ic(p)+(r===null?'':`<i style="transform:rotate(${r}rad)"><b></b></i>`); e.setAttribute('aria-label',SAY[k]); void e.offsetWidth; e.classList.add('go'); clearTimeout(noteT); noteT=setTimeout(()=>e.classList.remove('go'),2400); }
+  const SAY={in:'Enemy attack',boss:'Commander down',up:'Your line advances',run:'The enemy is running',a10:'Aircraft inbound',mortar:'Mortars firing',crate:'Resupplied',mag:'Out of ammunition',k_eye:'They have found you',k_std:'Standard down',k_off:'Officer down',k_drum:'Drummer down',k_horn:'Trumpeter down',k_gun:'Gunner down'};
+  function note(k,ang){ if(mode!=='play') return; const e=$('note'),p={in:'swords',boss:'crown',up:'up',run:'run',a10:'a10',mortar:'mortar',crate:'crate',mag:'mag'}[k]||k; let r=null; if(ang!==undefined){ const x=Math.sin(ang),z=Math.cos(ang),s=Math.sin(P.yaw),c=Math.cos(P.yaw); r=Math.atan2(-x*c+z*s,x*s+z*c); }
+    e.className=(k==='in'||k==='mag'||k==='k_eye'?'bad ':k==='up'||k==='crate'?'good ':'')+(k==='boss'||/^k_(?!eye)/.test(k)?'gone ':''); e.innerHTML=ic(p)+(r===null?'':`<i style="transform:rotate(${r}rad)"><b></b></i>`); e.setAttribute('aria-label',SAY[k]); void e.offsetWidth; e.classList.add('go'); clearTimeout(noteT); noteT=setTimeout(()=>e.classList.remove('go'),2400); }
   function start(){ const[q,f]=PRI[kitId]; E(`<svg viewBox="0 0 120 36" fill="currentColor" aria-hidden="true">${G[kitId]}</svg>`,'gun'); E(ic(q)+'<b></b><u></u>','q-box').setAttribute('aria-label',K.q.n); E(ic(f)+'<b></b><u></u>','f-box').setAttribute('aria-label',K.f.n);
     E(ic(K.eye?'plus':kitId==='apache'?'heli':'hull'),'hp-i'); E(ic('shield'),'h-us').setAttribute('aria-label',battle.side); E(ic('shield'),'h-them').setAttribute('aria-label',battle.foe); for(const[k,n]of[['q',q],['f',f]]) document.querySelector('#touch [data-k='+k+']').innerHTML=ic(n); $('t-up').hidden=$('t-dn').hidden=kitId!=='apache'; $('note').className=''; E('','pop'); last=''; $('rounds').style.setProperty('--n',Math.min(30,K.p.mag)); }
   let mc,mx;
@@ -56,8 +56,9 @@ const HUD=(()=>{
     const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),at=(x,y)=>{ const dx=x-P.x,dz=y-P.z; return [c+(-dx*cy+dz*sy)*z,c-(dx*sy+dz*cy)*z]; },edge=new Uint8Array(24); let B=null;
     for(const s of men){ if(!live(s)) continue; const[x,y]=at(s.x,s.z),h=Math.hypot(x-c,y-c); if(h>R-3){ if(s.side&&s.st!=='flee') edge[Math.floor((Math.atan2(y-c,x-c)+Math.PI)/6.2832*24)%24]=1; if(!s.boss) continue; } if(s.boss){ const k=Math.min(1,(R-9)/h); B=[c+(x-c)*k,c+(y-c)*k]; continue; } mx.fillStyle=s.side?(s.st==='flee'?'rgba(255,190,180,.45)':'#ff4a36'):'#7cc4ff'; const q=s.d.h>4?6:3; mx.fillRect(x-q/2,y-q/2,q,q); }
     if(crate.visible){ const[x,y]=at(crate.position.x,crate.position.z),k=Math.min(1,(R-7)/Math.hypot(x-c,y-c)); mx.fillStyle='#d7ff3e'; mx.fillRect(c+(x-c)*k-4,c+(y-c)*k-4,8,8); }
+    SNIPER.map(mx,at,R,c);
     if(B){ mx.fillStyle='#ffd24a'; mx.beginPath(); mx.moveTo(B[0]-7,B[1]+5); mx.lineTo(B[0]-7,B[1]-4); mx.lineTo(B[0]-3,B[1]); mx.lineTo(B[0],B[1]-7); mx.lineTo(B[0]+3,B[1]); mx.lineTo(B[0]+7,B[1]-4); mx.lineTo(B[0]+7,B[1]+5); mx.fill(); }
     mx.restore(); mx.lineWidth=5; mx.strokeStyle='#ff4a36'; edge.forEach((e,i)=>{ if(e){ const a=i/24*6.2832-Math.PI; mx.beginPath(); mx.arc(c,c,R,a+.03,a+.232); mx.stroke(); } }); mx.lineWidth=1.5; mx.strokeStyle='rgba(255,255,255,.4)'; mx.beginPath(); mx.arc(c,c,R,0,7); mx.stroke();
     mx.fillStyle='#fff'; mx.beginPath(); mx.moveTo(c,c-9); mx.lineTo(c-6,c+6); mx.lineTo(c,c+3); mx.lineTo(c+6,c+6); mx.fill(); }
   function init(){ mc=$('map'); mx=mc.getContext('2d'); for(const e of document.querySelectorAll('[data-i]')) e.insertAdjacentHTML('afterbegin',ic(e.dataset.i)); }
-  return {init,start,tick,note}; })();
+  return {init,start,tick,note,I,G,PRI}; })();

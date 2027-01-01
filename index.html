@@ -3,7 +3,7 @@
 <meta name="claude:search" content="A 3D browser shooter about time travel. The player drops into famous historical battles such as Thermopylae, Cannae and Borodino with modern weapons, a tank or an attack helicopter, and tries to turn the losing side around. Hundreds of soldiers panic, rally and flee. Includes a battle builder with shareable codes. An alternate-history first-person war game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
-<link rel="stylesheet" href="style.css"></head><body data-s="menu">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sniper.css"></head><body data-s="menu">
 <canvas id="view" aria-label="Battlefield"></canvas>
 <main id="menu"><div class="scroll">
   <h1><span>Wrong</span> <em>Century</em></h1>
@@ -16,7 +16,7 @@
     <label>Graphics <select id="o-gfx"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
     <label>Look speed <input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
     <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
-  <details><summary>Controls</summary><p class="keys">On foot: WASD to move, Shift to run, Space to jump, right click to aim, R to reload. Tank: W and S to drive, A and D to turn. Apache: WASD to fly, Space to climb, C to descend. Q and F fire the heavy weapons. Esc pauses.</p></details>
+  <details><summary>Controls</summary><p class="keys">On foot: WASD to move, Shift to run, Space to jump, right click to aim, R to reload. Tank: W and S to drive, A and D to turn. Sniper: Shift while aiming holds your breath, the wheel changes magnification, C crouches, Z lies down, X fits or removes the suppressor, Q is the spotting scope, F throws smoke. Apache: WASD to fly, Space to climb, C to descend. Q and F fire the heavy weapons. Esc pauses.</p></details>
 </main>
 <section id="hud" hidden>
   <div id="tide"><span id="h-us" class="us" role="img"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them" class="them" role="img"></span></div>
@@ -50,5 +50,5 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="assets/body.js"></script><script src="assets/props.js"></script><script src="assets/tank.js"></script><script src="assets/skies.js"></script>
-<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="world.js"></script><script src="look.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="feel.js"></script><script src="hud.js"></script><script src="game.js"></script>
+<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="world.js"></script><script src="look.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="feel.js"></script><script src="hud.js"></script><script src="company.js"></script><script src="sniper.js"></script><script src="game.js"></script>
 </body></html>

@@ -1,0 +1,14 @@
+/* The sniper's picture: scope, marks, how close they are to finding you. Pictures and numbers only. */
+#sn{position:absolute;inset:0;overflow:hidden}#sn canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+#sn-sh{position:absolute;left:50%;top:50%;width:4000px;height:4000px;display:none;background:radial-gradient(circle closest-side,#0000 0 23.5%,#0005 25%,#000c 27%,#000 29%)}
+#sn-hud{display:none;position:absolute;left:20px;bottom:58px;align-items:center;gap:12px;font-size:27px}.snipe #sn-hud{display:flex}
+#sn-eye{--h:0;position:relative;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(closest-side,#000a 84%,#0000 86%),conic-gradient(#ffd24a calc(var(--h)*360deg),#0007 0);color:#fff;transition:color .3s}#sn-eye.calm{opacity:.6}#sn-eye.warm{color:#ffd24a}#sn-eye.bad{color:#ff4a36;background:radial-gradient(closest-side,#000a 84%,#0000 86%),conic-gradient(#ff4a36 calc(var(--h)*360deg),#0007 0);animation:blink 1s steps(2) infinite}
+#sn-st,#sn-q{opacity:.75}#sn-st.ok,#sn-q.ok{color:var(--hi);opacity:1}#sn-q:not(.ok):not(.on){opacity:.3}#sn-q.on{animation:blink .4s steps(2) infinite}
+#sn-marks i{position:absolute;left:0;top:0;width:0;height:0;color:#ffd24a}#sn-marks u{position:absolute;left:-11px;top:-26px;font-size:22px;text-decoration:none}#sn-marks b{position:absolute;left:-30px;width:60px;top:-44px;text-align:center;font-size:15px;line-height:1}
+.snipe #cross{transition:none}.lens #cross i,.lens #cross.dot::after{opacity:0!important}.lens #gun,.lens #kit2{opacity:.35}.snipe #cross i{opacity:.45}.snipe #cross.dot::after{display:none}
+#note.gone:not([aria-label="Commander down"]){font-size:50px}
+#touch #tb-st,#touch #tb-can,#touch #tb-br{display:none}.snipe #touch #tb-st,.snipe #touch #tb-can{display:grid}.lens.snipe:not(.glass) #touch #tb-br{display:grid}
+#touch #tb-st{right:188px;bottom:226px}#touch #tb-can{right:110px;bottom:302px}#touch #tb-br{right:36px;bottom:326px}.snipe:not(.lens) #touch #t-up,.snipe:not(.lens) #touch #t-dn{display:none}.coarse #sn-hud{bottom:50px;left:14px;font-size:22px;gap:9px}.coarse #sn-eye{width:40px;height:40px}
+@media(max-height:480px) and (pointer:coarse){#touch #tb-st{bottom:184px;right:118px;}#touch #tb-can{bottom:184px;right:188px}#touch #tb-br{bottom:250px;right:118px}}
+@media(prefers-reduced-motion:reduce){#sn-eye.bad,#sn-q.on{animation:none}}
+.lens #pop{top:calc(50% + min(24vh,26vw));opacity:.85}
