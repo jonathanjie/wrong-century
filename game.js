@@ -109,7 +109,7 @@ function stepMan(s,i,dt){
 }
 function crowdDraw(){
   ANIM.begin(); KEY.begin(); const ZM=SNIPER.zoom(),CC=SNIPER.cone(); for(const k in types) for(const m of types[k]) m.count=0; const cx=camera.position.x,cz=camera.position.z,cy=camera.position.y; camera.getWorldDirection(tmpD); const R1=(gfx==='high'?11:gfx==='medium'?6:3.2)*PERF.near.k,R=(gfx==='high'?40:gfx==='medium'?25:13)*PERF.mid.k;
-  for(const s of men){ if(s.st==='gone'||s.st==='wait') continue; const ex=s.x-cx,ez=s.z-cz,ey=s.y-cy; let d=Math.sqrt(ex*ex+ez*ez+ey*ey); if(d>26&&(ex*tmpD.x+ey*tmpD.y+ez*tmpD.z)/d<CC) continue; d/=ZM;
+  for(const s of men){ if(s.st==='gone'||s.st==='wait') continue; const ex=s.x-cx,ez=s.z-cz,ey=s.y-cy; let d=Math.sqrt(ex*ex+ez*ez+ey*ey); const cf=(ex*tmpD.x+ey*tmpD.y+ez*tmpD.z)/(d||1); if(d>26&&cf<CC) continue; if(cf>=CC) d/=ZM;
     const f=s.d.h>2?1.4:1,m=types[s.u][d<R1*f?0:d<R*f?1:2],i=m.count++,a=m.instanceMatrix.array,o=i*16; const k=s.sc; let y=s.y; const pr=s.rag>=0?-1:ANIM.row(s,s.key?Math.min(d,6):d); if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     const cy_=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll);
     // yaw * pitch * roll, scaled
