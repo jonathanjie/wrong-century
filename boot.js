@@ -134,11 +134,23 @@ const o=window.GPU0||{},forceGL=!!o.gl||/\bgl\b/.test(location.hash),canvas=docu
 // The fallback would ask for a see-through canvas, and the shaders use alpha for the edges of leaves: the page would shine through the grass.
 { const g=canvas.getContext; canvas.getContext=function(k,a){ return g.call(this,k,k==='webgl2'?{...a,alpha:false}:a); }; }
 async function make(gl){ const r=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',forceWebGL:gl,trackTimestamp:!!o.trackTimestamp}); r.outputColorSpace=LIN; r.toneMapping=THREE.NoToneMapping; /* the shaders and the film pass finish the picture themselves; set after init the screen would get no smooth edges */ await r.init(); return r; }
-let renderer; try{ renderer=await make(forceGL); }catch(e){ GPU.errors.push('start: '+e.message); renderer=await make(true); }
+let renderer; try{ renderer=await make(forceGL); }catch(e){ GPU.errors.push('start: '+e.message); try{ renderer=await make(true); }catch(e){ const p=document.getElementById('m-place'),l=document.getElementById('load'); if(p) p.textContent='This browser cannot draw the game: it has neither WebGPU nor WebGL 2, or they are switched off.'; if(l) l.hidden=true; throw e; } }
 GPU.renderer=renderer; GPU.webgpu=!!renderer.backend.isWebGPUBackend; GPU.backend=GPU.webgpu?'webgpu':'webgl2';
 // what this graphics processor can do with the crowd: see crowd.js
 GPU.compute=GPU.webgpu&&!renderer.backend.compatibilityMode;
-{ const on=renderer.onError; renderer.onError=e=>{ if(GPU.errors.length<50) GPU.errors.push(e.type+': '+e.message); on?.call(renderer,e); }; const ol=renderer.onDeviceLost; renderer.onDeviceLost=e=>{ GPU.lost=e.message||e.reason||'lost'; ol?.call(renderer,e); }; }
+{ const on=renderer.onError; renderer.onError=e=>{ if(GPU.errors.length<50) GPU.errors.push(e.type+': '+e.message); on?.call(renderer,e); }; const ol=renderer._onDeviceLost; renderer.onDeviceLost=e=>{ if(GPU.lost) return; GPU.lost=e.message||e.reason||'lost'; ol.call(renderer,e); revive(); }; }
+// A crashed driver, or a phone that has been asleep, can take the graphics processor away with everything on it. The battle stands still
+// meanwhile (frame() in game.js). The same renderer is started again with a new device, and everything is sent there afresh from memory.
+// If that does not work, the page is loaded again, the second time with WebGL 2.
+async function revive(){ const was=renderer.backend,wait=ms=>new Promise(r=>setTimeout(r,ms)),seen=()=>document.hidden?new Promise(r=>addEventListener('visibilitychange',function f(){ if(!document.hidden){ removeEventListener('visibilitychange',f); r(); } })):0; GPU.losses=(GPU.losses||0)+1;
+  if(!GPU.webgpu){ if(was.gl.isContextLost()) await new Promise(r=>canvas.addEventListener('webglcontextrestored',r,{once:true})); canvas.removeEventListener('webglcontextlost',was._onContextLost); }
+  for(let n=0;n<4;n++){ await seen(); await wait(GPU.webgpu?300*(n+1)*GPU.losses:0); try{ renderer._initPromise=null; renderer._initialized=false; renderer._getFallback=null; renderer.backend=new was.constructor(was.parameters); await renderer.init(); tidy(); renderer._isDeviceLost=false;
+      scene.environment&&(scene.environment.needsPMREMUpdate=true); RAG.tex.needsUpdate=true; PERF.again(); { const I=renderer.info; I.resources?.clear(); for(const k in I.memory) I.memory[k]=0; } GPU.lost=null; return; }catch(e){ GPU.errors.push('start again: '+e.message); } }
+  let k=0; try{ k=+sessionStorage.getItem('wc.lost')||0; sessionStorage.setItem('wc.lost',k+1); }catch{ k=9; } if(k<2){ if(k) location.hash='gl'; location.reload(); } }
+// The library keeps its notes about everything it has ever drawn until the thing itself says it is finished with. Here a shape that is
+// disposed of says so for everything drawn with it, or each battle would leave its land behind in memory.
+function tidy(){ const R=renderer._objects,c=R.createRenderObject; R.createRenderObject=function(...a){ const r=c.apply(this,a),g=r.geometry,d=r.onDispose,f=()=>r.dispose(); g.addEventListener('dispose',f); r.onDispose=()=>{ g.removeEventListener('dispose',f); d(); }; return r; }; }
+tidy();
 // Writes n rows of numbers into a picture already on the graphics processor.
 function texRows(tex,data,row,n){ const b=renderer.backend,W=tex.image.width; renderer.initTexture(tex); const g=b.get(tex);
   if(GPU.webgpu) b.device.queue.writeTexture({texture:g.texture,origin:{x:0,y:row}},data.buffer,{offset:data.byteOffset,bytesPerRow:W*16,rowsPerImage:n},{width:W,height:n});

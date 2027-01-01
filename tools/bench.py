@@ -119,7 +119,8 @@ PROBE = """async ()=>{ if(!navigator.gpu) return {bad:'this Chrome has no naviga
   return {name,soft,pixel:q,err,bad:q[0]===255&&q[1]>126&&q[1]<129?null:'wrong colours'}; }"""
 
 SCENE = """async ([battle,kit,q,secs,what])=>{
-  const G=window.GPU,wait=ms=>new Promise(r=>setTimeout(r,ms)),dev=G&&G.webgpu?renderer.backend.device:null,gl=dev?null:renderer.getContext?.()||renderer.backend.gl,px=new Uint8Array(4);
+  const G=window.GPU?.errors?GPU:null, // browsers have a GPU of their own in older versions of the game
+   wait=ms=>new Promise(r=>setTimeout(r,ms)),dev=G&&G.webgpu?renderer.backend.device:null,gl=dev?null:renderer.getContext?.()||renderer.backend.gl,px=new Uint8Array(4);
   const sync=dev?()=>dev.queue.onSubmittedWorkDone():()=>{ gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); };
   gfx=q; resize(); kitId=kit; choose(BATTLES[battle]); for(let t=0;seen<pend&&t<600;t++) await wait(50); const t0=performance.now(); deploy(); if(G&&PERF.ready) await PERF.ready(); const start=performance.now()-t0; const fl=document.getElementById('flash'); if(fl) fl.style.display='none';
   const near=men.filter(s=>s.side===1&&s.u!=='cannon').slice(0,60),place=()=>near.forEach((s,i)=>{ if(s.st==='dead') return; s.st='adv'; s.w=null; s.nv=9; s.x=P.x+(i%12-5.5)*1.3; s.z=P.z+9+(i/12|0)*1.5; });
@@ -184,9 +185,9 @@ def main():
             page.add_init_script(f"window.__manual=1;window.__noauto=1;window.GPU0={{gl:{'true' if kind == 'webgl' else 'false'},trackTimestamp:true}}")
             page.goto(url)
             try:
-                page.wait_for_function("window.GPU?GPU.ready&&seen>=pend:typeof seen!=='undefined'&&seen>=pend")
+                page.wait_for_function("window.GPU?.errors?GPU.ready&&seen>=pend:typeof seen!=='undefined'&&seen>=pend")
             except Exception:
-                say("The game did not get ready. Its state:", page.evaluate("JSON.stringify({gpu:window.GPU?{ready:GPU.ready,backend:GPU.backend,errors:GPU.errors,lost:GPU.lost}:'boot.js did not start',pictures:typeof seen==='undefined'?'none asked for':seen+' of '+pend})"))
+                say("The game did not get ready. Its state:", page.evaluate("JSON.stringify({gpu:window.GPU?.errors?{ready:GPU.ready,backend:GPU.backend,errors:GPU.errors,lost:GPU.lost}:'boot.js did not start',pictures:typeof seen==='undefined'?'none asked for':seen+' of '+pend})"))
                 raise
             try:
                 page.wait_for_function("typeof RAG==='undefined'||RAG.world", timeout=20000)
@@ -205,9 +206,9 @@ def main():
                 continue
             say("Using:", way[0])
             b, page = page_for(way, kind)
-            got = page.evaluate("window.GPU?GPU.backend:'webgl2'")
+            got = page.evaluate("window.GPU?.errors?GPU.backend:'webgl2'")
             if (got == "webgpu") != (kind == "webgpu"):
-                say("The game chose", got, "instead:", page.evaluate("window.GPU?GPU.errors:[]"))
+                say("The game chose", got, "instead:", page.evaluate("window.GPU?.errors||[]"))
             names = page.evaluate("BATTLES.map(b=>b.id||b.name||'battle')")
             todo = [int(v) for v in os.environ["BATTLES"].split()] if "BATTLES" in os.environ else range(len(names))
             for i in todo:

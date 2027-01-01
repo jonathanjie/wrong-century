@@ -140,7 +140,7 @@ const HORDE=(()=>{
   /* ---- who is drawn how ---- */
   let crew={},turn=0,farK=1,midK=1,drawn=[0,0,0,0,0],force=null; const RIM=()=>force?force:gfx==='high'?[11,40,62,95]:gfx==='medium'?[6,25,42,72]:[3.2,13,22,42];
   // Everything needed to draw one kind of soldier. Made when a battle loads, or the first time one is seen.
-  function enlist(u,n=32){ if(crew[u]) return crew[u]; const d=UNITS[u],boss=d.boss,lone=!d.s||u==='cannon'||boss,big=d.h>2,near=[2,1,0].map(q=>share(weld(u,boss?q||1:q)));
+  const nearOf={}; function enlist(u,n=32){ if(crew[u]) return crew[u]; const d=UNITS[u],boss=d.boss,lone=!d.s||u==='cannon'||boss,big=d.h>2,near=nearOf[u]||(nearOf[u]=[2,1,0].map(q=>share(weld(u,boss?q||1:q))));
     const c=crew[u]={lone,f:big?1.4:1,n:[0,0,0,0,0],near,light:lone?null:[light(u,1),light(u,0)],k:CROWD.kind(u,{n,near,light:lone?null:[light(u,1),light(u,0)],lightMat:mat,caster:lone?null:caster(u),f:big?1.4:1,up:big?1.3:d.h>4?d.h/2:1,r:d.s?big?2.7:3.2:Math.max(3,d.h*1.5),blob:1}),std:lone||!FLAG[u]?-1:CROWD.kind('standard of '+u,{n:8,light:[standard(u)],lightMat:mat,f:1,up:2.6,r:3})}; if(!lone) for(const g of c.light) g.tri=g.index.count/3;
     types[u]=near.map(g=>({count:0,geometry:g})); return c; }
   function load(us){ crew={}; counted=0; tally={}; farK=midK=1; ground(); const n={}; for(const s of men) n[s.u]=(n[s.u]||0)+1; CROWD.clear(); CROWD.blobs(blobG,blobM); for(const u of us) enlist(u,Math.max(8,n[u]||0)); fresh=true; }

@@ -59,7 +59,10 @@ const CROWD=(()=>{
     if(!hidden){ add(K.m[lv],i); if(K.last===4&&(lv===3&&d<R[2]*(1+BAND)||lv===4&&d<R[3]*(1+BAND))) add(K.m[lv-1],i); if(K.blob&&!shade) add(blob,i); } if(K.blob&&shade) add(K.m[LV],i); }
 
   /* ---- kinds of soldier ---- */
-  function mesh(src,mat,bind,lv,k){ const g=gpu?new THREE.BufferGeometry():new THREE.InstancedBufferGeometry(); for(const a in src.attributes) g.setAttribute(a,src.attributes[a]); if(src.index) g.setIndex(src.index); const m=new THREE.Mesh(g,mat),q={m,k,lv,n:0,list:null}; m.slBind=bind; m.frustumCulled=false; m.userData.lv=lv; if(gpu){ args0[k*5]=src.index?src.index.count:src.attributes.position.count; g.setIndirect(argA,k*20); } else { q.list=new Float32Array(64); g.setAttribute('aMan',new THREE.InstancedBufferAttribute(q.list,1).setUsage(THREE.DynamicDrawUsage)); g.instanceCount=0; m.visible=false; } scene.add(m); draws.push(q); return q; }
+  // A mesh made for one battle is kept for the next: its shaders are ready and its shape is already on the graphics processor.
+  const kept=new Map();
+  function mesh(src,mat,bind,lv,k){ const key=[src.uuid,mat.uuid,lv,bind===patch].join(),old=kept.get(key)?.pop(); if(old){ old.k=k; old.n=0; if(gpu){ args0[k*5]=old.tris; old.m.geometry.setIndirect(argA,k*20); } else old.m.visible=false; scene.add(old.m); draws.push(old); return old; }
+    const g=gpu?new THREE.BufferGeometry():new THREE.InstancedBufferGeometry(); for(const a in src.attributes) g.setAttribute(a,src.attributes[a]); if(src.index) g.setIndex(src.index); const m=new THREE.Mesh(g,mat),q={m,k,lv,key,n:0,list:null,tris:src.index?src.index.count:src.attributes.position.count}; m.slBind=bind; m.frustumCulled=false; m.userData.lv=lv; if(gpu){ args0[k*5]=q.tris; g.setIndirect(argA,k*20); } else { q.list=new Float32Array(64); g.setAttribute('aMan',new THREE.InstancedBufferAttribute(q.list,1).setUsage(THREE.DynamicDrawUsage)); g.instanceCount=0; m.visible=false; } scene.add(m); draws.push(q); return q; }
   // near: the detailed bodies, finest first. light: the light ones. caster: the body that throws his shadow (default: the plainest detailed one).
   // n: how many to make room for (it grows by itself), f: how much further off than a man he is still drawn in detail, up and r: his middle and reach.
   function kind(name,{n=32,near,light,lightMat,caster,f=1,up=1,r=3,blob:b=0}){ if(name in ids) return ids[name]; const i=ids[name]=kinds.length; if(i>=MAXK) throw Error('too many kinds of soldier'); const K={name,n,f,up,r,blob:b,m:[],got:0,last:near?light?4:2:0}; kinds.push(K);
@@ -68,7 +71,7 @@ const CROWD=(()=>{
   function blobs(g,mat){ blob=mesh(g,mat,patch,0,MAXK*SLOTS); blob.m.renderOrder=1; }
   // Gives every list its place.
   function lay(){ total=0; kinds.forEach((K,i)=>{ KA[i].set(K.f,K.up,K.r,K.n); KB[i].set(total*SLOTS,K.last,K.blob,0); K.m.forEach((q,l)=>{ if(q) q.m.userData.base=total*SLOTS+l*K.n; }); total+=K.n; }); if(blob) blob.m.userData.base=total*SLOTS; if(total*SLOTS+MAX>LIST) GPU.errors.push('the lists of men are full'); }
-  function clear(){ for(const q of draws){ scene.remove(q.m); q.m.geometry.dispose(); } draws=[]; kinds=[]; ids={}; blob=null; total=nLast=0; args0?.fill(0); D.fill(0); }
+  function clear(){ for(const q of draws){ scene.remove(q.m); kept.has(q.key)?kept.get(q.key).push(q):kept.set(q.key,[q]); } draws=[]; kinds=[]; ids={}; blob=null; total=nLast=0; args0?.fill(0); D.fill(0); }
 
   /* ---- every picture ---- */
   const pm=new THREE.Matrix4(),fr=new THREE.Frustum();
