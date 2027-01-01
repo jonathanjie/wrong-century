@@ -49,6 +49,7 @@ The game draws with [WebGPU](https://www.w3.org/TR/webgpu/) through three.js r18
 - `THREE.Points` becomes small squares, because WebGPU has no large points. The attributes and the shader stay the same.
 - `customDepthMaterial` is not needed: shadows use the material's own vertex shader.
 - At most eight attributes can be used at once on one mesh, not counting what `slBind` provides.
+- Each material has a shader of its own, tied to its own pictures and numbers. `customProgramCacheKey` no longer makes two materials share one; use the same material where you want to share.
 - To write rows of numbers into a picture, use `GPU.texRows(texture,data,row,rows)`.
 
 **The crowd.** Each man is one record of sixteen numbers, described at the top of `crowd.js`. On WebGPU a compute program reads the records, leaves out whoever is out of view, picks each man's body by distance and writes the lists and counts for indirect drawing. On WebGL 2 `CROWD.place` does the same in JavaScript. To let another program move the men, give `CROWD.use` a `Float32Array` over its memory, in the same layout, and call `CROWD.view` and `CROWD.send` once a picture.
