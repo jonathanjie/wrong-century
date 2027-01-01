@@ -8,7 +8,7 @@
 .snipe #cross{transition:none}.lens #cross i,.lens #cross.dot::after{opacity:0!important}.lens #gun,.lens #kit2{opacity:.35}.snipe #cross i{opacity:.45}.snipe #cross.dot::after{display:none}
 #note.gone:not([aria-label="Commander down"]){font-size:50px}
 #touch #tb-st,#touch #tb-can,#touch #tb-br{display:none}.snipe #touch #tb-st,.snipe #touch #tb-can{display:grid}.lens.snipe:not(.glass) #touch #tb-br{display:grid}
-#touch #tb-st{right:188px;bottom:226px}#touch #tb-can{right:110px;bottom:302px}#touch #tb-br{right:36px;bottom:326px}.snipe:not(.lens) #touch #t-up,.snipe:not(.lens) #touch #t-dn{display:none}.coarse #sn-hud{bottom:50px;left:14px;font-size:22px;gap:9px}.coarse #sn-eye{width:40px;height:40px}
-@media(max-height:480px) and (pointer:coarse){#touch #tb-st{bottom:184px;right:118px;}#touch #tb-can{bottom:184px;right:188px}#touch #tb-br{bottom:250px;right:118px}}
+#touch #tb-st{right:254px;bottom:150px}#touch #tb-can{right:254px;bottom:82px}#touch #tb-br{right:36px;bottom:326px}.snipe:not(.lens) #touch #t-up,.snipe:not(.lens) #touch #t-dn{display:none}.coarse #sn-hud{bottom:50px;left:14px;font-size:22px;gap:9px}.coarse #sn-eye{width:40px;height:40px}
+@media(max-height:480px) and (pointer:coarse){#touch #tb-st{right:188px;bottom:254px}#touch #tb-can{right:188px;bottom:182px}#touch #tb-br{right:258px;bottom:112px}}
 @media(prefers-reduced-motion:reduce){#sn-eye.bad,#sn-q.on{animation:none}}
 .lens #pop{top:calc(50% + min(24vh,26vw));opacity:.85}
