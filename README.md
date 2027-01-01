@@ -18,6 +18,7 @@ Three.js, no build step. Serve the folder and open it:
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
 | `horde.js` | Drawing armies of thousands: which body each man gets by distance, the light bodies for far men, shadows on the ground, company standards |
+| `fauna.js` | The modelled horses and elephant: loading, coats, levels of detail, and how an elephant moves |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
 | `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
@@ -59,6 +60,17 @@ The map shows each company as a block, brighter while it is strong. Single dots 
 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
 
+Horses and the war elephant need `numpy`, `scipy`, `pillow`, `scikit-image`, `fast-simplification`, `xatlas` and `meshoptimizer`. Each is a solid shape with real folds, which is then turned into four meshes of falling detail and three pictures (colour, slopes, and occlusion with roughness).
+
+```
+export WORK=/tmp/beasts/                                     # a folder for work files
+python3 tools/horse_scan.py scan.glb $WORK/hgrid.npz         # the horse's trunk, head and thighs, from the scan below
+STEP=.0075 python3 tools/horse.py all
+STEP=.0115 python3 tools/elephant.py all
+```
+
+The old models in `gear.js` stay on screen until these files have arrived; `fauna.js` loads them after the menu is up.
+
 ## Where the assets come from
 
 All of them are CC0 (public domain), except the motion capture, which its makers allow anyone to use and share for any purpose. The two libraries load from jsDelivr: [Three.js](https://threejs.org) (MIT) and [Rapier](https://rapier.rs) (Apache 2.0).
@@ -68,11 +80,13 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
-| M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
+| Body of the near horses (`assets/horse.js`, `horse_*`) | Shaped over the scan [Hunt Museum - Horse Outside](https://sketchfab.com/3d-models/1cd8a30ce7594f369fbf7f68fc336f02) by The Hunt Museum (CC0). Lower legs, hooves, ears, eyes, mane, tail, coat and markings are our own, made by `tools/horse.py`. |
+| War elephant (`assets/elephant.js`, `elephant_*`) | Our own, modelled and painted by `tools/elephant.py`. No outside source. |
+| M4 carbine, horse shown while loading, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. To rebuild it, put the `.bvh` files named in `tools/motion.py` in one folder and run `python3 -I tools/motion.py <folder> assets/motion.js`.
 
-Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; Apache and jet in `units.js`.
+Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down, and the elephant's in `fauna.js`. Armour, weapons, clothing details, tack, the elephant's cloth, ropes and tower, and cannon are built in `gear.js`; Apache and jet in `units.js`.
 
 The film tone curve is the published polynomial fit of AgX, a colour transform by Troy Sobotka.
