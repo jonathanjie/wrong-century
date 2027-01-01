@@ -22,6 +22,7 @@ Three.js, no build step. Serve the folder and open it:
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `game.js` | Men close to you, weapons, player, screens |
+| `core.js`, `core/` | The same battle rules in Rust, built into `assets/core.wasm`, which take over from the JavaScript ones where the browser can run them. Battles are still text in `battles.js`. See `core/README.md` |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 

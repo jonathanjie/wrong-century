@@ -214,10 +214,25 @@ fn command(g: usize, dt: f64) {
         let el = co.abs() * o.hw.get() + si * o.dep.get() / 2.0;
         let l = (bx * rx + bz * rz).abs();
         if f > 0.0 && f - ef < if ride { 9.0 } else { 5.0 } && l < (el + c.hw.get()) * 0.72 {
-            v = v.min((o.v.get() * 0.9).max(0.0));
+            v = if f - ef < -1.5 && !con && !ride && near > 9.0 { -0.7 } else { v.min((o.v.get() * 0.9).max(0.0)) }; // already among them: step back out
             add_to(&c.stuck, dt);
             if c.stuck.get() > 5.0 && o.con.get() != 0.0 { if let Some(z) = foe(g) { add_to(&z.on2, 0.6); later(9.0, Later::Ease { co: c.foe.get() as usize }); c.stuck.set(-6.0) } }
             break;
+        }
+    } }
+    // two companies that have run into each other edge apart
+    if !con && !ride && near > 6.0 { for &k in hot(side).iter() {
+        let o = &COS[k];
+        if k == g || o.ride.get() != 0.0 { continue }
+        let a = o.hd.get() - c.hd.get();
+        let (co, si) = (cos(a).abs(), sin(a).abs());
+        let (bx, bz) = (o.x.get() - sin(o.hd.get()) * o.dep.get() / 2.0 - cx, o.z.get() - cos(o.hd.get()) * o.dep.get() / 2.0 - cz);
+        let (f, l) = (bx * fx + bz * fz, bx * rx + bz * rz);
+        let over = co * o.hw.get() + si * o.dep.get() / 2.0 + c.hw.get() + 0.6 - l.abs();
+        if over > 0.0 && f.abs() < co * o.dep.get() / 2.0 + si * o.hw.get() + c.dep.get() / 2.0 - 1.0 {
+            let j = if l > 0.0 || l == 0.0 && k > g { -1.0 } else { 1.0 } * (over * 0.3).min(0.6);
+            add_to(&c.bx, rx * j);
+            add_to(&c.bz, rz * j);
         }
     } }
     // in contact: push, then draw breath
@@ -269,6 +284,7 @@ fn pace(c: &Company, near: f64) -> f64 {
     let s = KINDS[c.kind.get() as usize].spd.get();
     let slow = if wo().stakes.get() != 0.0 { 0.72 } else { 1.0 };
     if c.ride.get() != 0.0 { if near < 48.0 { s } else { s * 0.5 } }
+    else if c.side.get() != 0.0 && wo().whip.get() != 0.0 { s * if near < 17.0 { 1.1 } else if near < 90.0 { 1.0 } else { 0.85 } }
     else if near < 17.0 { s * slow } else if near < 45.0 { s * 0.72 * slow } else { (if c.res.get() == 2.0 || wo().pass.get() != 0.0 { 0.68 } else { 0.6 }) * s * slow }
 }
 
