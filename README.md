@@ -13,6 +13,7 @@ Three.js, no build step. Serve the folder and open it:
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
+| `nature.js` | Trees with trunks, branches and leaves, their simpler levels and far pictures, plants, stones and fallen leaves, the rock wall at Thermopylae, distant hills. Loads after the menu; until then `look.js` draws a simpler land |
 | `auto.js` | The Auto graphics setting: a guess from the hardware, one hidden timing, then sharpness and level follow the frame rate. Nothing leaves the device |
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
@@ -55,6 +56,10 @@ With graphics on Auto (the default), a machine that falls behind first gets a sl
 
 The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
 
+## The land
+
+`FLORA` and `FIELD` in `nature.js` say which trees and plants grow at each battle, and how far autumn has come. `gU.coat` (snow, water) is the one place that puts snow or a wet sheen on everything that faces up: trees, rocks, plants and hills. Trunks within 150 metres are solid.
+
 ## Rebuilding the assets
 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
@@ -68,6 +73,7 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
+| Trees, plants, extra grounds and limestone (`assets/nature/`) | Poly Haven pictures: leaves and needles of its tree, shrub, fern, grass and flower models, its barks, and the grounds rocky_trail, leaves_forest_ground, withered_grass, marble_cliff_03 and marble_cliff_05. `tools/twigs.py` lays single leaves out as twigs, `tools/trees.py` grows the trees, `tools/plants.py` renders the plants, `tools/ground.py` packs the grounds. Shapes of trees, cliff and hills are made by the scripts. |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
 
