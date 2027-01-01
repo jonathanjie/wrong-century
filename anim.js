@@ -56,7 +56,8 @@ const ANIM=(()=>{
     // the line each weapon was modelled along: a point, a direction, and how far from that point it is held
     const A={spear:[[-.294,1.25,.3],.62,-.12],lance:[[-.294,1.15,.3],1.38,-.45],pike:[[-.09,1.35,.3],1.2,-1.15],sword:[[-.294,1.09,.3],.3,0],axe:[[-.294,1.4,.42],.35,K.axe2?-.12:-.42],bow:[[-.08,1.12,.47],0,0],musket:[[-.085,1.125,.5],1.5108,0],rifle:[[-.085,1.165,.3],1.5708,0],mg:[[-.085,1.165,.3],1.5708,0]}[w]||[[-.294,1.1,.3],.3,0];
     K.d0=[0,Math.cos(A[1]),Math.sin(A[1])]; K.B=axes(M(),...K.d0,1,0,0); K.g=w==='musket'||w==='rifle'||w==='mg'?K.R.h.slice():up(A[0].map((v,i)=>v+K.d0[i]*A[2]));
-    K.nock=[-.08,1.12+oy,.08]; K.spin=w==='sword'; return kits[u]=K;
+    K.nock=[-.08,1.12+oy,/longbow|narcher/.test(u)?.071:.123]; // where the string of each bow in gear.js hangs
+    return kits[u]=K;
   }
 
   /* ---- one man, one pose ---- */
@@ -137,7 +138,6 @@ const ANIM=(()=>{
       if(A.nocked){ const gx=out[o+11*12+3]+mS[0]*K.g[0]+mS[1]*(K.g[1]+.03)+mS[2]*K.g[2],gy=out[o+11*12+7]+mS[3]*K.g[0]+mS[4]*(K.g[1]+.03)+mS[5]*K.g[2],gz=out[o+11*12+11]+mS[6]*K.g[0]+mS[7]*(K.g[1]+.03)+mS[8]*K.g[2]; axes(mA,gx-anc[0],gy-anc[1],gz-anc[2],1,0,0); axes(mB,0,0,1,1,0,0); lay(out,o,15,mulT(mD,mA,mB),anc,K.nock); } else out.fill(0,o+180,o+192);
     } else {
       for(let i=0;i<3;i++) tg[i]+=(ha[i]-tg[i])*free; mulT(mS,mW,K.B); // mS: how the weapon has turned from the way it was modelled
-      if(K.spin){ const x=mW[0],y=mW[3],z=mW[6]; mD[0]=-mW[2]; mD[3]=-mW[5]; mD[6]=-mW[8]; mD[1]=mW[1]; mD[4]=mW[4]; mD[7]=mW[7]; mD[2]=x; mD[5]=y; mD[8]=z; mulT(mS,mD,K.B); } // edge on
       anc.set(tg); const k0=K.g===Rr.h?0:0; if(slR) put(tg,anc,mS,K.d0[0]*slR,K.d0[1]*slR,K.d0[2]*slR);
       reach(sh,tg,Rr.l1,Rr.l2,lerp(lerp(-.55,-.9,aim),ex,free),lerp(lerp(-.7,-.35,aim),ey,free),lerp(-.45,ez,free),el,t0,mA,mB); if(!slR&&(one||K.axe2)) anc.set(t0);
       lay(out,o,5,mulT(mD,mA,Rr.B0),sh,Rr.s); mulT(mD,mB,Rr.B1); { const f=[mB[1],mB[4],mB[7]],g=K.two?[mS[1],mS[4],mS[7]]:[mW[1],mW[4],mW[7]]; twist(mD,f,K.two?[0,1,0]:GR,g,mF); } lay(out,o,6,mF,el,Rr.e); lay(out,o,11,mS,anc,K.g);
