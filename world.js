@@ -23,12 +23,12 @@ attribute vec3 aP; attribute vec3 aW;
 #ifdef USE_INSTANCING
 attribute vec4 iA; attribute vec2 iB; attribute vec3 aB; uniform highp sampler2D tRag;
 #endif
-varying vec3 vO; varying vec3 vNo; varying float vM; varying float vSeed; varying vec2 vTx;
+varying vec3 vO; varying vec3 vNo; varying float vM; varying float vSeed; varying float vDye; varying vec2 vTx;
 float pAng; vec3 pN; // turn about x, or the finished normal when a ragdoll sets it
 void RX(inout vec3 p,float py,float pz,float a){ float c=cos(a),s=sin(a); vec2 d=vec2(p.y-py,p.z-pz); p.y=py+d.x*c-d.y*s; p.z=pz+d.x*s+d.y*c; pAng+=a; }
-void pose(inout vec3 p){ pAng=0.; pN=vec3(0.); vO=p; vNo=normal; vTx=uv; vM=aP.z; vSeed=-1.;
+void pose(inout vec3 p){ pAng=0.; pN=vec3(0.); vO=p; vNo=normal; vTx=uv; vM=aP.z; vSeed=-1.; vDye=0.;
 #ifdef USE_INSTANCING
-  vSeed=iB.y;
+  vSeed=fract(iB.y); vDye=floor(iB.y);
   // no two men alike: jaw, cheeks, nose and brow move a little, and beards run from none to full (see gear.js)
   if(vM>9.5&&vM<13.5&&(vM<11.5||vM>12.5)){ vec3 q=position; q.y-=aP.y; if(q.y>1.53&&abs(q.x)<.12){ vec4 f=fract(iB.y*vec4(7.13,13.71,29.3,47.9))-.5; float jaw=smoothstep(1.645,1.57,q.y),fr=smoothstep(.06,.11,q.z);
     p.x+=q.x*(f.x*.2*jaw+f.y*.07); p.y-=jaw*fr*f.z*.014; p.z+=f.x*-.008*jaw*fr; float ns=smoothstep(.024,.004,abs(q.x))*smoothstep(.15,.178,q.z)*smoothstep(1.588,1.612,q.y)*smoothstep(1.672,1.635,q.y); p.z+=ns*f.w*.014; p.x+=q.x*ns*f.y*.5; p.y-=ns*f.z*.006; p.z+=smoothstep(.016,.004,abs(q.y-1.682))*fr*f.z*.006; }
@@ -56,7 +56,7 @@ void pose(inout vec3 p){ pAng=0.; pN=vec3(0.); vO=p; vNo=normal; vTx=uv; vM=aP.z
   }
 #endif
 }`;
-const FRAG_HEAD=`uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear,tGearN; vec3 cN; varying vec3 vNo; varying vec2 vTx; varying vec3 vO; varying float vM; varying float vSeed;
+const FRAG_HEAD=`uniform sampler2D tDet,tHorse,tSkin,tCloth,tGear,tGearN; vec3 cN; varying vec3 vNo; varying vec2 vTx; varying vec3 vO; varying float vM; varying float vSeed; varying float vDye;
 float mS(){ return vM>13.5?6.:vM>11.5?5.:vM>10.5?1.:vM>9.5?1.:vM>8.5?3.:vM>5.5?0.:vM; }
 float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
@@ -85,6 +85,9 @@ function patch(m,depth){
           else if(vM>4.5&&vM<5.5) diffuseColor.rgb*=texture2D(tHorse,vTx).rgb*1.5;
           else { vec3 an=abs(vNo); vec2 q=an.x>an.z&&an.x>an.y?vO.zy:an.y>an.z?vO.xz:vO.xy; q*=115.; float fd=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y))); q.x+=step(.5,fract(q.y*.5))*.5; vec2 r=fract(q)-.5; float ring=smoothstep(.26,.06,abs(length(r*vec2(1.,.9))-.36)); hgt=ring*.0011*fd; diffuseColor.rgb*=mix(.5,.13+1.05*ring,fd)*(.62+.6*sN)*(.9+.2*sF); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.075,.035),.3*smoothstep(.55,.9,sN)); }
           if(mS()<1.5&&vM<9.5){ float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(lu),diffuseColor.rgb,mS()<.5?.74:.86)*(mS()<.5?.78:.9); }
+          // no two dyes alike: each man's cloth has faded and dirtied in its own way
+          if(vDye>.5&&(mS()<.5||vM>11.5&&vM<12.5&&vTx.x>.25&&vTx.x<.5&&vTx.y<.25)){ float a=(fract(vSeed*31.7)-.5)*vDye*.5,c=cos(a),q=sin(a)*.57735,g=dot(diffuseColor.rgb,vec3(.33333))*(1.-c); diffuseColor.rgb=max(vec3(.01),diffuseColor.rgb*c+g+q*(diffuseColor.gbr-diffuseColor.brg)); } // home-dyed cloth, not a uniform
+          if(vSeed>=0.&&(mS()<.5||vM>11.5&&vM<12.5)){ vec3 f=fract(vSeed*vec3(5.3,9.1,23.7)); diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.16+.36*f.x*f.x+.14*smoothstep(.45,.8,sN))*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
           float mud=vSeed<0.?0.:smoothstep(.75,.0,vO.y+sN*.5-.18); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.095,.06)*(.7+.5*sF),mud*.72);`)
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; if(vM>11.5&&vM<13.5) roughnessFactor=cN.b; if(vM>13.5) roughnessFactor=.86; if(vM>9.5&&vM<10.5) roughnessFactor=.22; if(mS()>1.5&&mS()<2.5) roughnessFactor=clamp(roughnessFactor-.12*vTx.x+.3*vTx.y,.16,.95); roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=(mS()>1.5&&mS()<2.5)?.72*(1.-mud*.8):(mS()>3.5&&mS()<4.5)?.6*(1.-mud):0.;')

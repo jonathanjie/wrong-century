@@ -113,10 +113,10 @@ function crowdDraw(){
     const f=s.d.h>2?1.4:1,m=types[s.u][d<R1*f?0:d<R*f?1:2],i=m.count++,a=m.instanceMatrix.array,o=i*16; const k=s.sc; let y=s.y; const pr=s.rag>=0?-1:ANIM.row(s,d); if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     const cy_=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll);
     // yaw * pitch * roll, scaled
-    if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; const B=m.geometry.attributes.iB.array; B[i*2]=10+s.rag; B[i*2+1]=s.seed; continue; }
+    if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; const B=m.geometry.attributes.iB.array; B[i*2]=10+s.rag; B[i*2+1]=s.seed*.999+(s.d.dye||0); continue; }
     a[o]=k*(cy_*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy_*sp*sr); a[o+3]=0; a[o+4]=k*(-cy_*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy_*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy_*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1;
-    if(pr>=0){ const B=m.geometry.attributes.iB.array; B[i*2]=10+pr; B[i*2+1]=s.seed; continue; }
-    const A=m.geometry.attributes.iA.array,B=m.geometry.attributes.iB.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*Math.PI)*1; A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } B[i*2+1]=s.seed; }
+    if(pr>=0){ const B=m.geometry.attributes.iB.array; B[i*2]=10+pr; B[i*2+1]=s.seed*.999+(s.d.dye||0); continue; }
+    const A=m.geometry.attributes.iA.array,B=m.geometry.attributes.iB.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*Math.PI)*1; A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } B[i*2+1]=s.seed*.999+(s.d.dye||0); }
   for(const k in types) for(const m of types[k]){ m.visible=m.count>0; m.instanceMatrix.needsUpdate=true; m.geometry.attributes.iA.needsUpdate=true; m.geometry.attributes.iB.needsUpdate=true; }
   ANIM.end();
 }
