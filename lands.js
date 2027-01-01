@@ -164,7 +164,7 @@ LANDS.maryes={lane:150,bare:.5,sz:.8,at:{ally:1.5,eye:[2,8.6],tank:[-14,9],hero:
     K.done(); } };
 
 // The land walls of Constantinople where they dip into the Lycus valley, 29 May 1453. The outer wall is gone in front of you; a bank of earth, timber and barrels stands in the gap.
-LANDS.landwall={lane:150,bare:.62,sz:.8,at:{ally:7,eye:[3,9.6],tank:[0,-9],apache:[0,2,25],hero:[2,21],crate:[6,-7]},
+LANDS.landwall={lane:150,bare:.62,sz:.8,at:{ally:7,eye:[3,9.6],tank:[17,13.5],apache:[0,2,25],hero:[2,21],crate:[6,-7]},
   tex:['grass','dirt','dirt'],rock:0xb59c7a,rk:2,dirt:0x8a7a60,rocks:40,gx:[[-60,-42,1],[-24,-10,1],[10,24,1],[42,60,1]],gz:[[-32,-22,1.2],[3,15,.5],[30,52,.8],[106,114,.8]],
   // the ground climbs to both sides, and the walls climb with it
   hill:x=>15.5*sst(34,175,Math.abs(x)),
@@ -197,7 +197,7 @@ LANDS.landwall={lane:150,bare:.62,sz:.8,at:{ally:7,eye:[3,9.6],tank:[0,-9],apach
     // the stockade: timber, branches and hides outside, planks and baskets inside, earth-filled barrels along the top
     rowOf(-47,14,47,14,.62,(x,z,i)=>{ const gap=Math.abs(Math.abs(x)-17)<3.1,y=H(x,15.4)-.2; if(gap&&i%3) return; K.at(x,y,z+rnd(.1,.5),rnd(-.1,.1),-rnd(.3,.5),rnd(-.16,.16)); K.cyl('plank',rnd(.08,.16),.07,0,gap?rnd(.8,1.6):rnd(2.4,3.7),6,pick([0x5a4835,0x4b3c2c,0x6b583f]),{cap:0x8b7350}); });
     rowOf(-47,14.4,47,14.4,2.6,(x,z,i)=>{ if(Math.abs(Math.abs(x)-17)<3.4) return; const y=H(x,16); K.at(x,y,z+.25,rnd(-.06,.06),-.42,rnd(-.07,.07)); for(let q=0;q<4;q++){ const a=rnd(-1.3,.7),b=rnd(.2,1.5),w=rnd(.5,.9),h=rnd(.45,.8),s=()=>rnd(-.14,.14); K.face(q%2?'straw':'earth',[[a+s(),b+s(),.05+q*.02],[a+w+s(),b+s(),.07+q*.02],[a+w+s(),b+h+s(),.03+q*.02],[a+s(),b+h+s(),.05+q*.02]],[[0,0],[w,0],[w,h],[0,h]],q%2?pick([0x5c5032,0x4b4129]):pick([0x5b4230,0x6e5a44,0x44342a,0x78684f]),.2); } K.at(x+rnd(-1,1),y+rnd(.4,1.9),z+rnd(.1,.4),0,0,rnd(-.16,.16)); K.at(x,y+rnd(.5,2.2),z-.15,1.5708+rnd(-.2,.2),0,1.5708); K.cyl('plank',.1,.08,-1.9,1.9,6,0x57452f); });
-    rowOf(-46.5,12.1,46.5,12.1,.98,(x,z)=>{ const d=Math.abs(Math.abs(x)-17); if(d<3&&Math.random()<.5) return; const X=x+rnd(-.1,.1),Z=z+rnd(-.16,.16),y=H(X,Z)-.08; cask(K,X,y,Z,pick([0x594633,0x66533c,0x4a3b2b,0x6e604c]),.86,.38); block(X,Z,.4,y,.84); }); for(let i=0;i<14;i++){ const s=i%2?17:-17,x=s+rnd(-3,3),z=rnd(13.6,18); cask(K,x,H(x,z),z,0x6a4a2c,.98,.4); }
+    rowOf(-46.5,12.1,46.5,12.1,.98,(x,z)=>{ const d=Math.abs(Math.abs(x)-17); if(d<3&&(Math.random()<.5||kitId==='tank'&&x>0)) return; const X=x+rnd(-.1,.1),Z=z+rnd(-.16,.16),y=H(X,Z)-.08; cask(K,X,y,Z,pick([0x594633,0x66533c,0x4a3b2b,0x6e604c]),.86,.38); block(X,Z,.4,y,.84); }); for(let i=0;i<14;i++){ const s=i%2?17:-17,x=s+rnd(-3,3),z=rnd(13.6,18); if(kitId==='tank'&&s>0) continue; cask(K,x,H(x,z),z,0x6a4a2c,.98,.4); }
     rowOf(-46,10.1,46,10.1,2.1,(x,z)=>{ if(Math.abs(Math.abs(x)-17)<3.3) return; const y=H(x,z); K.at(x,y,z,0,.1); for(let j=0;j<4;j++) K.box('plank',-1.08,1.08,j*.28-.15,j*.28+.1,-.04,.04,0x66523b,{u:rnd(9),j:.24}); K.box('plank',-.07,.07,-.3,.9,-.16,-.04,0x4b3c2b); });
     for(let i=0;i<22;i++){ const x=rnd(-44,44),z=rnd(-19,-2); i%3===0?cask(K,x,H(x,z),z,0x6a4a2c):i%3===1?planks(K,x,z,rnd(6),3,4):(()=>{ for(let k=0;k<7;k++){ K.at(x+rnd(-.5,.5),H(x,z)+(k>4?.4:0),z+rnd(-.5,.5)); K.dome('plain',.3,.2,0x8f897c,8,1); } })(); }
     // stone shot that came over and stayed
@@ -220,7 +220,7 @@ LANDS.landwall={lane:150,bare:.62,sz:.8,at:{ally:7,eye:[3,9.6],tank:[0,-9],apach
 // Iwasakidani, the valley under Shiroyama, 24 September 1877. The caves are behind you, the town and the bay ahead, and the volcano across the water.
 const caveLine=x=>3.2*Math.sin(x*.16+.5)+1.7*Math.sin(x*.41+2)+.5*Math.sin(x*1.1); // the cliff behind the camp stands in and out
 const valleyW=z=>z<0?lerp(22,13.5,sst(0,92,-z)):lerp(22,64,sst(2,84,z));
-LANDS.valley={lane:150,bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,10.4],tank:[-8,-3],hero:[1,22],crate:[7,-8]},
+LANDS.valley={lane:150,bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,10.4],tank:[-4,16.5],hero:[1,22],crate:[7,-8]},
   tex:['grass','dirt','cliff'],rock:0xe0e0cf,rk:1.5,dirt:0x8d8068,rocks:30,gx:[[-42,-12,1],[12,34,1.4]],gz:[[-106,-88,.8],[9,19,.5]],seaY:-6.3,
   h(x,z){ const n=wob(x,z),w=valleyW(z); let y=n*.14-3*sst(18,100,z);
     const l=x-w,r=-x-w; if(l>0){ const k=1-sst(58,122,z); y+=k*(36*sst(-4,60,l)*(1+.1*Math.sin(z*.07))-9*sst(66,120,l)+n*.9*sst(4,20,l)); }

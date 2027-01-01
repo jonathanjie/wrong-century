@@ -25,7 +25,7 @@ function loadBattle(b){
   muster(); clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
-function arrive(w){ w.done=true; for(const s of men) if(s.w===w) s.st=s.hold?'stand':'adv'; if(mode==='play'&&w.msg){ HUD.note('in',w.ring?undefined:(w.a||0)*Math.PI/180); Snd.horn(w.u==='elephant'?98:130); } }
+function arrive(w){ w.done=true; for(const s of men) if(s.w===w){ s.st=s.hold?'stand':'adv'; s.y=H(s.x,s.z); } if(mode==='play'&&w.msg){ HUD.note('in',w.ring?undefined:(w.a||0)*Math.PI/180); Snd.horn(w.u==='elephant'?98:130); } }
 const live=s=>s.st!=='dead'&&s.st!=='hurt'&&s.st!=='gone'&&s.st!=='wait';
 
 // Nerve. Everything loud, bright or impossible costs nerve. The first time is the worst; armies slowly get used to it.

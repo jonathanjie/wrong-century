@@ -112,7 +112,7 @@ const BATTLES = [
   terrain:'valley', sky:'mist',
   fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
   goal:'Hold the mouth of the valley. Watch the hill behind you.',
-  allies:[{u:'satsuma',n:70,w:24},{u:'satsuma',n:20,w:10,x:18,z:-7},{u:'satsuma',n:20,w:10,x:-15,z:-10}],
+  allies:[{u:'satsuma',n:90,w:30},{u:'satsuma',n:25,w:10,x:18,z:-7},{u:'satsuma',n:25,w:10,x:-15,z:-10}],
   waves:[{t:0,u:'mountaingun',n:4,a:0,d:118,w:4,hold:1,gap:9},{t:0,u:'imperial',n:90,a:0,d:92,w:30},{t:24,u:'imperial',n:60,a:62,d:84,w:20,msg:'Over the ridge on your left'},{t:46,u:'imperial',n:70,a:-122,d:84,w:24,msg:'They are on the hill behind you'},
     {t:70,u:'police',n:40,a:0,d:84,w:14,msg:'Swords'},{t:88,u:'imperial',n:60,a:180,d:86,w:16,msg:'The ring closes'},{t:104,u:'imperial',n:80,a:0,d:106,w:30}],
   boss:{name:'General Yamagata',t:104,a:0,d:116,u:'yamagata'},
