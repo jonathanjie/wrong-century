@@ -82,7 +82,7 @@ window.makeSL=(THREE,TSL)=>{
         TSL.Loop({start:TSL.int(a.v),end:TSL.int(end),type:'int',condition:'<'},({i})=>{ this.block(s.b,[...sc,new Map([[v.n,i]])],ret); }); return; } } }
     ex(e,sc){ switch(e.k){
       case'num': return C(e.v,e.t); case'id': return this.look(e.n,sc);
-      case'mem':{ const a=N(this.ex(e.e,sc)); return a.struct?a.struct[e.n]:a[e.n]; } case'idx':{ const a=N(this.ex(e.e,sc)),i=this.ex(e.q,sc); if(a.arr) return a.arr[i.v]; return a.element(num(i)?i.v:i); }
+      case'mem':{ const a=N(this.ex(e.e,sc)); return a.struct?a.struct[e.n]:a[e.n]; } case'idx':{ const a=N(this.ex(e.e,sc)),i=this.ex(e.q,sc); if(a.isList) return a.list[i.v]; return a.element(num(i)?i.v:i); }
       case'un':{ const a=this.ex(e.e,sc); if(num(a)) return C(e.o==='-'?-a.v:!a.v,a.t); return e.o==='-'?a.negate():a.not(); }
       case'bin':{ const a=this.ex(e.a,sc),b=this.ex(e.b,sc); if(num(a)&&num(b)) return fold(e.o,a,b); return N(a)[OP[e.o]](N(b)); }
       case'cond':{ const c=this.ex(e.c,sc); if(num(c)) return this.ex(c.v?e.a:e.b,sc); return TSL.select(c,N(this.ex(e.a,sc)),N(this.ex(e.b,sc))); }
@@ -105,7 +105,7 @@ window.makeSL=(THREE,TSL)=>{
   const UN=new WeakMap(),blank=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1); blank.needsUpdate=true;
   const MK={vec2:()=>new THREE.Vector2(),vec3:()=>new THREE.Vector3(),vec4:()=>new THREE.Vector4()};
   function uni(o,ty){ let u=UN.get(o); if(u) return u; const many=/^(\w+)\[(\d+)\]$/.exec(ty);
-    if(many){ const n=+many[2],k=many[1]; if(k==='sampler2D') u={arr:Array.from({length:n},(_,i)=>uni({get value(){ return o.value[i]; }},k))};
+    if(many){ const n=+many[2],k=many[1]; if(k==='sampler2D') u={isList:true,list:Array.from({length:n},(_,i)=>uni({get value(){ return o.value[i]; }},k))};
       else { const w=k==='float'?1:+k[3],V=Array.from({length:n},()=>w>1?MK[k]():0); u=TSL.uniformArray(V,k); const up=u.update; u.update=function(f){ const q=o.value; for(let i=0;i<n;i++) if(w===1) V[i]=q[i]; else if(typeof q[0]==='number') V[i].fromArray(q,i*w); else if(q[i]) V[i].copy(q[i]); return up.call(this,f); }; }
       UN.set(o,u); return u; }
     if(ty==='sampler2D'){ const t=TSL.uniformTexture(o.value||blank); t.onRenderUpdate(()=>o.value||blank); const f=TSL.uniform(new THREE.Vector2(1,0)).onRenderUpdate((_,n)=>{ const q=o.value,b=q&&(q.isRenderTargetTexture||q.isDepthTexture); n.value.set(b?-1:1,b?1:0); }); // pictures drawn here have their first row at the top; shader text counts from the bottom

@@ -23,7 +23,7 @@ TSL.materialEnvIntensity.onObjectUpdate(({material:m})=>m.envMapIntensity??1);
 
 /* ---------- materials ---------- */
 // The pieces a material is made of. A material's onBeforeCompile may replace any `#include <...>` below, as look.js and world.js do.
-const CH=THREE.ShaderChunk={common:'',
+const CH=THREE.ShaderChunk={common:'',uv_vertex:'vUv=uv;',
   beginnormal_vertex:'vec3 objectNormal=normal;',
   defaultnormal_vertex:'#ifdef USE_INSTANCING\n { mat3 im=mat3(instanceMatrix); objectNormal=im*(objectNormal/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]))); }\n#endif\n vNormal=normalize(normalMatrix*objectNormal);',
   color_vertex:'#ifdef USE_COLOR\n vColor=color.xyz;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor=instanceColor;\n#ifdef USE_COLOR\n vColor*=color.xyz;\n#endif\n#endif',
@@ -50,7 +50,7 @@ const CH=THREE.ShaderChunk={common:'',
 THREE.ShaderLib={}; for(const k of['basic','lambert','phong','standard','points','sprite']) THREE.ShaderLib[k]={uniforms:{fogColor:{value:null}}};
 const expo={get value(){ return renderer.toneMappingExposure; }};
 const VPARS='attribute vec3 position,normal; attribute vec2 uv;\n#ifdef USE_COLOR\nattribute vec4 color;\n#endif\n#ifdef USE_INSTANCING\nattribute mat4 instanceMatrix;\n#endif\n#ifdef USE_INSTANCING_COLOR\nattribute vec3 instanceColor;\n#endif\n',
- VSTD='varying vec3 vNormal,vColor; varying vec2 vUv;\nvoid main(){\n vUv=uv;\n#include <color_vertex>\n#include <beginnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n}',
+ VSTD='varying vec3 vNormal,vColor; varying vec2 vUv;\nvoid main(){\n#include <uv_vertex>\n#include <color_vertex>\n#include <beginnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n}',
  FPARS='#include <tonemapping_pars_fragment>\n#include <encodings_pars_fragment>\n',
  FSTD='varying vec3 vNormal,vColor; varying vec2 vUv;\n#include <fog_pars_fragment>\nvoid main(){\n#ifdef USE_FOG\n vec3 vHz=-vViewPosition*mat3(viewMatrix);\n#endif\n vec4 diffuseColor=vec4(diffuse,opacity);\n#include <map_fragment>\n#include <color_fragment>\n#include <alphatest_fragment>\n#ifdef LIT\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_begin>\n#include <normal_fragment_maps>\n#endif\n __light__;\n gl_FragColor=slLit;\n#ifdef MORE_LIGHT\n#include <lights_fragment_end>\n gl_FragColor.rgb+=reflectedLight.directDiffuse+reflectedLight.directSpecular+reflectedLight.indirectDiffuse+reflectedLight.indirectSpecular;\n#endif\n#ifdef OPAQUE\n gl_FragColor.a=1.;\n#endif\n#include <output_fragment>\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}';
 const gone=new THREE.Vector2();
@@ -92,6 +92,10 @@ const mixin=(Base,lit)=>class extends Base{
   get castShadowPositionNode(){ return this._csp||(this._csp=TSL.Fn(b=>{ const ob=b.object,man=ob.slBind?.(b),{ast,u}=this.slSource(b,'vertex'),r=new SL.Run(ast,envOf(b,ast,u,'vertex',{gl_Position:TSL.vec4(0).toVar(),...man})),at=man?.instanceMatrix||(ob.isInstancedMesh?attr(b,'instanceMatrix','mat4'):null); r.globals(); const sc=[new Map()]; for(const s of ast.fn.main.b) r.stmt(s,sc,null); const q=sc[0].get('transformed'); return at?at.mul(TSL.vec4(q,1)).xyz:q; })()); }
   set castShadowPositionNode(v){}
 };
+// Shadows: the vertex text above has already put every copy of a mesh in its place, so the library must not do it again (that would also need more attributes than there are).
+{ const P=THREE.NodeMaterial.prototype,u=P.setupPosition; P.setupPosition=function(b){ if(this.isShadowPassMaterial&&b.object.material?.sl&&this.positionNode){ TSL.positionLocal.assign(this.positionNode); return TSL.positionLocal; } return u.call(this,b); }; }
+// A camera without a lens, for passes whose shader places its own corners.
+THREE.Camera.prototype.updateProjectionMatrix=function(){};
 const fogD={get value(){ return THREE.scene?.fog?.density||0; }};
 THREE.MeshStandardMaterial=mixin(THREE.MeshStandardNodeMaterial,true); THREE.MeshBasicMaterial=mixin(THREE.MeshBasicNodeMaterial,false); THREE.LineBasicMaterial=mixin(THREE.LineBasicNodeMaterial,false);
 // Flashes and other small pictures that face the camera.

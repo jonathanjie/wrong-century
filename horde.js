@@ -139,21 +139,21 @@ const HORDE=(()=>{
   function planes(){ const e=camera.projectionMatrix.elements,a=1/Math.hypot(e[0],1),b=1/Math.hypot(e[5],1),w=camera.matrixWorld.elements,f=e[8],g=e[9]; pn=0; const put=(x,y,z)=>{ const l=1/Math.hypot(x,y,z); x*=l; y*=l; z*=l; PL[pn++]=w[0]*x+w[4]*y+w[8]*z; PL[pn++]=w[1]*x+w[5]*y+w[9]*z; PL[pn++]=w[2]*x+w[6]*y+w[10]*z; pn++; }; put(e[0],0,f-1); put(-e[0],0,-f-1); put(0,e[5],g-1); put(0,-e[5],-g-1); }
   // Goes through the men once a picture: finds each one's pose and writes his record (crowd.js says what is in it).
   function draw(){
-    ANIM.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes(); for(const k in crew) crew[k].n.fill(0);
-    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,hidden=sh?CROWD.gpu?2500:676:0,T=time,N=men.length; let u0=null,Q=null,a3=1,a4=1,flags=0;
+    ANIM.begin(); if(typeof KEY!=='undefined') KEY.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes(); for(const k in crew) crew[k].n.fill(0);
+    const rim=RIM(),ZM=typeof SNIPER==='undefined'?1:SNIPER.zoom(),zoom=ZM>1?1/ZM:Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k*ZM,R2=rim[1]*PERF.mid.k*ZM,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,hidden=sh?CROWD.gpu?2500:676:0,T=time,N=men.length; let u0=null,Q=null,a3=1,a4=1,flags=0;
     px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio()); CROWD.view(R1,R2,R3,R4); const D=CROWD.room(N+64);
     for(let i=0,o=0;i<N;i++,o+=16){ const s=men[i],st=s.st; if(st==='gone'||st==='wait'){ D[o+15]=0; continue; } const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
       // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
       const r=d2>8100?-3.2:-6,off=ex*PL[0]+ey*PL[1]+ez*PL[2]<r||ex*PL[4]+ey*PL[5]+ez*PL[6]<r||ex*PL[8]+ey*PL[9]+ez*PL[10]<r||ex*PL[12]+ey*PL[13]+ez*PL[14]<r; if(off&&d2>hidden){ D[o+15]=0; continue; }
       if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); } const d=Math.sqrt(d2),f=Q.f,lv=d<R1*f?0:d<R2*f?1:Q.lone||d<R3*f?2:d<R4*f?3:4; if(!off) Q.n[lv]++;
-      const row=s.rag>=0?s.dRow=-1:lv>2&&s.dLv>2&&s.dSeen===turn-1&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,off?99:d); s.dSeen=turn; s.dLv=lv; // far poses change every other frame
-      man(D,o,s,row,s.y,Q.k); CROWD.place(i,Q.k,off);
+      const row=s.rag>=0?s.dRow=-1:lv>2&&s.dLv>2&&s.dSeen===turn-1&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,off?99:s.key?Math.min(d/ZM,6):d/ZM); s.dSeen=turn; s.dLv=lv; // far poses change every other frame
+      man(D,o,s,row,s.y,Q.k); CROWD.place(i,Q.k,off); if(s.key&&!off&&!(s.rag>=0)&&typeof KEY!=='undefined') KEY.dress(s,row,CROWD.matrix(o),0); // what marks out officers, standard bearers and the rest of company.js
       if(s.std&&Q.std>=0&&!off){ const j=(N+flags++)*16; if(j+16>D.length) continue; if(st==='dead'){ s.stdT??=T; const e=Math.min(1,(T-s.stdT)*1.4); man(D,j,s,-1,s.y,Q.std); D[j]=s.x; D[j+1]=H(s.x,s.z)+.2*e; D[j+2]=s.z; D[j+3]=s.sc; D[j+4]=s.yaw; D[j+5]=1.52*e*e; D[j+6]=0; D[j+13]=-1; } else { s.stdT=undefined; man(D,j,s,row,s.y,Q.std); } CROWD.place(j/16,Q.std,false); } }
     const DIR=sunL.userData.d,l=Math.hypot(DIR.x,DIR.z)||1,soft=battle.sky==='overcast'||battle.sky==='rain'||battle.sky==='snow'; hd.value.set(-DIR.x/l,-DIR.z/l,0,0); hk.value.set(soft?.5:Math.min(4.2,1.75*l/Math.max(.05,DIR.y)),soft?.25:.5,.5,0); blobM.uniforms.fd.value=scene.fog.density;
     // the last of the detailed bodies have a budget too
     drawn=[0,0,0,0,0]; for(const k in crew){ const q=crew[k]; for(let i=0;i<5;i++) drawn[i]+=q.n[i]; for(let i=0;i<3;i++) types[k][i].count=q.n[i]; a3+=q.n[2]*q.near[2].tri; if(q.light) a4+=q.n[3]*q.light[0].tri; }
     const most=gfx==='high'?[360e3,220e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3],pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
-    PERF.rings(types); ANIM.end(); CROWD.send(N+flags); }
+    PERF.rings(types); if(typeof KEY!=='undefined') KEY.end(); ANIM.end(); CROWD.send(N+flags); }
   function man(D,o,s,row,y,k){ D[o+7]=s.seed*.999+(s.d.dye||0); D[o+12]=0; D[o+14]=k; D[o+15]=s.st==='dead'||s.st==='hurt'?2:1;
     if(s.rag>=0){ D[o]=s.ax; D[o+1]=s.ay; D[o+2]=s.az; D[o+3]=1; D[o+4]=D[o+5]=D[o+6]=0; D[o+13]=s.rag; return; }
     if(row<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
