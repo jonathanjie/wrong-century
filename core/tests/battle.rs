@@ -108,6 +108,18 @@ fn a_killed_man_is_dead_and_told_of_once() {
     assert_eq!(log.chunks(event::WORDS).filter(|e| e[0] == event::DEATH as f32).count(), 1);
 }
 #[test]
+fn only_men_in_the_picture_are_drawn() {
+    let _g = field(0);
+    for _ in 0..2000 { man(0, 1, rng(-150.0, 150.0), rng(-150.0, 150.0), 0.0); }
+    let w = 0.6f64; // half the view, looking along z from the middle
+    let side = |s: f64| [s * w.cos(), 0.0, w.sin(), 0.0];
+    let v: Vec<f64> = [0.0, 2.0, 0.0].into_iter().chain(side(1.0)).chain(side(-1.0)).chain([0.0, 1.0, 1.0, 0.0]).chain([0.0, -1.0, 1.0, 0.0]).collect();
+    let mut got = vec![];
+    near::in_view(&v, false, &mut got);
+    for i in 0..count() { let (x, z) = (M.x.at(i), M.z.at(i)); if z > 1.0 && (x / z).abs() < w.tan() { assert!(got.contains(&(i as u32))) } if z < -12.0 { assert!(!got.contains(&(i as u32))) } }
+    assert!(got.len() < 800, "{}", got.len());
+}
+#[test]
 fn arrows_come_down() {
     let _g = field(0);
     let a = man(1, 0, 0.0, 0.0, 0.0);

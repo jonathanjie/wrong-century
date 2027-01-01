@@ -96,6 +96,8 @@ const CORE=(()=>{
     rayMen=(o,d,max)=>{ line(o,d); const n=X.ray_men(max,1); see(); const h=[]; for(let i=0;i<n;i++) h.push({s:men[D[i*3]],t:D[i*3+1],y:D[i*3+2]}); return h; };
     raySolid=(o,d,max)=>{ line(o,d); const i=X.ray_solid(max); see(); return {t:D[0],b:i<0?null:T.solid[i]}; };
     groundHit=(o,d,max=320)=>{ line(o,d); return X.ray_ground(max); }; }
+  // The places in men[] of everyone who can be in the picture, for a loop that draws them: the camera's place, and its four side planes of 4 numbers.
+  function inView(x,y,z,planes,shadows){ D[0]=x; D[1]=y; D[2]=z; D.set(planes,3); const n=X.in_view(shadows?1:0); see(); return new Uint32Array(buf,X.in_view_at(),n); }
   // Back to the JavaScript rules, from the next battle. For comparing the two.
   function leave(){ if(!C.on) return; C.on=false; soldier=was.soldier; enlist=was.enlist; buildGrid=was.buildGrid; stepRanks=was.stepRanks; stepMen=was.stepMen; stepShots=was.stepShots; shock=was.shock; kill=was.kill; hurt=was.hurt; nearest=was.nearest; blastMen=was.blastMen; rayMen=was.rayMen; raySolid=was.raySolid; groundHit=was.groundHit; }
 
@@ -152,5 +154,5 @@ const CORE=(()=>{
   // A battle waits for the module as it waits for its ground and sky. If the module cannot run here, the JavaScript rules fight the battle and Rapier is fetched for the bodies.
   function use(){ take(); bodies(true); } const plain=loadBattle; loadBattle=b=>{ if(ready&&!C.on&&!C.off) use(); plain(b); };
   if(C.off) RAG.load(); pend++; bytes().then(start).then(()=>{ if(C.off) return; hire(); if(mode==='menu'){ use(); choose(battle); } },e=>{ C.failed=e; console.info('Core off: '+e.message); RAG.load(); }).finally(()=>{ seen++; progress?.(); });
-  Object.defineProperties(C,{ready:{get:()=>ready},away:{get:()=>away},helper:{get:()=>({ok,busy,cost,share}),set:v=>{ ok=v; }}}); return Object.assign(C,{bytes,bodies,use,start,wire,take,leave,hear,tell,see,clear,enrol,join,was,Man,Band,hand});
+  Object.defineProperties(C,{ready:{get:()=>ready},away:{get:()=>away},helper:{get:()=>({ok,busy,cost,share}),set:v=>{ ok=v; }}}); return Object.assign(C,{bytes,bodies,use,start,wire,take,leave,hear,inView,tell,see,clear,enrol,join,was,Man,Band,hand});
 })();

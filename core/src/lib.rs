@@ -18,6 +18,7 @@ use std::cell::RefCell;
 /// Numbers handed over in bulk pass through here: the page asks for room, writes, and calls.
 static DESK: One<RefCell<Vec<f64>>> = One(RefCell::new(Vec::new()));
 static TEXT: One<RefCell<String>> = One(RefCell::new(String::new()));
+static SEEN: One<RefCell<Vec<u32>>> = One(RefCell::new(Vec::new()));
 static FOUND: One<RefCell<Vec<(usize, f64, f64)>>> = One(RefCell::new(Vec::new()));
 fn desk<T>(n: usize, f: impl FnOnce(&[f64]) -> T) -> T { f(&DESK.borrow()[..n]) }
 fn put(v: &[f64]) { let mut d = DESK.borrow_mut(); if d.len() < v.len() { d.resize(v.len().max(65536), 0.0) } d[..v.len()].copy_from_slice(v) }
@@ -112,6 +113,9 @@ page! {
     }
     /// The same six numbers. Answers which of T.solid, or -1, and leaves how far.
     fn ray_solid(max: f64) -> i32 { let (o, d) = ray(); let h = land::ray_solid(o, d, max); put(&[h.1]); h.0 }
+    /// Nineteen numbers on the desk (near.rs). Answers how many men can be in the picture; their places in men[] are at in_view_at().
+    fn in_view(shadows: i32) -> usize { let mut f = SEEN.borrow_mut(); desk(19, |v| near::in_view(v, shadows != 0, &mut f)); f.len() }
+    fn in_view_at() -> *const u32 { SEEN.borrow().as_ptr() }
     fn ray_ground(max: f64) -> f64 { let (o, d) = ray(); land::ground_hit(o, d, max) }
     /// Six numbers on the desk: place and speed of a round of yours. Moves it on and answers whether it struck.
     fn carry(dt: f64, side: i32) -> i32 { let (mut p, v) = ray(); let hit = shots::carry(&mut p, v, dt, side as u8); put(&p); hit as i32 }

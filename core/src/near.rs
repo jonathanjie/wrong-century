@@ -184,3 +184,20 @@ pub fn ray_men(o: [f64; 3], d: [f64; 3], max: f64, side: u8, out: &mut Vec<(usiz
     FAR2.replace(c);
     out.sort_by(|a, b| a.1.total_cmp(&b.1));
 }
+
+/// Who can be in the picture: everyone on the field, less those outside the four sides of the view by more than their own size. Someone close by but
+/// out of sight is kept while there are shadows, for his may fall into the picture. `v` is the camera's place and four planes of 4 numbers, as in horde.js.
+pub fn in_view(v: &[f64], shadows: bool, out: &mut Vec<u32>) {
+    let m = &*M;
+    let c: [f32; 3] = [v[0] as f32, v[1] as f32 - 1.0, v[2] as f32];
+    let p: Vec<[f32; 3]> = v[3..19].chunks_exact(4).map(|p| [p[0] as f32, p[1] as f32, p[2] as f32]).collect();
+    out.clear();
+    for i in 0..count() {
+        if matches!(m.st.at(i), GONE | WAIT) { continue }
+        let (x, y, z) = (m.x.at(i) as f32 - c[0], m.y.at(i) as f32 - c[1], m.z.at(i) as f32 - c[2]);
+        let d2 = x * x + y * y + z * z;
+        if d2 <= 676.0 && shadows { out.push(i as u32); continue }
+        let r = if d2 > 8100.0 { -3.2 } else { -6.0 };
+        if p.iter().all(|p| x * p[0] + y * p[1] + z * p[2] >= r) { out.push(i as u32) }
+    }
+}
