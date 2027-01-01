@@ -91,8 +91,8 @@ function stepMan(s,i,dt){
   s.y=H(s.x,s.z);
   // fight
   if(s.st==='adv'&&T&&s.flinch<.5){
-    if(s.cd<.3&&dd<d.reach+(T.d?.r||.4)&&!(time-s.hitAt<1)) s.hitAt=time; // the swing starts before the blow lands
-    if(s.cd<0&&dd<d.reach+(s.tp?(K.arm.melee<.5?2.2:.5):(T.d?.r||.4))){ s.cd=d.cd*(s.tp?1:1.9)*rnd(.8,1.3); s.atk=1; if(!(time-s.hitAt<.6)) s.hitAt=time-.3;
+    if(s.cd<.3&&dd<d.reach+(T.d?.r||.4)&&!(time-s.hitAt<1.05)) s.hitAt=time; // the swing starts before the blow lands
+    if(s.cd<0&&dd<d.reach+(s.tp?(K.arm.melee<.5?2.2:.5):(T.d?.r||.4))){ s.cd=d.cd*(s.tp?1:1.9)*rnd(.8,1.3); s.atk=1; if(!(time-s.hitAt<1.05)) s.hitAt=time-.3;
       if(s.tp){ if(playerBody()&&d.atk) timers.push({t:.18,f:()=>{ if(live(s)&&P.alive) damage((d.h>4?55:d.h>2?17:9)*K.arm.melee,s); }}); }
       else if(d.sweep){ let n=0; for(const q of men) if(q.side!==s.side&&live(q)&&Math.hypot(q.x-s.x,q.z-s.z)<d.sweep&&n++<3) kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); }
       else { const q=T; timers.push({t:.16,f:()=>{ if(live(s)&&live(q)&&Math.random()<d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2:q.st==='balk'?1.3:1)*(s.side?.78:1.1)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }}); if(Math.random()<.12){ const e=Math.hypot(s.x-P.x,s.z-P.z); Snd.noise(0,.07,rnd(3500,6000),2400,.12/(1+e*.12),'bandpass',6); } } } }

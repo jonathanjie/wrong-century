@@ -80,7 +80,7 @@ def fit(path, face, mirror=False):
     R, P, ix, off = load(path); g = lambda n: R[:, ix[n]]; p = lambda n: P[:, ix[n]]
     at = lambda n, v: np.einsum('nij,j->ni', g(n), np.array(v, float))
     def limb(a, b, c, jn, h0):
-        u, f = unit(p(b) - p(a)), unit(p(c) - p(b)); h = .3 * at(jn, h0) + np.cross(u, f); return frame(u, h), frame(f, h)
+        u, f = unit(p(b) - p(a)), unit(p(c) - p(b)); H = at(jn, h0); h = np.cross(u, f); h = .3 * H + h - np.minimum(0, (h * H).sum(-1, keepdims=True)) * H; return frame(u, h), frame(f, h)  # a knee that is locked back must not turn the thigh round
     aL, fL = limb('LeftArm', 'LeftForeArm', 'LeftHand', 'LeftArm', (0, -1, 0)); aR, fR = limb('RightArm', 'RightForeArm', 'RightHand', 'RightArm', (0, 1, 0))
     tL, sL = limb('LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftUpLeg', (1, 0, 0)); tR, sR = limb('RightUpLeg', 'RightLeg', 'RightFoot', 'RightUpLeg', (1, 0, 0))
     foot = lambda n: frame(at(n, (0, 0, 1)), at(n, (1, 0, 0)))
