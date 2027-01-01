@@ -51,7 +51,7 @@ function stepMan(s,i,dt){
   if(s.st==='gone'||s.st==='wait') return; if(s.st==='hurt'){ stepHurt(s,dt); return; }
   if(s.st==='dead'){ if(s.done) return; s.dt+=dt;
     if(s.air){ s.vy-=15*dt; s.x+=s.vx*dt; s.z+=s.vz*dt; s.y+=s.vy*dt; s.pitch+=s.spin*dt; const g=H(s.x,s.z); if(s.y<g+.1&&s.vy<0){ s.air=false; s.y=g; s.dt=.5; s.pitch=(Math.round(s.pitch/Math.PI-.5)+.5)*Math.PI; if(Math.random()<.5) puff(s.x,g+.2,s.z,0,.5,0,{c:DUST(),s:.8,gr:1.4,l:.9,a:.35}); s.done=true; } }
-    else { const k=clamp(s.dt/(d.h>4?1.5:.62),0,1),e=k*k*(3-2*k); if(d.h>2.3){ s.roll=e*1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+e*d.r*.25; } else { const f=Math.cos(s.fall-s.yaw)>=0?1:-1; s.pitch=f*1.5*e; s.roll=s.twist*e; s.y=H(s.x,s.z)+e*.14; s.x+=Math.sin(s.yaw)*-f*-.9*dt*(1-k); } if(k>=1) s.done=true; }
+    else { const k=clamp(s.dt/(d.h>4?2.1:.62),0,1),e=k*k*(3-2*k); if(d.h>2.3){ s.roll=e*1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+e*(d.h>4?.8*s.sc:d.r*.25); } else { const f=Math.cos(s.fall-s.yaw)>=0?1:-1; s.pitch=f*1.5*e; s.roll=s.twist*e; s.y=H(s.x,s.z)+e*.14; s.x+=Math.sin(s.yaw)*-f*-.9*dt*(1-k); } if(k>=1) s.done=true; }
     return; }
   s.th-=dt; if(s.th<0){ s.th=rnd(.45,.8); think(s); }
   s.cd-=dt; s.flinch=Math.max(0,(s.flinch||0)-dt*1.3);
@@ -84,7 +84,7 @@ function stepMan(s,i,dt){
       else { const q=T; timers.push({t:.16,f:()=>{ if(!live(s)||!live(q)) return; shove(q,Math.sin(s.yaw),Math.cos(s.yaw),d.h>2?4:rnd(.6,2.1)); q.flinch=Math.max(q.flinch||0,rnd(.1,.38)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }}); if((s.x-P.x)**2+(s.z-P.z)**2<2000&&Math.random()<.3) Snd.clash(s.x,s.z,!!q.d.s?.shield&&Math.random()<.6); } } }
   s.rcd-=dt; if(d.rng&&s.rcd<0&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&T&&dd<d.rng.d&&dd>5&&Math.abs(da)<.4&&time>2.5&&!s.veer&&!(s.rally>0)&&(d.rng.k!=='ball'||s.sp<.7)){ s.rcd=volley(s); loose(s,T,dd); }
   // pose
-  s.gv=s.sp+(s.sp<-.1?-.8:.8)*(s.ls||0); const ws=Math.abs(s.gv); s.ph+=d.h>4?dt*ws*1.1:dt*6.2832*ANIM.rate(ws<(s.turn||0)*.3&&d.h<2?s.turn*.3:s.gv,d.h>2,s.seed)/s.sc; s.stride=lerp(s.stride,Math.min(1.15,ws*.27),.15); s.atk=Math.max(0,s.atk-dt*3.2);
+  s.gv=s.sp+(s.sp<-.1?-.8:.8)*(s.ls||0); const ws=Math.abs(s.gv); s.ph+=d.h>4?dt*6.2832*ws/FAUNA.stride(ws)/s.sc:dt*6.2832*ANIM.rate(ws<(s.turn||0)*.3&&d.h<2?s.turn*.3:s.gv,d.h>2,s.seed)/s.sc; s.stride=lerp(s.stride,Math.min(1.15,ws*.27),.15); s.atk=Math.max(0,s.atk-dt*3.2);
   const cr=s.st==='cower'?.95:Math.max(s.dk>time&&d.h<2?.82:0,s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2+(s.up>.1&&v>.3?.3:0)); s.cr=lerp(s.cr,cr,1-Math.exp(-dt*9)); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,1-Math.exp(-dt*8));
   if(army[1].broke&&!s.side&&s.st!=='flee'){ s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 }

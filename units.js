@@ -52,6 +52,8 @@ const modelCache={};
 function model(k){ if(modelCache[k]) return modelCache[k]; const d=MODELS[k],u=(b,T)=>new T(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer),o={p:Float32Array.from(u(d.p,Int16Array),v=>v/32767*d.s),q:Float32Array.from(u(d.q,Int8Array),v=>v/127),u:Float32Array.from(u(d.u,Uint16Array),v=>v/32767),i:u(d.i,d.w===4?Uint32Array:Uint16Array)}; for(const e of'rahkdmeo') if(d[e]) o[e]=Float32Array.from(u(d[e],Uint8Array),v=>v/255); return modelCache[k]=o; }
 function modelGeo(k,s=1){ const d=model(k),g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(d.p.map(v=>v*s),3)); g.setAttribute('normal',new THREE.BufferAttribute(d.q,3)); g.setAttribute('uv',new THREE.BufferAttribute(d.u,2)); g.setIndex(new THREE.BufferAttribute(d.i,1)); return g; }
 const HIP=.945,KNEE=.514;
+// How far a rider's knees and hips are bent: [knee, hip]. Before stirrups the legs hang down longer.
+const BEND=s=>s.legs===SKIN||s.legs===0xa06a48||s.skin&&s.legs===s.skin?[.95,-.8]:[1.25,-1.05];
 // Dresses the real body: modelled shirt, trousers and shoes go over photographed skin. Plate armour hugs the body itself.
 // Surfaces: 0 cloth, 1 skin or paint, 2 metal, 3 leather, 4 mail, 5 horse, 7 folded cloth, 8 folded camouflage, 9 shoe, 10 eye, 11 photographed skin.
 function body(b,s,ride,two,sk,boot,bare,only){
@@ -61,7 +63,7 @@ function body(b,s,ride,two,sk,boot,bare,only){
     for(let i=0;i<n;i++){ const a=i*3,y0=d.p[a+1]; let x=d.p[a],y=y0,z=d.p[a+2],nx=d.q[a],ny=d.q[a+1],nz=d.q[a+2]; const r=Math.round(d.r[i]*255),sg=d.d[i]>.5?1:-1,P=paint(i,r,x,y,z,nz,sg); if(!P) continue;
       const bb=bodyBones(r,sg,x,y,z,two,d.a[i]),k=(.38+.62*Math.pow(d.o[i],1.1))*(P.k??1),o=P.o||0; x+=nx*o; y+=ny*o; z+=nz*o;
       let arm=d.a[i]*(two?-1:sg),hip=d.h[i]*sg,knee=d.k[i],part=20;
-      if(ride){ part=22; const rx=(py,pz,t)=>{ const q=Math.cos(t),e=Math.sin(t),dy=y-py,dz=z-pz,a2=ny; y=py+dy*q-dz*e; z=pz+dy*e+dz*q; ny=a2*q-nz*e; nz=a2*e+nz*q; }; const H=Math.abs(hip); rx(KNEE,.03,1.25*knee); rx(HIP,0,-1.05*H); x+=sg*H*Math.min(.24,Math.max(0,HIP+.05-y)*.75+.05); hip=0; knee=0; }
+      if(ride){ part=22; const rx=(py,pz,t)=>{ const q=Math.cos(t),e=Math.sin(t),dy=y-py,dz=z-pz,a2=ny; y=py+dy*q-dz*e; z=pz+dy*e+dz*q; ny=a2*q-nz*e; nz=a2*e+nz*q; }; const H=Math.abs(hip),B=BEND(s); rx(KNEE,.03,B[0]*knee); rx(HIP,0,B[1]*H); x+=sg*H*Math.min(.24,Math.max(0,HIP+.05-y)*.75+.05); hip=0; knee=0; }
       L[i]=[x,y,z,nx,ny,nz,P.R*k,P.G*k,P.B*k,part,P.m,arm,hip,knee,P.u?P.u[0]:d.u[i*2],P.u?P.u[1]:d.u[i*2+1],r,d.d[i]>.5?1:0,bb]; }
     for(let t=0;t<d.i.length;t+=3){ const A=L[d.i[t]],B=L[d.i[t+1]],C=L[d.i[t+2]]; if(!A||!B||!C||only&&!only(A)) continue; for(const V of[A,B,C]){ const w=V.slice(0,16); w[10]=A[10]; if(A[10]!==11&&A[10]!==10){ w[6]=A[6]; w[7]=A[7]; w[8]=A[8]; } b.bone2=V[18]; b.v(...w); b.bone2=null; if(only) (b.side??=[]).push(V[17]); } } };
   const rgb=(c,m,o)=>{ Cc.set(c); return{R:Cc.r,G:Cc.g,B:Cc.b,m,o}; };
@@ -85,7 +87,7 @@ function body(b,s,ride,two,sk,boot,bare,only){
     if(r===4) return sl?rgb(s.sleeve,fold(s.sleeve),.003):null;
     return pants&&(!tall||y>.335)?rgb(s.legs,fold(s.legs),.004-(tall?.026*ease(.415,.365,y):0)):null; });
 }
-const HORSE={k:1,x:0,y:0,z:0,f:1,back:1.5};
+const HORSE={k:1,x:0,y:0,z:0,f:1,back:1.5,sit:-.26}; // sit: how far behind the withers a man sits
 { const d=MODELS.horse_hi?model('horse_hi'):null; if(d){ let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<d.p.length;i++){ a[i%3]=Math.min(a[i%3],d.p[i]); b[i%3]=Math.max(b[i%3],d.p[i]); } HORSE.k=2.25/(b[1]-a[1]); HORSE.x=(a[0]+b[0])/2; HORSE.y=a[1]; let hz=0; for(let i=0;i<d.p.length;i+=3) if(d.p[i+1]>b[1]-.1*(b[1]-a[1])) hz=d.p[i+2]; HORSE.z=(a[2]+b[2])/2; HORSE.f=hz>HORSE.z?1:-1; HORSE.z-=HORSE.f*-.18/HORSE.k; let top=0; for(let i=0;i<d.p.length;i+=3) if(Math.abs((d.p[i+2]-HORSE.z)*HORSE.k)<.15) top=Math.max(top,(d.p[i+1]-HORSE.y)*HORSE.k); HORSE.back=top+.02; } }
 // Men face +z. Their right hand is at -x.
 function man(b,s,ride){
@@ -139,6 +141,7 @@ function man(b,s,ride){
   if(s.flag){ b.tag=14; b.cyl(.02,.02,3.2,WOOD,.3,2.1,-.15,{part:9}); { const g=new THREE.BoxGeometry(.02,.85,1.25,1,1,q?16:3),P=g.attributes.position; for(let i=0;i<P.count;i++){ const z=P.getZ(i); P.setX(i,P.getX(i)+Math.sin(z*6)*.07*(.62-z)); } g.computeVertexNormals(); b.add(g,new THREE.Color(s.flag).lerp(new THREE.Color(0xffffff),.18).getHex(),.3,3.25,-.79,{part:9}); } b.sph(.05,BRONZE,.3,3.74,-.15,{part:9}); b.tag=0; }
 }
 function horse(b,c,cloth){
+  if(FAUNA.live.horse){ FAUNA.horse(b,c); return GEAR.tack(b,c,cloth); }
   const d=model(b.q>1?'horse_hi':b.q?'horse_hi':'horse_lo'),C=new THREE.Color(c),k=HORSE.k; // tint the photographed coat
   const dark=C.r+C.g+C.b<1.2; // dark points on the legs, hooves darker still
   const put=(x,y,z,nx,ny,nz,u,v)=>{ const leg=Math.max(0,Math.min(1,(.98-y)/.22)),lg=18+(z>-.5?0:4)+(x>0?0:2),t=2.6*(y<.1?.42:dark?.3+.7*ease(.35,.85,y):1); b.bone2=y<.7?[lg,lg+1,ease(.6,.46,y)]:y<1.05?[16,lg,ease(1.04,.84,y)]:[16,17,ease(.05,.45,z+(y-1.4)*.25)]; b.v(x,y,z,nx,ny,nz,C.r*t,C.g*t,C.b*t,leg>0?((x>0)===(z>0)?11:12):9,5,leg,z>0?1:-1,0,u,v); };
@@ -185,9 +188,9 @@ const geoCache={};
 function unitGeo(k,q){
   if(UNITS[k].boss) q=q||1; // one of a kind, so no plain version
   const id=k+q; if(geoCache[id]) return geoCache[id];
-  const u=UNITS[k],b=new Build(q);
+  const u=UNITS[k],b=new Build(q); b.unit=k;
   if(k==='elephant') GEAR.elephant(b); else if(k==='cannon') GEAR.cannon(b,u.s); else if(k==='wreck') GEAR.cannon(b,null);
-  else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; man(b,u.s,true); }
+  else if(u.horse){ horse(b,u.horse,u.cloth); b.oy=HORSE.back-.86; b.oz=HORSE.sit; man(b,u.s,true); b.oz=0; }
   else { b.one=1; man(b,u.s); }
   return geoCache[id]=b.done();
 }

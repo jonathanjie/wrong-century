@@ -24,7 +24,7 @@ r=Image.open(S+'dl/m4a/M4A1/M4A1_Roughness.png').convert('L').resize((1024,1024)
 for i,n in(('rock_07',1400),('rock_09',1400),('namaqualand_boulder_05',1600),('old_military_crate',3000)):
     reset(); bpy.ops.import_scene.gltf(filepath=S+f'ph/{i}/{i}.gltf'); ms=[o for o in bpy.data.objects if o.type=='MESH']
     if 'crate' in i:
-        print([o.name for o in ms]); 
+        print([o.name for o in ms]);
         for o in ms[1:]: bpy.data.objects.remove(o)
     o=join(); dec(o,n); V,N,U,T,_=arrays(o); k=i.split('_')[0]+i[-2:]; k='crate' if 'crate' in i else k; c=(V.min(0)+V.max(0))/2; c[1]=V[:,1].min(); V=V-c; V=V/np.abs(V).max() if k!='crate' else V; print(k,V.min(0),V.max(0)); out[k]=(V,N,U,T)
     t=[f for f in os.listdir(S+f'ph/{i}/textures')]; df=[f for f in t if 'diff' in f][0]; nf=[f for f in t if 'nor' in f][0]; jpg(S+f'ph/{i}/textures/{df}',k+'_c.jpg',1024,80); jpg(S+f'ph/{i}/textures/{nf}',k+'_n.jpg',1024,82)

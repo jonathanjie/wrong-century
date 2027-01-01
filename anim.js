@@ -177,9 +177,9 @@ const ANIM=(()=>{
       const f=(A.kit.hl??=[])[i]??=(()=>{ const n=fr?[0,1]:[0,-1],u=[kx-hx,ky-hy,kz-hz],f=[ax-kx,ay-ky,az-kz],d=V(ax-hx,ay-hy,az-hz).normalize(),p=V(x*.3,0,n[1]),h=p.addScaledVector(d,-p.dot(d)).cross(d); return[axes(M(),...u,h.x,h.y,h.z),axes(M(),...f,h.x,h.y,h.z)]; })();
       lay(out,o,18+i*2,mulT(mD,mA,f[0]),hp,[hx,hy,hz]); lay(out,o,19+i*2,mulT(mD,mB,f[1]),kn,[kx,ky,kz]); }
     // the seat, and a rider who gives with it
-    put(hq.seat,hb,mP,0,ROOT+A.kit.oy-1.25,.45); hq.M.set(mP); const late=go*(.02*tt*Math.cos(2*k)+.03*ga*Math.cos(k+.6)); hq.seat[1]+=late*.6; hq.lean=.05+go*(.06*tt+.3*ga+.05*ga*Math.sin(k+2))-pit*.6; A.bob=late*1.4; A.H=hq;
+    put(hq.seat,hb,mP,0,ROOT+A.kit.oy-1.25,.45+HORSE.sit); hq.M.set(mP); const late=go*(.02*tt*Math.cos(2*k)+.03*ga*Math.cos(k+.6)); hq.seat[1]+=late*.6; hq.lean=.05+go*(.06*tt+.3*ga+.05*ga*Math.sin(k+2))-pit*.6; A.bob=late*1.4; A.H=hq;
   }
-  function pose(K,A,out,o){ A.kit=K; if(K.ride) horsePose(A,out,o); else out.fill(0,o+16*12,o+26*12); solve(K,A,out,o); }
+  function pose(K,A,out,o){ A.kit=K; if(K.ride) horsePose(A,out,o); else out.fill(0,o+16*12,o+26*12); solve(K,A,out,o); if(K.ride) for(let b=0;b<NB;b++) if(b<16||b>25) for(let i=b*12+o,e=i+12;i<e;i+=4) out[i+3]-=out[i+2]*HORSE.sit; } // riders are modelled where they sit
 
   /* ---- from behaviour to pose ---- */
   const base=()=>({v:0,ph:0,t:0,s:0,ready:0,duck:0,peek:0,loose:0,atk:0,aim:0,draw:0,pull:0,shot:9,load:0,cheer:0,look:0,level:0,up:0,nocked:false,gl:undefined,gr:0,tilt:0,bob:0,g:null,sit:0,rear:0});
@@ -200,7 +200,7 @@ const ANIM=(()=>{
   // Called for every man drawn. Returns the row that holds his pose, or -1 for the few kinds that have none.
   function row(s,d){ if(!s.late||s.st!=='dead') return row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
   function row0(s,d){
-    const k=kit(s.u); if(!k) return -1; let r=s.prow; const mine=r!==undefined&&holder[r]===s&&seenAt[r]>=turnN-2; if(d>nearR()*wide*(k.ride?1.3:1)*(mine?1.06:1)) return far(s,k); // a little slack, so that nobody flickers between the two
+    const k=kit(s.u); if(!k) return FAUNA.row(s); let r=s.prow; const mine=r!==undefined&&holder[r]===s&&seenAt[r]>=turnN-2; if(d>nearR()*wide*(k.ride?1.3:1)*(mine?1.06:1)) return far(s,k); // a little slack, so that nobody flickers between the two
     if(!mine){ r=-1; for(let i=free;i<MAXN;i++) if(!holder[i]||seenAt[i]<turnN-1){ r=i; break; } if(r<0){ free=MAXN; short=1; return far(s,k); } free=r+1; holder[r]=s; s.prow=r; } else if(d>step2&&(turnN+r)%(d>step4?4:d>step3?3:2)&&seenAt[r]===turnN-1){ seenAt[r]=turnN; used=Math.max(used,r+1); return NEAR+r; } // every second to fourth frame is enough further off
     seenAt[r]=turnN; used=Math.max(used,r+1); live(s,k,d,data,(NEAR+r)*W*4); return NEAR+r; }
   function live(s,k,d,out,o){
@@ -229,11 +229,11 @@ const ANIM=(()=>{
   const T1=new THREE.DataTexture(data,W,1,THREE.RGBAFormat,THREE.FloatType);
   function up(r,n){ T1.image={data:data.subarray(r*W*4,(r+n)*W*4),width:W,height:n}; renderer.copyTextureToTexture(at.set(0,r),T1,RAG.tex); }
   let t1=0,lastT=0,step2=28,step3=99,step4=99; const begin=()=>{ used=free=short=0; turnN++; t1=performance.now(); const quick=time-lastT<.024; lastT=time; step2=quick?12:28; step3=quick?19:99; step4=quick?30:99; };
-  function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>2.5||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<1.8?1.006:1),.36,1); }
+  function end(){ if(used) up(NEAR,used); FAUNA.send(); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>2.5||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<1.8?1.006:1),.36,1); }
   const reset=()=>{ holder.fill(null); sets={}; slots=0; for(const u in types) if(kit(u)) bake(u,kit(u)); };
   // The player's own soldier on the title screen.
   let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }
   // His pose at this moment as matrices, for the ragdoll to start from.
   function bones(s){ const k=kit(s.u); if(!k) return null; const d=Math.hypot(s.x-camera.position.x,s.z-camera.position.z),st=s.st; s.st=s.was||'adv'; live(s,k,d,tmpF,0); s.st=st; const F=[]; for(let b=0;b<NB;b++){ const e=b*12; F[b]=new THREE.Matrix4().set(tmpF[e],tmpF[e+1],tmpF[e+2],tmpF[e+3],tmpF[e+4],tmpF[e+5],tmpF[e+6],tmpF[e+7],tmpF[e+8],tmpF[e+9],tmpF[e+10],tmpF[e+11],0,0,0,1); } return F; }
-  return {rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
+  return {up,rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
 })();

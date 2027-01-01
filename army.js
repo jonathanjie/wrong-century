@@ -216,7 +216,7 @@ function stepFar(s,i){
   if(s.atk>0) s.mov=true; if(army[1].broke&&!s.side&&s.st!=='flee') s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 // Sets the speeds that carry him to his next decision.
 function glide(s,vx,vz,face,max,T){ s.mx=vx; s.mz=vz; s.wy=clamp(turnBy(face,s.yaw)/T*.7,-max,max); s.mov=!!(vx||vz||s.wy||s.atk>0||s.up||!s.level); s.my=vx||vz||s.up||!s.level?(H(s.x+vx*T,s.z+vz*T)+(s.up||0)-s.y)/T:0; s.level=!(vx||vz||s.up); if(Math.abs(s.my)>9) s.my=clamp(s.my,-9,9),s.level=false;
-  const f=vx*Math.sin(s.yaw)+vz*Math.cos(s.yaw),l=Math.abs(vx*Math.cos(s.yaw)-vz*Math.sin(s.yaw)); s.gv=f+(f<-.1?-.8:.8)*l; const ws=Math.abs(s.gv); s.pv=s.d.h>4?ws*1.1:ws<.02?0:6.2832*ANIM.rate(s.gv,s.d.h>2,s.seed)/s.sc; }
+  const f=vx*Math.sin(s.yaw)+vz*Math.cos(s.yaw),l=Math.abs(vx*Math.cos(s.yaw)-vz*Math.sin(s.yaw)); s.gv=f+(f<-.1?-.8:.8)*l; const ws=Math.abs(s.gv); s.pv=s.d.h>4?6.2832*ws/FAUNA.stride(ws)/s.sc:ws<.02?0:6.2832*ANIM.rate(s.gv,s.d.h>2,s.seed)/s.sc; }
 // Elbow room in a press.
 let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j=b-1;j<=b+1;j++) for(let c=a-1;c<=a+1;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ if(k===i) continue; const q=men[k],x=s.x-q.x,z=s.z-q.z,e=x*x+z*z,R=(s.d.r+q.d.r)*1.05; if(e<R*R&&e>1e-5){ const l=Math.sqrt(e),p=(R-l)/l; RX+=x*p; RZ+=z*p; } } } }
 

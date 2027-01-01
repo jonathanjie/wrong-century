@@ -32,7 +32,7 @@ jp=lambda n:V[J[n]].mean(0)
 H={b:jp(B[b]['head']) for b in B}; Tl={b:jp(B[b]['tail']) for b in B}
 V[:,2]-=H['upperleg01.L'][2]; H={b:v-[0,0,0] for b,v in {b:jp(B[b]['head']) for b in B}.items()}; Tl={b:jp(B[b]['tail']) for b in B}
 for n in('upperarm01.L','lowerarm01.L','wrist.L','upperleg01.L','lowerleg01.L','foot.L','head'): print(n,H[n].round(3))
-kids={}; 
+kids={};
 for b in B: kids.setdefault(B[b]['parent'],[]).append(b)
 def sub(b): return [b]+[x for c in kids.get(b,[]) for x in sub(c)]
 n=len(V); wt={b:np.zeros(n) for b in B}
@@ -83,11 +83,11 @@ region=lambda b: 0 if b in sub('neck02') else 1 if b=='neck01' else 5 if b in su
 bn=list(B); RG=np.array([region(b) for b in bn]); WM=np.stack([wt[b] for b in bn]); reg=RG[WM.argmax(0)]
 arm=sum(wt[b] for s in'LR' for b in sub('upperarm01.'+s))+.45*(wt['shoulder01.L']+wt['shoulder01.R']); hip=sum(wt[b] for s in'LR' for b in sub('upperleg01.'+s)); knee=sum(wt[b] for s in'LR' for b in sub('lowerleg01.'+s))
 lips=sum(wt[b] for b in B if b.startswith('oris')); eye=sum(wt[b] for b in B if b.startswith('orbicularis'))
-eyeV=np.zeros(n); 
+eyeV=np.zeros(n);
 for f,gg in zip(F,FU):
     if gg!='body': eyeV[f]=1
-for s,b in(('L','eye.L'),('R','eye.R')): 
-    c=H[b]; 
+for s,b in(('L','eye.L'),('R','eye.R')):
+    c=H[b];
 for name,(lt,lp,ll,rt,rr) in {'shield':(np.array([.24,1.1,.2]),np.array([.6,-1,-.3]),.0,np.array([-.3,1.1,.215]),0.),'rifle':(np.array([-.045,1.125,.4]),np.array([.6,-1,0]),-1.1,np.array([-.15,1.115,.13]),.5)}.items():
     P=body(lt,lp,ll,rt,rr); remap=-np.ones(n,int); remap[used]=range(len(used)); FF=[[remap[i] for i in f] for f in F]
     for lod,cnt in(('hi',9000),('mid',2400),('lo',520)):
@@ -97,7 +97,7 @@ for name,(lt,lp,ll,rt,rr) in {'shield':(np.array([.24,1.1,.2]),np.array([.6,-1,-
         ga=me.attributes.new('at','FLOAT_COLOR','POINT'); gb=me.attributes.new('bt','FLOAT_COLOR','POINT'); side=(base[used][:,0]>0).astype(float)
         mouth=np.clip(lips[used]*1.4,0,1)*(np.abs(base[used][:,0])<.03); ga.data.foreach_set('color',np.stack([reg[used]/10,np.clip(arm[used],0,1),np.clip(hip[used],0,1),np.clip(knee[used],0,1)],1).ravel()); gb.data.foreach_set('color',np.stack([side,mouth,eyeV[used],np.ones(len(used))],1).ravel())
         if lod!='lo':
-            vg=o.vertex_groups.new(name='keep'); imp=np.where(reg[used]==0,.0,np.where(reg[used]==5,.6 if lod=='hi' else .95,1.)); 
+            vg=o.vertex_groups.new(name='keep'); imp=np.where(reg[used]==0,.0,np.where(reg[used]==5,.6 if lod=='hi' else .95,1.));
             for i,w in enumerate(imp): vg.add([i],float(w),'REPLACE')
             me.calc_loop_triangles(); m=o.modifiers.new('d','DECIMATE'); m.ratio=cnt/len(me.loop_triangles); m.vertex_group='keep'; m.vertex_group_factor=0; bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.modifier_apply(modifier='d')
         else: dec(o,cnt)
@@ -108,7 +108,7 @@ for name,(lt,lp,ll,rt,rr) in {'shield':(np.array([.24,1.1,.2]),np.array([.6,-1,-
     for cn,(st,en,R,Wc,ff,fu,uv) in CL.items():
         # which garment piece each vertex belongs to, read off the garment's texture layout
         if cn=='shoes01': uv=uv*[.31,.31]+[.005,.685]  # shoes share the cloth picture's empty corner
-        U0=np.zeros((en-st,2)); 
+        U0=np.zeros((en-st,2));
         for f,g in zip(ff,fu):
             for a,b in zip(f,g): U0[a-st]=uv[b]
         u,v=U0[:,0],U0[:,1]; rr=reg[st:en].copy(); legs=(wt['lowerleg01.L']+wt['lowerleg01.R']+wt['lowerleg02.L']+wt['lowerleg02.R'])[st:en]

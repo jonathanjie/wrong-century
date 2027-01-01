@@ -69,7 +69,7 @@ shield(2,0x274a7e,[(draw(star(16,.14,.66,.16)),0xd8b65e),(draw(ring(0,.13)),0xd8
 # 3 huscarl: four curving arms
 def arms(d,T):
     for k in range(4):
-        p=[]; 
+        p=[];
         for s in range(40): a=k*math.pi/2+s/39*1.0; r=.1+s/39*.9; p.append((r*math.cos(a),r*math.sin(a)))
         for s in range(39,-1,-1): a=k*math.pi/2+.78+s/39*1.0; r=.1+s/39*.9; p.append((r*math.cos(a),r*math.sin(a)))
         d.polygon([T(*q) for q in p],fill=255)
@@ -100,7 +100,7 @@ def wicker(i,a,bcol,band,bandc):
     nu,nv=17,46; u=(X+1)/2*nu; v=(Y+1)/2*nv; row=np.floor(v); col=u+.5*(row%2); over=np.cos(col*math.pi*2)*.5+.5; rod=np.sqrt(np.clip(1-((v%1)*2-1)**2,0,1)); stake=np.sqrt(np.clip(1-(((u+.25)%.5)*4-1)**2,0,1))*.35
     h=rod*(.35+.65*over); low=h<stake; h=np.maximum(h,stake); tone=.68+.5*np.asarray(Image.fromarray(rng.random((nv,7)).astype('f4')).resize((N,N),Image.NEAREST))[::-1]; fib=noise(30,3,1,3)
     c=hexc(a)*(tone*(.75+.4*fib)*(.25+.85*h))[...,None]; c[low]=(hexc(bcol)*(.35+.6*h[...,None]*fib[...,None]))[low]
-    B=np.zeros((N,N)); 
+    B=np.zeros((N,N));
     for y in band: B=np.maximum(B,step(.05,.04,np.abs(Y-y)))
     st=step(.3,.6,np.sin(X*90))*B*step(.022,.016,np.abs(np.abs(Y[...,None]-np.array(band)).min(-1)-.028)); c=c*(1-B[...,None])+hexc(bandc)*(.6+.5*leatherH)[...,None]*B[...,None]; c=c*(1-st[...,None])+hexc(0xcbb98c)*st[...,None]; h=h*(1-B)+(.85+.1*st+.15*leatherH)*B
     c*=(1-.45*step(.5,.95,noise(3,5)))[...,None]; c*=(1-.35*step(.75,1,np.maximum(np.abs(X),np.abs(Y))))[...,None]; put(i,c,h,.72-.12*h,9)

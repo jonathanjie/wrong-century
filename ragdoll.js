@@ -5,8 +5,8 @@
 // texture, one row per body, which the crowd shader reads. Rows below LIVE are moving; the rest hold bodies that have come to rest.
 const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,arrow:15,trunk:16,neck:17,leg:18,footL:26,footR:27}; // four horse legs follow, two bones each
 const RAG=(()=>{
-  const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
-  const tex=RAGT.value=mkT(data,TALL),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
+  const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,TALL=3584,BIG=64,data=new Float32Array(W*(TALL+BIG)*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
+  const tex=RAGT.value=mkT(data,TALL+BIG),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
   let cost=0,share=1; // fewer bodies at once when a step takes too long
   const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),FAR=()=>gfx==='high'?75:gfx==='medium'?48:28;
   let hull=0,R=null,world=null,live=[],free=[],baked=new Array(ROWS).fill(null),next=LIVE,fresh=0,dirty=false,rise=null,tankB=null,GX=0,clods=[];
@@ -38,8 +38,8 @@ const RAG=(()=>{
   function spec(u){
     if(specs[u]) return specs[u]; const d=UNITS[u],two=/musket|rifle|mg|bow|pike/.test(d.s.weapon||''),ride=!!d.horse,oy=ride?HORSE.back-.86:0,S=[],add=(b,m,col,par,an,lim,o={})=>S.push({b,m,col,par,an,lim,...o});
     const J={shL:two?[.14,1.37,.04]:[.167,1.37,.005],elL:two?[.073,1.256,.19]:[.3,1.208,-.016],wrL:two?[-.046,1.132,.403]:[.231,1.096,.211],shR:[-.167,1.38,.005],elR:two?[-.301,1.219,-.034]:[-.314,1.213,-.011],wrR:two?[-.143,1.116,.137]:[-.296,1.094,.225],hipL:[.095,.92,0],knL:[.16,.514,.015],anL:[.207,.085,.03],hipR:[-.095,.92,0],knR:[-.16,.514,.015],anR:[-.207,.085,.03]};
-    if(ride) for(const s of['L','R']) for(const k of['hip','kn','an']){ const p=J[k+s],sg=s==='L'?1:-1,y0=p[1]; if(k==='an') spin(p,KNEE,.03,1.25); if(k!=='hip') spin(p,HIP,0,-1.05); p[0]+=sg*Math.min(.24,Math.max(0,HIP+.05-y0)*.75+.05)*(k==='hip'?.5:1); }
-    const P=p=>[p[0],p[1]+oy,p[2]],cap=(a,b,r)=>({k:'cap',a:P(a),c:P(b),r}),past=(a,b,l)=>{ const e=V(...b).sub(V(...a)).normalize(); return [b[0]+e.x*l,b[1]+e.y*l,b[2]+e.z*l]; },rs=ride?1:0;
+    if(ride) for(const s of['L','R']) for(const k of['hip','kn','an']){ const p=J[k+s],sg=s==='L'?1:-1,y0=p[1],B=BEND(d.s); if(k==='an') spin(p,KNEE,.03,B[0]); if(k!=='hip') spin(p,HIP,0,B[1]); p[0]+=sg*Math.min(.24,Math.max(0,HIP+.05-y0)*.75+.05)*(k==='hip'?.5:1); }
+    const oz=ride?HORSE.sit:0,P=p=>[p[0],p[1]+oy,p[2]+oz],cap=(a,b,r)=>({k:'cap',a:P(a),c:P(b),r}),past=(a,b,l)=>{ const e=V(...b).sub(V(...a)).normalize(); return [b[0]+e.x*l,b[1]+e.y*l,b[2]+e.z*l]; },rs=ride?1:0;
     add(0,13,[{k:'box',c:P([0,.96,.01]),h:[.1,.05,.06]}]);
     add(1,22,[{k:'box',c:P([0,1.26,.02]),h:[.11,.14,.06]}],0,P([0,1.05,0]),[[-.45,.9],[-.45,.45],[-.35,.35]]);
     add(2,5,[{k:'ball',c:P([0,1.65,.04]),r:.105}],1,P([0,1.5,.01]),[[-.7,.7],[-.9,.9],[-.5,.5]]);
@@ -51,7 +51,7 @@ const RAG=(()=>{
     const g=unitGeo(u,0),A=g.attributes.position.array,B=g.attributes.aB.array,G={}; for(let i=0;i<A.length;i+=3){ const b=B[i]; if(b>=11&&b<=14&&!(b===12&&d.s.weapon==='bow')) (G[b]??=[]).push([A[i],A[i+1],A[i+2]]); }
     const far=(L,p)=>L.reduce((m,q)=>Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])>Math.hypot(m[0]-p[0],m[1]-p[1],m[2]-p[2])?q:m,p);
     for(const b in G){ const L=G[b],lo=[0,1,2].map(j=>Math.min(...L.map(p=>p[j]))),hi=[0,1,2].map(j=>Math.max(...L.map(p=>p[j]))),c=lo.map((v,j)=>(v+hi[j])/2),h=lo.map((v,j)=>(hi[j]-v)/2);
-      if(+b===12) add(12,6,[{k:'box',c,h:[Math.max(.02,h[0]*.86-.02),Math.max(.02,h[1]*.9-.02),.02],e:.03}],null,null,null,{loose:1}); else if(+b===14) add(14,4,[{k:'cap',a:[.3,.5+oy,-.15],c:[.3,3.7+oy,-.15],r:.03},{k:'box',c:[.3,3.25+oy,-.79],h:[.01,.38,.56],e:.03}],null,null,null,{loose:1,long:1}); else if(d.s.weapon==='bow') add(+b,1.2,[{k:'box',c,h:[Math.max(.01,h[0]-.02),h[1]-.02,Math.max(.01,h[2]-.02)],e:.02}],null,null,null,{loose:1}); else if(+b===13) add(13,1.5,[{k:'ball',c,r:Math.min(.15,(h[0]+h[2])/2)}],null,null,null,{loose:1}); else { const a=far(L,L[0]),e=far(L,a); add(+b,3.5,[{k:'cap',a,c:e,r:.028}],null,null,null,{loose:1,long:1}); } }
+      if(+b===12) add(12,6,[{k:'box',c,h:[Math.max(.02,h[0]*.86-.02),Math.max(.02,h[1]*.9-.02),.02],e:.03}],null,null,null,{loose:1}); else if(+b===14) add(14,4,[{k:'cap',a:[.3,.5+oy,oz-.15],c:[.3,3.7+oy,oz-.15],r:.03},{k:'box',c:[.3,3.25+oy,oz-.79],h:[.01,.38,.56],e:.03}],null,null,null,{loose:1,long:1}); else if(d.s.weapon==='bow') add(+b,1.2,[{k:'box',c,h:[Math.max(.01,h[0]-.02),h[1]-.02,Math.max(.01,h[2]-.02)],e:.02}],null,null,null,{loose:1}); else if(+b===13) add(13,1.5,[{k:'ball',c,r:Math.min(.15,(h[0]+h[2])/2)}],null,null,null,{loose:1}); else { const a=far(L,L[0]),e=far(L,a); add(+b,3.5,[{k:'cap',a,c:e,r:.028}],null,null,null,{loose:1,long:1}); } }
     if(ride){ const bk=1.38; add(16,120,[{k:'cap',a:[0,bk,.08],c:[0,bk,-1.05],r:.27}]); add(17,18,[{k:'cap',a:[0,1.5,.3],c:[0,2.02,.74],r:.1},{k:'cap',a:[0,2.0,.78],c:[0,1.76,1.12],r:.075}],16,[0,1.42,.2],[[-.5,.95],[-.5,.5],[-.35,.35]]);
       [[1,1],[-1,1],[1,0],[-1,0]].forEach(([s,fr],i)=>{ const hp=[s*.17,1.1,fr?.14:-.95],kn=[s*.245,.52,fr?.08:-1.32],an=[s*.244,.07,fr?.07:-1.26]; add(18+i*2,11,[{k:'cap',a:hp,c:kn,r:.07}],16,hp,[[-1.2,1],[-.25,.25],[-.35,.35]]); add(19+i*2,6,[{k:'cap',a:kn,c:an,r:.045}],18+i*2,kn,null,{hinge:V(1,0,0),lim:fr?[-.1,2]:[-1.6,.15]}); }); }
     for(const p of S){ const f=p.col[0]; p.c=f.k==='cap'?f.a.map((v,j)=>(v+f.c[j])/2):f.c; }
@@ -150,5 +150,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,stock,lay,lib,NB,ROWS,TALL,BIG,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();

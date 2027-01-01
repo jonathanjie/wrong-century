@@ -23,7 +23,7 @@ def ao(V,N,T,rays=40,dist=.5):
     for i,(v,n) in enumerate(zip(V,N)):
         h=w=0
         for d in D:
-            c=float(d@n); 
+            c=float(d@n);
             if c<0: d=-d; c=-c
             w+=c; r=bvh.ray_cast(Vector(v+n*.004),Vector(d),dist)
             if r[0] is not None: h+=c*(1-r[3]/dist*.5)
@@ -34,7 +34,7 @@ def arrays(o,flip=True):
     me=o.data; me.calc_loop_triangles(); L=len(me.loops); vi=np.empty(L,int); me.loops.foreach_get('vertex_index',vi)
     nr=np.empty(L*3); me.corner_normals.foreach_get('vector',nr); nr=nr.reshape(-1,3)
     co=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)[vi]
-    uv=np.zeros((L,2)); 
+    uv=np.zeros((L,2));
     if me.uv_layers.active: u=np.empty(L*2); me.uv_layers.active.data.foreach_get('uv',u); uv=u.reshape(-1,2)
     T=np.empty(len(me.loop_triangles)*3,int); me.loop_triangles.foreach_get('loops',T)
     key=np.round(np.concatenate([co*4000,nr*60,uv*4000],1)).astype(int); _,ix,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
