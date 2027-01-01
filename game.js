@@ -287,5 +287,5 @@ function update(dt){
   if(ending&&mode==='play'){ ending.t-=dt; if(ending.t<=0) result(); }
 }
 function frame(t){ requestAnimationFrame(frame); const raw=Math.min(.1,(t-last)/1000||.016); last=t; if(paused) return; update(raw*slow); draw();
-  if(mode==='play'&&!window.__noauto){ slowF=lerp(slowF,raw,.03); if(slowF>.037&&time>6&&t-lastAuto>9000&&gfx!=='low'){ lastAuto=t; slowF=.016; gfx=gfx==='high'?'medium':'low'; $('o-gfx').value=gfx; resize(); toast('Graphics lowered to keep it smooth'); } } }
+  if(seen>=pend&&!window.__noauto){ slowF=lerp(slowF,raw,raw>.08?.15:.03); if(slowF>.037&&t>4000&&t-lastAuto>3500&&gfx!=='low'){ lastAuto=t; slowF=.016; gfx=gfx==='high'?'medium':'low'; $('o-gfx').value=gfx; resize(); toast('Graphics lowered to keep it smooth'); } } }
 buildModels(); forgeInit(); bind(); resize(); clearMarks(); { const id=store.get('battle',''),b=[...BATTLES,...customs].find(b=>(b.id||b.name)===id)||BATTLES[0]; battle=b; K=KITS[kitId]||KITS[kitId='marine']; P={x:0,y:0,z:0,alive:true}; choose(b); } show('menu'); if(!window.__manual) requestAnimationFrame(frame);
