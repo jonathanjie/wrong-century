@@ -49,6 +49,7 @@ function steer(s,T2,dd,dt){ const d=s.d,g=s.g;
   if(s.via&&Math.abs(SV)>.4){ SF=Math.atan2(s.via.x-s.x,s.via.z-s.z); }
   // step round the fallen
   if(SV>1.2&&d.h<4){ const sx=Math.sin(s.yaw),sz=Math.cos(s.yaw),r=d.h>2?1.7:.9; if(dAt(s.x+sx*r,s.z+sz*r)){ const a=dAt(s.x+sx*r+sz*.9,s.z+sz*r-sx*.9),b=dAt(s.x+sx*r-sz*.9,s.z+sz*r+sx*.9),k=a<b?1:b<a?-1:s.seed<.5?1:-1; s.x+=sz*k*dt*1.1; s.z-=sx*k*dt*1.1; } const u=dAt(s.x,s.z); s.sd=lerp(s.sd||0,u?.14:0,1-Math.exp(-dt*9)); if(u) SV*=.72; } else if(s.sd&&!dAt(s.x,s.z)) s.sd*=.8;
+  if(s.dk>time||s.gl>time) OWN.sway(s);
   if(s.hv>0&&(s.hv-=dt)<=0) shove(s,Math.sin(g?g.hd:s.yaw),Math.cos(g?g.hd:s.yaw),1.9); }
 const shove=(s,x,z,f)=>{ f/=s.d.h>2?3:1; s.kx=(s.kx||0)+x*f; s.kz=(s.kz||0)+z*f; };
 function slide(s,dt){ if(!s.kx&&!s.kz) return; s.x+=s.kx*dt; s.z+=s.kz*dt; const k=Math.exp(-dt*6.5); s.kx*=k; s.kz*=k; if(Math.abs(s.kx)+Math.abs(s.kz)<.04) s.kx=s.kz=0; }

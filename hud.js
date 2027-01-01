@@ -5,6 +5,7 @@ const HUD=(()=>{
     skull:F('M12 2C6.9 2 3 5.6 3 10.4c0 2.9 1.4 5 3.5 6.3V20c0 .8.7 1.5 1.5 1.5h1.6V19h1.5v2.5h1.8V19h1.5v2.5H16c.8 0 1.5-.7 1.5-1.5v-3.3c2.1-1.3 3.5-3.4 3.5-6.3C21 5.6 17.1 2 12 2zM8.4 13.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zm7.2 0a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM12 13.6l1.2 2.5h-2.4z'),
     run:'<circle cx="15.5" cy="4" r="2.3"/>'+S('M5.5 10.5 9 7.6l4.2.9-2.4 5.3 3.4 3-1 5M10.6 14.2 8.8 18H4.5M13.2 8.7l2.4 3.1 3.6-.6',2.3),
     shield:F('M12 2l8.5 3v6.5c0 5-3.6 8.8-8.5 10.5-4.9-1.7-8.5-5.5-8.5-10.5V5z'),
+    ff:F('M12 2l8.5 3v6.5c0 5-3.6 8.8-8.5 10.5-4.9-1.7-8.5-5.5-8.5-10.5V5zM12.6 2.2 10.2 7.600l3 2.700-3.4 4 2.600 2.600-1.200 4.700 3-5.200-2.400-2.300 3.300-4.100-3-2.700z')+'<path d="M3 20.500 21 3.500" stroke="#0b0e10" stroke-width="5" stroke-linecap="round"/><path d="M3 20.500 21 3.500" stroke="#ff4a36" stroke-width="2.600" stroke-linecap="round"/>',
     swords:S('M4 4l11.5 11.5M20 4 8.5 15.5M13 18l4.8-4.8M11 18l-4.8-4.8M15.8 16 20 20.2M8.2 16 4 20.2',2.2),
     plus:F('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'),
     hull:F('M3 13h18l-2.5 6h-13zM7.5 8.5h7V10H23v1.6h-7.4L15 13H6.5z'),
@@ -26,7 +27,7 @@ const HUD=(()=>{
     aim:S('M12 2v5M12 17v5M2 12h5M17 12h5',2)+'<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.3"/>',
     fire:F('M9 21.500V9.500C9 6 10 3.5 12 1.500c2 2 3 4.5 3 8v12zM8 17.500h8v1.500H8z'),hi:S('M5 15l7-7 7 7',2.8),lo:S('M5 9l7 7 7-7',2.8)};
   const G={ // weapons, side on
-    marine:F('M0 12.500h6v1h20v3H6v1H0zM20 12.500l2.5-7h2l1.5 7zM26 9.500h27v8.500H26zM53 8.500h33v2H53zM57 2.500h13l1.5 1.500v3L70 8.500H57L55.5 7V4zM53 11h34l1 7.5-8 2H53zM58 21.500h9.500c.3 4.5 1.4 8.5 3.3 12.500H61c-1.9-4-2.9-8-3-12.500zM77 21.500h7.500L89 32h-7.500zM88 12.500h11v4H88zM99 9.500h20.500V25H115l-6.5-7H99z'),
+    marine:F('M24 20h29v5H24zM54.500 20H58v6h-3.500zM0 12.500h6v1h20v3H6v1H0zM20 12.500l2.5-7h2l1.5 7zM26 9.500h27v8.500H26zM53 8.500h33v2H53zM57 2.500h13l1.5 1.500v3L70 8.500H57L55.5 7V4zM53 11h34l1 7.5-8 2H53zM58 21.500h9.500c.3 4.5 1.4 8.5 3.3 12.500H61c-1.9-4-2.9-8-3-12.500zM77 21.500h7.500L89 32h-7.500zM88 12.500h11v4H88zM99 9.500h20.500V25H115l-6.5-7H99z'),
     gunner:F('M0 12h7v1.500h30v3H7V18H0zM30 17.500h2.500L26 34h-2.500zM36 17.500h2.500l6 16.500H42zM37 9.500h16V19H37zM40 6h9v2.500h-9zM53 8h36v11.500H53zM60 4h16v3H60zM57 21h17v11H57zM79 20.500h7L90 31h-7.500zM89 10l30.5-1.500V25L108 19.500l-19-1z'),
     tank:F('M0 12h10v1.500h38v3.500H10v1.500H0zM48 9h20v12H48zM68 6.500h36V23H68zM76 3h14v2.500H76zM104 9h5v11h-5zM109 7h3v6h6v3.500h-6V22h-3zM74 24h12v10H74z'),
     apache:F('M0 11h8v1.500h46v1.500H8V15H0zM0 17h8v1.500h46V20H8v1.500H0zM54 8.500h22V24H54zM76 6h28v20H76zM104 11h14v9h-14zM80 2h14v3H80zM82 27h12l4 7H78z')};
@@ -44,9 +45,9 @@ const HUD=(()=>{
     $('b-us').style.width=army[0].bar*100+'%'; $('b-them').style.width=army[1].bar*100+'%'; $('h-hp').style.width=P.hp/K.hp*100+'%'; $('hp').classList.toggle('bad',P.hp<K.hp*.35);
     const low=P.mag<=K.p.mag*.25,rel=P.rel>0; $('h-mag').textContent=rel?'':P.mag; $('h-mag').classList.toggle('bad',low); $('h-res').textContent=P.res===Infinity?'∞':P.res; $('rounds').style.setProperty('--f',rel?1-P.rel/K.p.rel:P.mag/K.p.mag); $('rounds').classList.toggle('bad',low&&!rel);
     const rl=$('reload'); rl.className=rel?'rel':low&&P.alive?'low':''; if(rel) rl.style.setProperty('--p',1-P.rel/K.p.rel);
-    $('n-kill').textContent=stats.kills; $('n-fled').textContent=stats.fled;
+    $('n-kill').textContent=stats.kills; $('n-fled').textContent=stats.fled; $('n-ff').textContent=stats.ff; $('tally').classList.toggle('ff',stats.ff>0); $('q-box').classList.toggle('danger',!!OWN.near.q&&P.q>0); $('f-box').classList.toggle('danger',!!OWN.near.f&&P.fcd<=0); for(const k of['q','f']) document.querySelector('#touch [data-k='+k+']').classList.toggle('danger',$(k+'-box').classList.contains('danger'));
     for(const[id,cd,max,n]of[['q-box',P.qcd,K.q.cd,P.q],['f-box',P.fcd,K.f.cd,1]]){ const e=$(id); e.style.setProperty('--c',clamp(1-cd/max,0,1)); e.classList.toggle('ok',cd<=0&&n>0); e.classList.toggle('no',!(n>0)); document.querySelector('#touch [data-k='+id[0]+']').classList.toggle('wait',cd>0||!(n>0)); e.children[1].textContent=id==='q-box'&&n!==Infinity?n:''; e.children[2].textContent=id==='f-box'&&cd>0?Math.ceil(cd):''; }
-    const n=P.streakT>0?P.streak:0,k=n>5?'x'+n:'s'+n; if(k!==last){ last=k; E(n>5?ic('skull')+`<b>${n}</b>`:ic('skull').repeat(n),'pop'); $('pop').classList.toggle('big',n>5); }
+    const n=P.streakT>0?P.streak:0,fn=P.ffS>0?P.ffN:0,k=(n>5?'x'+n:'s'+n)+'f'+fn; if(k!==last){ last=k; E((n>5?ic('skull')+`<b>${n}</b>`:ic('skull').repeat(n))+(fn?ic('ff','own')+(fn>1?`<b class="own">${fn}</b>`:''):''),'pop'); $('pop').classList.toggle('big',n>5); }
     // where to find ammunition, once it runs short
     const m=$('way'),want=K.eye&&P.alive&&crate.visible&&P.res<K.p.mag*2; m.hidden=!want; if(want){ v.copy(crate.position); v.y+=1.9; const d=v.distanceTo(camera.position); v.project(camera); let x=v.x,y=v.y; if(v.z>1){ x=-x; y=-1; } const s=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,v.z>1?.01:1); if(v.z>1||s>1){ const q=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,.001); x/=q; y/=q; } m.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(.5-y*.5)*innerHeight}px)`; m.style.opacity=d<4?0:1; }
     map(); }
