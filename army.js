@@ -14,9 +14,9 @@ const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248;
 const spaceOf=d=>d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
-  const big=b.custom?1:{marine:1,gunner:1.06,tank:1.15,apache:1.25}[kitId],all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||e.u==='cannon';
+  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.15,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||e.u==='cannon';
   let q=b.custom?1:SHARE(),sum=0; for(const[e,side]of all) sum+=e.n*(beast(e)?1:q*(side?big:1)); if(sum>HOST()) q*=HOST()/sum;
-  const out=[],waves=[],used={};
+  const out=[],waves=[],used={},more=b.custom?0:{marine:.12,gunner:.25,tank:.3,apache:.9}[kitId]*(b.terrain==='pass'||b.terrain==='woods'?1.3:1);
   // Battles from the builder only say how many. They are drawn up in companies of about 130, in as many lines as it takes, each group behind the last.
   const plain=(e,side,n,d,gap,W)=>{ const a=(e.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),room=b.terrain==='pass'?44:b.terrain==='woods'?96:210,key=side+':'+Math.round((e.a||0)/15),back=side?1:-1,w=Math.min(e.w||34,Math.floor(room/gap)-1,Math.max(6,Math.round(Math.sqrt(n*4)))),per=Math.min(n,Math.max(w*4,130)),fit=Math.max(1,Math.floor((room+5)/((w-1)*gap+5)));
     let D=e.d??(b.terrain==='hill'?-6:b.advance?2:6),left=n; if(used[key]!==undefined) D=side?Math.max(D,used[key]):Math.min(D,used[key]); while(left>0){ const c=Math.min(fit,Math.max(1,Math.round(left/per))),m=Math.min(left,c*per*1.35); let k=Math.round(m); left-=k; if(left<w*2){ k+=left; left=0; } const rows=Math.ceil(k/c/w); for(let i=0;i<c;i++){ const o=Math.round(k/(c-i)); k-=o; const l=(i-(c-1)/2)*((w-1)*gap+5); out.push({u:e.u,side,n:o,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!side&&out.some(q=>!q.side)&&D<(e.d??6)-8}); } D+=back*(rows*gap*1.15+9); } used[key]=D; };
@@ -24,16 +24,20 @@ function orders(b){
     const d=UNITS[e.u],gap=e.gap||spaceOf(d),n=Math.max(1,Math.round(e.n*(beast(e)?Math.max(.4,Math.sqrt(q)):q*(side?big:1)))),W=side?{...e,n,done:false}:null; if(W) waves.push(W);
     // smaller armies keep their shape: fewer companies, and narrower ones
     let c=e.c||1,w=e.w||20; if(q<1&&e.c) c=Math.max(1,Math.round(c*Math.pow(q,.35)));
-    if(!e.c&&!beast(e)&&!e.ring){ plain(e,side,n,d,gap,W); continue; }
-    if(!beast(e)&&e.c){ const per=n/c; w=Math.min(w,Math.max(6,Math.round(Math.sqrt(per*(e.w?e.w/Math.max(2,e.n/(e.c||c)/e.w):4))))); if(T.kind==='pass'||b.terrain==='pass') w=Math.min(w,Math.floor(44/c/gap)-(c>1?2:0)); }
-    if(e.ring){ c=clamp(Math.round(n/110),3,14); w=Math.min(w,Math.max(6,Math.floor(6.283*e.d/c/gap-4))); }
+    if(!e.c&&!beast(e)&&!e.ring){ if(!side&&n>40&&b.waves.some(w=>w.ring)){ const m=Math.round(n/4),f=Math.min(w,Math.round(Math.sqrt(m*4)))*gap/2+5; for(const s of[0,90,180,270]) plain({...e,a:s,d:f,w:Math.round((f-5)*2/gap)},0,m,d,gap,null); } // surrounded: a hollow square
+      else plain(side&&used.ring?{...e,d:Math.max(e.d||0,used.ring)}:e,side,n,d,gap,W); continue; }
+    if(!beast(e)&&e.c){ const per=n/c; w=Math.min(w,Math.max(6,Math.round(Math.sqrt(per*(e.w?e.w/Math.max(2,e.n/(e.c||c)/e.w):4))))); if(b.terrain==='pass') w=Math.min(w,Math.floor(44/c/gap)-(c>1?2:0)); }
+    let far=e.d; if(e.ring){ far=Math.max(e.d,used.ring||0); c=clamp(Math.round(n/110),3,14); w=Math.min(w,Math.max(6,Math.floor(6.283*far/c/gap-4))); used.ring=far+Math.ceil(n/c/w)*gap*1.15+10; }
     const wide=(w-1)*gap+(e.space??5); let left=n;
-    for(let i=0;i<c;i++){ const k=Math.round(left/(c-i)); left-=k; if(k<1) continue; const a=(e.a||0)*Math.PI/180+(e.ring?i/c*6.283:0),l=e.ring?0:(i-(c-1)/2)*wide+(e.x||0),D=e.d??(b.terrain==='hill'?-6:b.advance?2:6),sa=Math.sin(a),ca=Math.cos(a);
+    for(let i=0;i<c;i++){ const k=Math.round(left/(c-i)); left-=k; if(k<1) continue; const a=(e.a||0)*Math.PI/180+(e.ring?i/c*6.283:0),l=e.ring?0:(i-(c-1)/2)*wide+(e.x||0),D=far??(b.terrain==='hill'?-6:b.advance?2:6),sa=Math.sin(a),ca=Math.cos(a);
       out.push({u:e.u,side,n:k,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!!e.res}); } }
+  // Behind the army you see there is more of it, out of sight beyond the rim, and the better your weapons the more. It comes over the crest as the field empties.
+  const foot=b.waves.filter(e=>!beast(e)&&!UNITS[e.u].horse&&!(UNITS[e.u].rng?.d>50)&&!e.ring),tot=out.reduce((s,c)=>s+(c.side?c.n:0),0); let owe=Math.round(tot*more),k=0; const narrow=b.terrain==='pass'||b.terrain==='woods';
+  while(owe>20&&foot.length){ const e=foot[(k*2+1)%foot.length],d=UNITS[e.u],gap=spaceOf(d),per=Math.min(owe,Math.max(24,Math.round((narrow?260:150)*Math.max(.3,q)))),cols=Math.min(narrow?17:28,Math.max(8,Math.round(Math.sqrt(per*4)))),a=narrow?0:[0,.3,-.3,.6,-.6][k%5],W={t:20+k*9,u:e.u,a:a*57.3,late:1,n:0,done:false},c=narrow?2:1; for(let i=0;i<c;i++){ const n=Math.round(per/c),l=(i-(c-1)/2)*(cols*gap+3); W.n+=n; out.push({u:e.u,side:1,n,w:cols,gap,x:Math.sin(a)*268+Math.cos(a)*l,z:Math.cos(a)*268-Math.sin(a)*l,hd:a+Math.PI,W,res:false}); } owe-=per; k++; waves.push(W); }
   return {out,waves}; }
 let ORD={out:[],waves:[]};
 // Nobody waits, marches or aims a gun in a wood: is this spot needed by a company, or on its way to the middle?
-function trodden(x,z){ for(const c of ORD.out){ const r=(c.w-1)*c.gap/2+9,l2=c.x*c.x+c.z*c.z||1,t=clamp((x*c.x+z*c.z)/l2,0,1.0),ex=x-c.x*t,ez=z-c.z*t,back=c.n/c.w*c.gap*1.2; if(ex*ex+ez*ez<r*r) return true; const fx=Math.sin(c.hd),fz=Math.cos(c.hd),a=(x-c.x)*fx+(z-c.z)*fz,o=(x-c.x)*fz-(z-c.z)*fx; if(a<8&&a>-back-9&&Math.abs(o)<r) return true; } return false; }
+function trodden(x,z){ for(const c of ORD.out){ if(c.W&&c.W.late) continue; const r=(c.w-1)*c.gap/2+9,l2=c.x*c.x+c.z*c.z||1,t=clamp((x*c.x+z*c.z)/l2,0,1.0),ex=x-c.x*t,ez=z-c.z*t,back=c.n/c.w*c.gap*1.2; if(ex*ex+ez*ez<r*r) return true; const fx=Math.sin(c.hd),fz=Math.cos(c.hd),a=(x-c.x)*fx+(z-c.z)*fz,o=(x-c.x)*fz-(z-c.z)*fx; if(a<8&&a>-back-9&&Math.abs(o)<r) return true; } return false; }
 
 /* ---------- companies ---------- */
 let GR=[],HOT=[[],[]]; // all companies, and by side those still in order
@@ -41,13 +45,13 @@ function enlist(){ // fills men[] and GR from ORD
   GR=[]; lainT=0; layObstacles();
   for(const c of ORD.out){ const d=UNITS[c.u],L=[],fx=Math.sin(c.hd),fz=Math.cos(c.hd),rg=c.gap*1.15;
     const loose=c.n<5||c.u==='cannon'||d.h>4,cols=Math.min(c.w,c.n);
-    for(let i=0;i<c.n;i++){ const r=i/cols|0,inRow=Math.min(cols,c.n-r*cols),a=(i%cols-(inRow-1)/2)*c.gap+rnd(-.14,.14),e=-r*rg+rnd(-.16,.16),s=soldier(c.u,c.side,c.x+fz*a+fx*e,c.z-fx*a+fz*e,c.hd,c.W); s.st=c.side?'stand':'hold'; s.y=H(s.x,s.z); s.nx=rnd(.13); s.far=true; L.push(s); men.push(s); }
+    for(let i=0;i<c.n;i++){ const r=i/cols|0,inRow=Math.min(cols,c.n-r*cols),a=(i%cols-(inRow-1)/2)*c.gap+rnd(-.14,.14),e=-r*rg+rnd(-.16,.16),s=soldier(c.u,c.side,c.x+fz*a+fx*e,c.z-fx*a+fz*e,c.hd,c.W); s.st=c.W&&c.W.late?'wait':c.side?'stand':'hold'; s.y=H(s.x,s.z); s.nx=rnd(.13); s.far=true; L.push(s); men.push(s); }
     if(loose) continue;
     const g={files:Array.from({length:cols},()=>[]),all:L,n:L.length,left:L.length,u:c.u,d,side:c.side,w:c.W,res:c.res,gap:c.gap,cg:c.gap,rg,x:c.x,z:c.z,hd:c.hd,hx:c.x,hz:c.z,hh:c.hd,v:0,t:rnd(.25),on:true,free:false,go:false,
       foe:null,near:99,inC:0,con:false,wind:rnd(12,24),rest:0,away:0,halt:0,firing:false,run:0,heave:rnd(2,4),scare:0,elan:0,stuck:0,nerve:1,hw:0,dep:0,on2:0,fh:undefined,lost:0,ride:d.h>2};
     L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%cols]; s.row=f.length; s.col=i%cols; f.push(s); });
     if(!g.ride&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(cols-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; }
-    measure(g); GR.push(g); }
+    g.on=!(c.W&&c.W.late); measure(g); GR.push(g); }
   sortSides(); }
 const sortSides=()=>{ HOT[0]=GR.filter(g=>!g.side&&g.on); HOT[1]=GR.filter(g=>g.side&&g.on); };
 const inRank=s=>s.st==='adv'||s.st==='hold'||s.st==='stand';
@@ -82,8 +86,8 @@ function command(g,dt){
   near=Math.min(near,fd); g.near=near; const was=g.con,con=g.con=eng>Math.max(1,m*.07); g.inC=con?g.inC+dt:Math.max(0,g.inC-dt*.33);
   if(!g.free&&(!g.w||g.w.done||near<17||n<g.n*.93||g.nv<.6)) g.free=true;
   // orders
-  const hold=!!(g.w&&g.w.hold)&&near>15; let v=0,go=g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>4&&!g.res||A.charge||g.elan>0||battle.advance&&g.free&&near<60||near<9);
-  g.go=go; if(g.side&&!q) go=g.go=true;
+  const hold=!!(g.w&&g.w.hold)&&near>15; let v=0,go=g.pause>0&&near>20?false:g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>4&&!g.res||A.charge||g.elan>0&&Math.hypot(g.x-g.hx,g.z-g.hz)<32||battle.advance&&g.free&&near<60||near<9);
+  g.go=go; if(g.side&&!q&&!(g.pause>0)) go=g.go=true;
   if(g.away>0){ // horsemen ride off to charge again
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
   else if(go||q&&near<(g.side?45:g.res===true?16:24)){ let tx,tz; if(q){ const qx=Math.cos(q.hd),qz=-Math.sin(q.hd),l=clamp((g.x-q.x)*qx+(g.z-q.z)*qz,-q.hw*.7,q.hw*.7); tx=q.x+qx*l; tz=q.z+qz*l; if(boxGap(q,g.x,g.z)>45){ tx=q.x-Math.sin(q.hd)*q.dep/2+qx*l; tz=q.z-Math.cos(q.hd)*q.dep/2+qz*l; } } else { tx=P.x; tz=P.z; near=Math.min(near,Math.hypot(tx-g.x,tz-g.z)); g.near=near; }
@@ -94,7 +98,7 @@ function command(g,dt){
   else { g.firing=false; if(!g.side){ // back to its place in the line
       const ex=g.hx-g.x,ez=g.hz-g.z,l=Math.hypot(ex,ez); if(l>.4){ const k=Math.min(1,(g.res===2?2.6:1.3)*dt/l); g.x+=ex*k; g.z+=ez*k; } g.hd+=clamp(turnBy(g.hh,g.hd),-.05,.05); } }
   // never through the backs of one's own side
-  if(v>0) for(const o of HOT[g.side]){ if(o===g) continue; const c=Math.cos(o.hd-g.hd),s=Math.abs(Math.sin(o.hd-g.hd)),bx=o.x-Math.sin(o.hd)*o.dep/2-g.x,bz=o.z-Math.cos(o.hd)*o.dep/2-g.z,f=bx*fx+bz*fz,ef=Math.abs(c)*o.dep/2+s*o.hw,el=Math.abs(c)*o.hw+s*o.dep/2,l=Math.abs(bx*rx+bz*rz); if(f>0&&f-ef<(ride?9:5)&&l<(el+g.hw)*.72){ v=Math.min(v,Math.max(0,o.v*.9)); g.stuck+=dt; if(g.stuck>5&&g.foe&&o.con){ g.foe.on2+=.6; const z=g.foe; timers.push({t:9,f:()=>{ z.on2-=.6; }}); g.stuck=-6; } break; } }
+  if(v>0) for(const o of HOT[g.side]){ if(o===g||o.d.rng&&!rng) continue; /* but between archers there is room */ const c=Math.cos(o.hd-g.hd),s=Math.abs(Math.sin(o.hd-g.hd)),bx=o.x-Math.sin(o.hd)*o.dep/2-g.x,bz=o.z-Math.cos(o.hd)*o.dep/2-g.z,f=bx*fx+bz*fz,ef=Math.abs(c)*o.dep/2+s*o.hw,el=Math.abs(c)*o.hw+s*o.dep/2,l=Math.abs(bx*rx+bz*rz); if(f>0&&f-ef<(ride?9:5)&&l<(el+g.hw)*.72){ v=Math.min(v,Math.max(0,o.v*.9)); g.stuck+=dt; if(g.stuck>5&&g.foe&&o.con){ g.foe.on2+=.6; const z=g.foe; timers.push({t:9,f:()=>{ z.on2-=.6; }}); g.stuck=-6; } break; } }
   // in contact: push, then draw breath
   if(con){ const k=clamp(pr,-.8,.8)*.5; g.x+=fx*k; g.z+=fz*k; if(!was&&ride&&g.v>4&&q) impact(g,q);
     if(q&&q.con){ const a=g.left*g.nerve*(1+g.d.def),b=q.left*q.nerve*(1+q.d.def),p=(a-b)/(a+b+1); v=clamp(p*.9,-.45,.45); }
@@ -102,9 +106,11 @@ function command(g,dt){
     else if(!ride&&g.inC>g.wind&&g.rest<=0){ g.rest=rnd(4,8); g.wind=rnd(11,24); g.inC=0; if(q&&!q.ride&&q.inC>3){ q.rest=g.rest+rnd(-.5,1); q.inC=0; } } }
   if(g.rest>0&&!ride&&near<5.5) v=-.9;
   g.v=v;
-  const tight=g.d.s?.shield&&near<32&&!rng; g.cg=lerp(g.cg,g.gap*(tight?.84:1),.08); g.rg=lerp(g.rg,g.gap*(con?.8:v>0?1.3:tight?.95:1.15),.12);
+  const tight=g.d.s?.shield&&near<32&&!rng; const o=g.open||0; g.cg=lerp(g.cg,g.gap*(tight&&!o?.84:1+o*(T.kind==='pass'?.1:.35)),.08); g.rg=lerp(g.rg,g.gap*((con?.8:v>0?1.3:tight?.95:1.15)+o*.8),.12);
   // a heave: the ranks behind throw their weight on the front
   if(con&&!g.rest&&(g.heave-=dt)<0){ g.heave=rnd(1.8,4); for(const f of g.files) for(let i=0;i<Math.min(4,f.length);i++) if(!f[i].far&&(f[0].td||99)<4.5) f[i].hv=.05+i*.07+rnd(.06); const c=g.files[g.files.length>>1][0]; if(c&&!c.far) Snd.shove?.(c.x,c.z); }
+  // blown to pieces, a company opens its ranks
+  if(near>14&&g.was-n>g.n*.05) g.open=Math.min(1,(g.open||0)+.4); else g.open=Math.max(0,(g.open||0)-dt*(near<14?.5:.02)); g.was=n;
   // officers turn and try to stop a rout
   if(g.run>.12) for(const s of g.all) if(s.off&&!s.stood&&inRank(s)&&near>5){ s.stood=1; s.rally=rnd(6,11); }
   waver(g,dt,near,cx,cz); }
@@ -115,26 +121,34 @@ function waver(g,dt,near,cx,cz){
   let flank=0; for(const f of HOT[1-g.side]) if(f!==g.foe&&f.con&&boxGap(g,f.x,f.z)<4){ const a=Math.cos(f.hd-g.hd); flank=Math.max(flank,a>.5?.16:a>-.5?.1:.03); }
   const A=army[g.side],lead=g.side&&boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0;
   g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+lead-g.run*.3-flank-g.scare+(g.elan>0?.1:0)-.14*(1-A.mor),0,1);
-  if(g.nerve<.6-.3*(g.d.disc||.4)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
+  if(g.nerve<.52-.25*(g.d.disc||.4)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
 function rout(g){
   for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=s.boss?s.nv:rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
-  const x=g.x,z=g.z; disband(g); army[g.side].routs=(army[g.side].routs||0)+1;
-  for(const o of HOT[g.side]){ const d=Math.hypot(o.x-x,o.z-z); if(d<70){ const k=1-d/70; o.scare=Math.min(.3,o.scare+.15*k*(1.25-g.d.disc)); for(const s of o.all) s.nv-=.16*k*(1.2-s.disc); } }
+  const x=g.x,z=g.z; disband(g); g.ran=time; g.routs=(g.routs||0)+1;
+  for(const o of HOT[g.side]){ const d=Math.hypot(o.x-x,o.z-z); if(d<70){ const k=1-d/70; o.scare=Math.min(.22,o.scare+.1*k*(1.25-g.d.disc)); for(const s of o.all) s.nv-=.12*k*(1.2-s.disc); } }
   // the victors take heart and look for the next, and that is how a line is rolled up
   for(const o of HOT[1-g.side]) if(o.foe===g||boxGap(o,x,z)<14){ o.elan=g.side?26:14; o.inC=0; o.rest=0; for(const s of o.all) s.nv=Math.min(1,s.nv+.25); }
   // the nearest reserve steps into the gap
   if(!g.side){ let b=null,bd=150; for(const o of HOT[0]) if(o.res===true&&!o.con){ const d=Math.hypot(o.x-x,o.z-z); if(d<bd){ bd=d; b=o; } } if(b){ b.res=2; b.hx=g.hx; b.hz=g.hz; b.hh=g.hh; b.free=true; } } }
+// A company that got away with enough men finds its officers again, once or twice, if the army still stands. Then it comes back.
+function rally(g){
+  if(!g.ran||!g.routs||g.routs>(g.d.disc>.5?3:2)||time-g.ran<14||army[g.side].broke||army[g.side].mor<.32) return; if(time-g.ran>70){ g.ran=0; return; } g.t=1.5+rnd(.5);
+  let n=0,x=0,z=0; for(const s of g.all) if(live(s)){ n++; x+=s.x; z+=s.z; } if(n<Math.max(12,g.n*.3)){ g.ran=0; return; } x/=n; z/=n; for(const f of HOT[1-g.side]) if(boxGap(f,x,z)<60) return; if(g.side&&P.alive&&Math.hypot(P.x-x,P.z-z)<75) return;
+  // form up between where they are and where they began
+  const L=g.all.filter(live),c=Math.min(g.files.length||12,Math.max(8,Math.round(Math.sqrt(n*4)))); let hx=lerp(x,g.hx,.5),hz=lerp(z,g.hz,.5); const k=Math.min(1,215/Math.hypot(hx,hz)); g.x=hx*k; g.z=hz*k; if(g.side){ g.hd=Math.atan2(-g.x,-g.z); } else g.hd=g.hh; const fx=Math.sin(g.hd),fz=Math.cos(g.hd);
+  g.files=Array.from({length:c},()=>[]); L.sort((p,q)=>(q.x-p.x)*fx+(q.z-p.z)*fz); L.forEach((s,i)=>{ const f=g.files[i%c]; s.row=f.length; s.col=i%c; f.push(s); s.nv=Math.max(s.nv,.75); s.lostCo=0; s.st=g.side?'stand':'hold'; s.fh=undefined; s.veer=null; s.stood=0; });
+  Object.assign(g,{on:true,ran:0,n:Math.round(n*1.15),left:n,v:0,t:.25,foe:null,near:99,con:false,inC:0,rest:0,away:0,halt:0,firing:false,scare:0,elan:0,stuck:0,sink:0,free:true,pause:rnd(6,14),hx:g.side?g.x:g.hx,hz:g.side?g.z:g.hz}); measure(g); sortSides(); }
 function disband(g){ g.on=false; g.con=false; if(g.foe){ g.foe.on2--; g.foe=null; } for(const f of g.files) for(const s of f) s.row=-1; sortSides(); }
 // Horses striking a line: some of it goes down, and so do some of them.
 function impact(g,q){ const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
-function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on) continue; g.x+=Math.sin(g.hd)*g.v*dt; g.z+=Math.cos(g.hd)*g.v*dt; if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
+function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; g.x+=Math.sin(g.hd)*g.v*dt; g.z+=Math.cos(g.hd)*g.v*dt; if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
 
 /* ---------- who is where ---------- */
 // The field in 14 m squares, with one steady man in each, for finding an enemy further off. And how close counts as close to you.
-const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>clamp(Math.floor(v/CQ)+CN2/2,0,CN2-1),ringN=new Int32Array(24); let cenT=0,nearR2=900;
-function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0);
-  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'||st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
-  const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; }
+const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>clamp(Math.floor(v/CQ)+CN2/2,0,CN2-1),ringN=new Int32Array(24); let cenT=0,nearR2=900,eyes=.14; // eyes: share of the archers and musketeers who pick you out, about sixteen men at most
+function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0); let shooters=0;
+  for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'||st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
+  const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,16/(shooters+1)); }
 function farFoe(s){ const Q=SQ[1-s.side],a=ci(s.x),b=ci(s.z); let best=null,bd=1e9,stop=CN2; for(let r=0;r<stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=CN2) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=CN2) continue; const k=Q[j*CN2+i]; if(k<0) continue; const q=men[k]; if(!q||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd){ bd=e; best=q; if(stop===CN2) stop=r+2; } } } return best; }
 function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
 // The enemy a man has in mind: one close by, or the one opposite in the company his own is facing.
@@ -144,7 +158,7 @@ function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<
 function think(s){
   const d=s.d,A=army[s.side],g=s.g,ranked=g&&g.on&&s.row>=0,best=seek(s);
   s.tg=best; s.td=best?Math.hypot(best.x-s.x,best.z-s.z):99; s.tp=false;
-  if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<.14&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.25:e<60&&playerBody())){ s.tp=true; s.td=e; } }
+  if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
   // nerve
   const crowd=s.fr+s.fl; if(s.far) s.nv-=ranked?.12*g.run*(1.15-s.disc):0; else if(crowd>1) s.nv-=.2*(s.fl/crowd)*(1.15-s.disc); // panic spreads
   if(boss&&s.side&&live(boss)&&Math.hypot(boss.x-s.x,boss.z-s.z)<22) s.nv+=.05;
@@ -199,8 +213,8 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 
 /* ---------- blows and shots ---------- */
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
-const DEADLY=.3;
-const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.85:1.1);
+const DEADLY=.11;
+const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68:1.1);
 function blow(s,q){ if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
 // An elephant's swing: one or two go flying, the others only reel.
 function sweep(s){ s.cd*=2; let n=0; const R=s.d.sweep,a=gi(s.x),b=gi(s.z); for(let j=b-2;j<=b+2;j++) for(let c=a-2;c<=a+2;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)||Math.hypot(q.x-s.x,q.z-s.z)>R) continue; if(q.d.h<2&&n<2&&Math.random()<.45){ n++; kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); } else { shove(q,q.x-s.x,q.z-s.z,2); q.flinch=Math.max(q.flinch||0,.8); q.nv-=.06; } } } }
@@ -211,7 +225,7 @@ function fire(s,T2,dd){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd); retu
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
   if(time-bangT>.06){ bangT=time; Snd.musket(e,s.x,s.z); }
   if(T2===P){ if(Math.random()<.1) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
-  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<.17*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
+  let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.075:.11)*(1-dd/80)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */
 let beat=0;

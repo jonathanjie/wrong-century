@@ -126,12 +126,15 @@ function setSky(k){
 /* ---------- terrain ---------- */
 let T={kind:'plain',stakes:0};
 const wob=(x,z)=>Math.sin(x*.043+1.3)*Math.cos(z*.037)*1.1+Math.sin(x*.11+z*.07)*.35;
+const LIFT={plain:11,pass:12,woods:9,redoubt:9,hill:6};
 function H(x,z){
   const k=T.kind, r=Math.hypot(x,z), far=Math.max(0,r-165); let y=wob(x,z)+far*far*.0009+Math.sin(x*.03)*far*.06;
   if(k==='pass'){ const c=Math.max(0,-x-27+Math.sin(z*.13)*2.5),s=Math.max(0,x-27+Math.sin(z*.09)*2); y=wob(x,z)*.5+Math.min(62,c*1.9+Math.sin(z*.31+x*.5)*Math.min(c,4)*.7+Math.sin(z*.08)*Math.min(c,12)*.6)-Math.min(9,s*.5); }
+  { const e=clamp(((k==='pass'?Math.abs(z):r)-55)/165,0,1); y+=(LIFT[k]||0)*e*e*(3-2*e)*(k==='pass'?clamp(1-(x-27)/14,0,1):1); } // the field climbs away from you, so that the lines behind the first can be seen
+  { const o=(k==='pass'?Math.abs(z):r)-247; if(o>0&&LIFT[k]) y-=Math.min(14,o*o*.014); } // and drops beyond the rim: fresh troops come over the crest
   if(k==='hill') y+=11*Math.exp(-((z+14)**2)/1500)-2;
   if(k==='redoubt'){ const d=Math.hypot(x*.62,z+10),g=Math.abs(x)<5?.15:1; y+=2.1*Math.exp(-((d-22)**2)/5)*(z>-14?1:0)*g+1.6*Math.exp(-(d*d)/260); }
-  if(k==='woods') y=wob(x,z)*.5+far*far*.0009;
+  if(k==='woods') y-=wob(x,z)*.5+Math.sin(x*.03)*far*.06;
   return y;
 }
 // Height of the drawn ground, which is coarser than H, so things on steep banks do not float.

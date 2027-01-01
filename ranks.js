@@ -1,5 +1,5 @@
-// How a crowd of soldiers holds together: ranks and files, walls and bodies in the way, shoving, shying horses, the wounded, routs.
-// game.js decides what one man wants (fight, hold, cower, run). This file decides where that puts him among the others.
+// One man among the others: his place in the ranks, walls and bodies in the way, shoving, shying horses, the wounded.
+// army.js decides what a company does and what a man wants (fight, hold, cower, run). This file decides where that puts him.
 
 /* ---------- things in the way ---------- */
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.

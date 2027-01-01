@@ -74,9 +74,9 @@ function hang(x,y,z,c,s,n){ for(let i=0;i<n;i++) puff(x+rnd(-s,s)*.5,y+rnd(0,1),
 /* ---------- air over the field ---------- */
 // Feet wear the ground and raise dust; guns leave a bank of smoke. A few men are sampled each frame, never all of them.
 let trod=-1,trodI=0;
-function battlefieldAir(dt){ if(!men.length) return; if(trod<0){ trod=0; for(const s of men) if(s.st!=='wait'&&s.st!=='gone') for(let i=0;i<2;i++) stain(s.x+rnd(-1,1),s.z+rnd(-1,1),rnd(1.4,3),0,0,.13,0); }
-  const Q=gfx==='high'?1:gfx==='medium'?.6:.3,wet=gU.wet.value>0||T.snow,n=Math.ceil(men.length*dt*.5); for(let i=0;i<n;i++){ const s=men[trodI=(trodI+1)%men.length]; if(s.st==='dead'||s.st==='gone'||s.st==='wait') continue; if(s.stride>.3){ stain(s.x+rnd(-.5,.5),s.z+rnd(-.5,.5),rnd(.8,1.9)*(s.d.h>2?1.6:1),0,0,.1,0);
-      if(!wet&&Math.random()<.3*Q) puff(s.x,s.y+.15,s.z,-Math.sin(s.yaw)*.5,rnd(.15,.5),-Math.cos(s.yaw)*.5,{c:DUST(),s:rnd(.7,1.5)*(s.d.h>2?1.7:1),gr:rnd(.5,.9),l:rnd(2.5,5),a:rnd(.1,.2),k:.9}); } }
+function battlefieldAir(dt){ if(!men.length) return; if(trod<0){ trod=0; const step=Math.max(1,men.length/900|0); for(let j=0;j<men.length;j+=step){ const s=men[j]; for(let i=0;i<2;i++) stain(s.x+rnd(-1,1),s.z+rnd(-1,1),rnd(1.4,3)*Math.sqrt(step),0,0,.13,0); } }
+  const Q=gfx==='high'?1:gfx==='medium'?.6:.3,wet=gU.wet.value>0||T.snow,n=Math.ceil(Math.min(1400,men.length)*dt*.5); for(let i=0;i<n;i++){ const s=men[trodI=(trodI+1)%men.length]; if(s.st==='dead'||s.st==='gone'||s.st==='wait') continue; if(s.stride>.3){ stain(s.x+rnd(-.5,.5),s.z+rnd(-.5,.5),rnd(.8,1.9)*(s.d.h>2?1.6:1),0,0,.1,0);
+      if(!wet&&Math.random()<.3*Q) puff(s.x,s.y+.15,s.z,-Math.sin(s.yaw)*.5,rnd(.15,.5),-Math.cos(s.yaw)*.5,{c:DUST(),s:rnd(.7,1.5)*(s.d.h>2?1.7:1)*(s.far?1.9:1),gr:rnd(.5,.9),l:rnd(2.5,5),a:rnd(.1,.2),k:.9}); } }
   const k=battle.sky; if(k==='smoke'||k==='dust'){ if(Math.random()<dt*4*Q){ const g=k==='smoke'&&men.filter(s=>s.shotAt>time-20),s=g&&g.length?pick(g):null,a=rnd(6.28),r=rnd(22,105),x=s?s.x+rnd(-6,6):Math.cos(a)*r,z=s?s.z+rnd(-6,6):Math.sin(a)*r; if(Math.hypot(x-camera.position.x,z-camera.position.z)>14) puff(x,H(x,z)+rnd(.6,2),z,rnd(.2,1),rnd(.04,.2),rnd(-.2,.2),{c:k==='dust'?DUST():[.42,.415,.4],s:rnd(4,8),gr:rnd(.3,.7),l:rnd(9,17),a:rnd(.1,.18),k:.08}); } } }
 
 // Puffs of smoke and dust: lit from the sun's side, brighter against the sun, torn at the edges, and hazed by distance.

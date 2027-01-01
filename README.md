@@ -17,14 +17,24 @@ Three.js, no build step. Serve the folder and open it:
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
-| `ranks.js` | Formations, walls and bodies in the way, shoving, horses, the wounded, routs |
+| `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
+| `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
-| `game.js` | Soldier behaviour, weapons, player, screens |
+| `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
+
+## How thousands of men fit
+
+About 5,000 to 6,000 men stand on the field on high quality, 3,000 on medium and 1,300 on a phone. Nobody waits out of sight and pops up: reserves stand in view and march, and some fresh companies come over the crest at the edge of the field.
+
+- Companies decide, four times a second: whom to go for, when to charge, draw breath, give ground, run, or rally and come back. Men keep a place in their company.
+- The 300 or so men nearest to you live every frame in full. The others (`s.far`) think by the same rules, but choose their steps about eight times a second and glide in between. Their blows and shots follow the same odds. The distance at which this changes adapts to the crowd around you.
+- The dead cost the simulation nothing.
+- When a company breaks, its neighbours waver and the enemy who beat it turns on the next one. So where you fight, the line gives way, and that spreads.
 
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
 
