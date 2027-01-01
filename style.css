@@ -55,3 +55,4 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;margi
 @media(max-height:480px) and (pointer:coarse){#kit2,#gun{display:none}#ammo{bottom:6px}#touch [data-k=fire],#touch [data-k=q],#touch [data-k=r]{bottom:112px}#touch [data-k=f]{bottom:184px}#touch [data-k=aim]{bottom:208px}#touch [data-k=up]{bottom:150px}#touch [data-k=dn]{bottom:84px}}
 @media(prefers-reduced-motion:reduce){#note.go,#pop .ic,#reload .ic{animation:none!important}}
 #touch button.wait{opacity:.4}
+.wait #load{right:calc(50% - 32px);bottom:calc(50% - 32px);width:64px;height:64px;border-width:6px;z-index:9}.wait #menu,.wait #result{opacity:.35;pointer-events:none}
