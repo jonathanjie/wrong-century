@@ -114,6 +114,8 @@ const ANIM=(()=>{
     else if(w==='pike'){ const lv=Math.max(ready,A.level||0); to(1,-.12,1.12+br,.2,.03+n1*.3,1,.1+n2*.3); to(mv*(1-lv),-.12,1.1+bob,.2,.03,1,.22+.1*Math.sin(A.ph)*mv); to(lv,-.13,1.12+bob+br,.06+sway*.5,.02+n1*.3,.16+.1*s+n2*.5,1); slL=.36; if(blow>0){ const k=atk<.22?-sm(0,.22,atk):atk<.55?-1+2*sm(.22,.46,atk):1-sm(.55,.95,atk); to(blow,-.1,1.2,.1+.2*k,.02,.05,1); } follow=.4; }
     else if(w==='lance'){ to(1,-.3,1.12+A.bob*.5,.14,.04,lerp(1,.1,A.level||0),lerp(.25,1,A.level||0)); if(blow>0) to(blow,-.24,1.2,.3+.15*Math.sin(atk*9),.02,-.12,1); }
     else if(w==='sword'){ to(1,-.3,1.0+br,.2,-.06+n1,lerp(-.75,.8,up2),.8); to(mv,-.31,1.05+bob,.16+sway*1.6,-.05,.9,.45); to(ready,-.3,1.16+bob+br,.2+sway,.16+n1*2,.9,.42+n2*2); if(ride) to(1,-.3,1.2+A.bob,.2,-.05,.95,.35); mocap=blow; follow=lerp(.65,0,blow); }
+    else if(w==='torch'){ to(1,-.3,1.3+br+bob*.5,.3,.02+n1,1,.16+n2); if(ready>0) to(ready,-.26,1.5+br,.36,.02+n1,1,.3+n2); follow=.25; }
+    else if(w==='none'){ to(1,-.33,.86+br,.1,.02,-1,.25+n1); to(mv,-.33,.95+bob,.12+sway*1.6,.02,-.9,.5); follow=.5; }
     else if(w==='axe'&&one){ const sh2=up2<.55?1:0; if(sh2) to(1,-.25,1.2+br,.2,-.02,.62,-.78); else to(1,-.3,1.02,.2,0,.6,.8); to(mv,-.27,1.18+bob,.2+sway,-.02,.85,sh2?-.5:.4); to(ready,-.28,1.28+bob+br,.18+sway,.08+n1,.97,.1+n2); mocap=blow; follow=lerp(.7,0,blow); }
     else if(K.axe2){ to(1,-.14,1.12+br,.24,.35+n1,.85,.3); to(mv,-.14,1.14+bob,.24+sway*.5,.4,.85,.2); to(ready,-.17,1.22+bob+br,.24+sway*.5,.05+n1*2,.92,.38+n2*2); mocap=blow; follow=lerp(.75,0,blow); slL=-.34; }
     else if(w==='musket'){ to(1,-.13,1.0+br,.2,.4+n1,.86,.3); to(mv,-.12,1.02+bob,.2+sway*.5,lerp(.34,.42,s),.8,.45); to(ready*(1-run*.5),-.12,1.09+bob+br,.12+sway*.6,.06+n1,.14+n2,1); follow=.7; slL=-.07*(1-ready*.4);
@@ -208,7 +210,7 @@ const ANIM=(()=>{
     const near=d<(gfx==='high'?22:gfx==='medium'?12:0)&&s.st!=='dead',cy=Math.cos(s.yaw),sy=Math.sin(s.yaw);
     if(near){ const f=.25,Y=H(s.x,s.z),g=H(s.x+sy*f,s.z+cy*f)-Y; if(k.ride){ const a=H(s.x+sy*.1,s.z+cy*.1)-Y,b=H(s.x-sy*1.2,s.z-cy*1.2)-Y; (A.g??=[0,0])[0]=clamp(a,-.3,.3)/s.sc; A.g[1]=clamp(b,-.3,.3)/s.sc; } else { const F=A.feet||[.1,.1,-.1,.1]; A.gl=(H(s.x+(cy*F[0]+sy*F[1])*s.sc,s.z+(-sy*F[0]+cy*F[1])*s.sc)-Y)/s.sc; A.gr=(H(s.x+(cy*F[2]+sy*F[3])*s.sc,s.z+(-sy*F[2]+cy*F[3])*s.sc)-Y)/s.sc; A.tilt=Math.atan(g/f); } } else { A.gl=undefined; A.g=null; A.tilt=0; }
     // men watch whatever frightens them
-    let lk=0; if(P&&P.alive&&mode==='play'&&s.side&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
+    let lk=0; if(P&&P.alive&&mode==='play'&&s.side&&(!MIS.on||s.a>.3)&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
     pose(k,A,out,o);
     if(!k.ride&&near){ const F=A.feet||(A.feet=[0,0,0,0]); for(let i=0;i<2;i++){ const G=i?k.lR:k.lL,e=o+(26+i)*12; F[i*2]=out[e]*G.a[0]+out[e+1]*G.a[1]+out[e+2]*G.a[2]+out[e+3]; F[i*2+1]=out[e+8]*G.a[0]+out[e+9]*G.a[1]+out[e+10]*G.a[2]+out[e+11]; } } }
 

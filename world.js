@@ -126,7 +126,7 @@ function setSky(k){
 /* ---------- terrain ---------- */
 let T={kind:'plain',stakes:0};
 const wob=(x,z)=>Math.sin(x*.043+1.3)*Math.cos(z*.037)*1.1+Math.sin(x*.11+z*.07)*.35;
-function H(x,z){
+function H(x,z){ if(T.h) return T.h(x,z); // a battlefield that brings its own ground
   const k=T.kind, r=Math.hypot(x,z), far=Math.max(0,r-165); let y=wob(x,z)+far*far*.0009+Math.sin(x*.03)*far*.06;
   if(k==='pass'){ const c=Math.max(0,-x-21+Math.sin(z*.13)*2.5),s=Math.max(0,x-21+Math.sin(z*.09)*2); y=wob(x,z)*.5+Math.min(62,c*1.9+Math.sin(z*.31+x*.5)*Math.min(c,4)*.7+Math.sin(z*.08)*Math.min(c,12)*.6)-Math.min(9,s*.5); }
   if(k==='hill') y+=11*Math.exp(-((z+14)**2)/1500)-2;
@@ -152,7 +152,7 @@ function plant(geo,mat,list,shadow){ const m=new THREE.InstancedMesh(geo,mat,lis
 function rough(geo,a){ const p=geo.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+a*(Math.sin(x*5.1+y*3.3)*Math.cos(z*4.7+y)+.5*Math.sin(x*11+z*9)); p.setXYZ(i,x*k,y*k,z*k); } geo.computeVertexNormals(); return geo; }
 function setLand(b){
   if(land){ scene.remove(land); land.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
-  PERF.clearLand(); land=new THREE.Group(); scene.add(land); T={kind:b.terrain,stakes:b.stakes,solid:[]}; const s=SKIES[b.sky],k=b.terrain,hi=gfx==='high';
+  PERF.clearLand(); land=new THREE.Group(); scene.add(land); b.land?.init(); T={kind:b.terrain,stakes:b.stakes,solid:[],h:b.land?.h}; const s=SKIES[b.sky],k=b.terrain,hi=gfx==='high';
   { const set=(k,f)=>{ gU['t'+k].value=getT('g_'+f+'.webp',1); gU['t'+k+'n'].value=getT('g_'+f+'_n.jpg'); }; set('A',s.snow?'snow':k==='pass'?'dirt':'grass'); set('B',s.rain||k==='redoubt'||k==='hill'||s.snow?'mud':'dirt'); set('C','cliff'); gU.g1.value.set(s.tint||0xffffff); } gU.bare.value={pass:.72,plain:.45,hill:.35,woods:.95,redoubt:.6}[k]; gU.wet.value=s.rain?1:0; gU.snowy.value=s.snow?1:0; T.snow=!!s.snow; gU.dirt.value.set(s.snow?0xa9aeb0:s.rain?0x453e36:0x7a7062);
   const g=new THREE.PlaneGeometry(560,560,220,220).rotateX(-1.5708),p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,H(p.getX(i),p.getZ(i))); g.computeVertexNormals();
   const gm=new THREE.Mesh(g,groundMat); gm.receiveShadow=true; gm.castShadow=k==='pass'; land.add(gm);
@@ -165,8 +165,8 @@ function setLand(b){
     meadow(k,hi); tufts(k,hi); }
   // rocks: three scans
   const rk=[[],[],[]]; for(let i=0;i<(k==='pass'?170:70);i++){ const x=rnd(-L-6,L+6),z=rnd(-130,150); if(k!=='pass'&&Math.hypot(x,z)<14||k==='pass'&&(x<-18||x>21)) continue; rk[i%3].push({x:k==='pass'&&i<130?(Math.random()<.6?-rnd(14,18):rnd(15,21)):x,z,s:rnd(.18,k==='pass'?2.1:.7)*rnd(.5,1),rx:rnd(-.25,.25),ry:rnd(6.3),sink:1}); }
-  ['rock07','rock09','namaqualand05'].forEach((r,i)=>{ for(const o of rk[i]) T.solid.push({...o,k:'rock',m:r,y:H(o.x,o.z)-o.s*.35}); plant(modelGeo(r),new THREE.MeshStandardMaterial({map:flip(r+'_c.jpg',1),normalMap:flip(r+'_n.jpg'),roughness:.9}),rk[i],1); });
-  woodland(k,s);
+  ['rock07','rock09','namaqualand05'].forEach((r,i)=>{ if(b.land) rk[i]=rk[i].filter(o=>!b.land.clear(o.x,o.z)||o.z>42&&o.z<80); for(const o of rk[i]) T.solid.push({...o,k:'rock',m:r,y:H(o.x,o.z)-o.s*.35}); plant(modelGeo(r),new THREE.MeshStandardMaterial({map:flip(r+'_c.jpg',1),normalMap:flip(r+'_n.jpg'),roughness:.9}),rk[i],1); });
+  woodland(k,s); b.land?.build(b);
   if(k==='pass'){ const w=new THREE.Mesh(new THREE.PlaneGeometry(500,700,1,1).rotateX(-1.5708),waterMat); w.position.set(271,-2.6,0); land.add(w);
     const wl=[]; for(let x=-17;x<17;x+=1.1) if(Math.abs(x-3)>3.5) for(let j=0;j<2;j++) wl.push({x:x+rnd(.3),z:-9+rnd(.3),y:H(x,-9)+.3+j*.5,s:rnd(.5,.66),ry:rnd(6.3),c:0xa49983}); for(const o of wl) T.solid.push({...o,k:'box',x2:.85*o.s,y2:.47*o.s,z2:.65*o.s}); plant(rough(new THREE.BoxGeometry(1.7,.95,1.3,3,2,3),.05),new THREE.MeshStandardMaterial({map:getT('g_cliff.webp',1),normalMap:getT('g_cliff_n.jpg'),roughness:1}),wl.map(o=>({...o,c:0xffffff})),1); }
   if(b.stakes){ const st=[]; for(let i=0;i<150;i++){ const q=i%2?1:-1; st.push({x:q*rnd(16,50),z:rnd(76,79),s:1,ry:0,rx:-.85,c:0x7a5a3a}); } plant(new THREE.CylinderGeometry(.01,.06,2.2,6).translate(0,.6,0),new THREE.MeshStandardMaterial({roughness:1}),st,1); }

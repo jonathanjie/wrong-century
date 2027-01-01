@@ -213,7 +213,7 @@ const GEAR=(()=>{
     // hands
     if(k.shield) SHIELDS[k.shield](b,k.tile); const W=s.weapon,x=two?-.09:-.294;
     if(W==='spear') pole(b,x,2.35,1.25,.62,{butt:!/norman|persian/.test(s.kit),wings:s.kit==='norman'}); if(W==='pike') pole(b,x,4.75,1.35,1.2,{butt:1,head:.3,r:.0175,w:.024}); if(W==='lance') pole(b,x,2.9,1.15,1.38,{w:.026,butt:s.kit==='cavalry',wings:s.kit==='knight'});
-    if(W==='sword') sword(b,x,k.sword||'kopis'); if(W==='axe') axe(b,x,k.plate); if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b);
+    if(W==='sword') sword(b,x,k.sword||'kopis'); if(W==='axe') axe(b,x,k.plate); if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b); if(W==='torch') torch(b,x);
     if(s.flag) flag(b,s.flag);
   }
   function tails(b,s,k,R,ride){ const C=s.body===0xc4ccd0?s.sleeve:s.body,hi=b.q>1; if(k.coat===3){ sheet(b,hi?30:14,hi?7:3,(u,v)=>{ const t=mix(.22,2*PI-.22,u),y=1.03-.52*v,r=.2+.15*v; return [sin(t)*r*(1.05+.06*v*sin(t*9)),y,.01+cos(t)*r*(.95+.06*v*sin(t*9))]; },{col:C,m:12,uv:(u,v)=>at(S.linen,tri(u*5),1-v),part:21,c:[0,1,0],back:{col:C,tile:S.linen,d:.004,k:()=>.6}}); }
@@ -325,8 +325,9 @@ const GEAR=(()=>{
     if(W==='spear') pl(2.35,1.25,.62); if(W==='pike') pl(4.75,1.35,1.2,.024,.3); if(W==='lance') pl(2.9,1.15,1.38);
     if(W==='sword'){ const L=k.sword==='sabre'?.9:k.sword==='celt'?.76:.6,d=[cos(.3),sin(.3)]; b.box(.009,L,.045,ST,x,1.085+d[0]*(.1+L/2),.3+d[1]*(.1+L/2),{rx:.3,...P}); b.box(.03,.02,.11,BRS,x,1.18,.33,{rx:.3,...P}); b.cyl(.014,.014,.14,DK,x,1.1,.305,{rx:.3,m:3,...P}); }
     if(W==='axe'){ const pw=k.plate,L=pw?.78:.66,d=[cos(.35),sin(.35)],pt=(q,w)=>[1.4+d[0]*q-d[1]*w,.42+d[1]*q+d[0]*w],h=L-.06,B=pw?.09:.16,T=pw?.055:.125; b.cyl(.015,.0165,L*2,ASH,x,1.4,.42,{rx:.35,raw:4,m:3,...P}); blade(b,[pt(h,0),pt(h-.03,.01),pt(h-T,B*.9),pt(h,B*1.12),pt(h+T,B*.9),pt(h+.03,.01)],.007,ST,{x}); if(pw){ const q=pt(h+.17,0),e=pt(h,-.055); b.cyl(0,.014,.28,ST,x,q[0],q[1],{rx:.35,raw:4,...P}); b.box(.03,.035,.07,ST,x,e[0],e[1],{rx:.35,...P}); } }
-    if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b);
+    if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b); if(W==='torch') torch(b,x);
   }
+  const torch=(b,x)=>{ const d=[cos(.3),sin(.3)]; b.cyl(.019,.014,.62,WOOD,x,1.1+d[0]*.2,.3+d[1]*.2,{rx:.3,part:3,m:3,raw:6}); b.cyl(.034,.026,.13,0x1c130c,x,1.1+d[0]*.53,.3+d[1]*.53,{rx:.3,part:3,m:3,raw:7}); };
   const units={man:(b,s)=>dress(b,s)};
   return {man,far,elephant,cannon,saddle,horseMesh,horseHead};
 })();

@@ -50,7 +50,7 @@ const HUD=(()=>{
     // where to find ammunition, once it runs short
     const m=$('way'),want=K.eye&&P.alive&&crate.visible&&P.res<K.p.mag*2; m.hidden=!want; if(want){ v.copy(crate.position); v.y+=1.9; const d=v.distanceTo(camera.position); v.project(camera); let x=v.x,y=v.y; if(v.z>1){ x=-x; y=-1; } const s=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,v.z>1?.01:1); if(v.z>1||s>1){ const q=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,.001); x/=q; y/=q; } m.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(.5-y*.5)*innerHeight}px)`; m.style.opacity=d<4?0:1; }
     map(); }
-  function map(){ const W=mc.width,c=W/2,z=W/190,R=c-4; mx.clearRect(0,0,W,W); mx.save(); mx.beginPath(); mx.arc(c,c,R,0,7); mx.fillStyle='rgba(8,12,14,.5)'; mx.fill(); mx.clip();
+  function map(){ if(MIS.on) return MIS.map(mx,mc.width); const W=mc.width,c=W/2,z=W/190,R=c-4; mx.clearRect(0,0,W,W); mx.save(); mx.beginPath(); mx.arc(c,c,R,0,7); mx.fillStyle='rgba(8,12,14,.5)'; mx.fill(); mx.clip();
     const f=camera.fov*camera.aspect*Math.PI/360*.85; const g=mx.createRadialGradient(c,c,0,c,c,R); g.addColorStop(0,'rgba(255,255,255,.28)'); g.addColorStop(1,'rgba(255,255,255,0)'); mx.fillStyle=g; mx.beginPath(); mx.moveTo(c,c); mx.arc(c,c,R,-Math.PI/2-Math.min(1.1,f),-Math.PI/2+Math.min(1.1,f)); mx.fill();
     mx.strokeStyle='rgba(255,255,255,.14)'; mx.lineWidth=1.5; for(const r of[.34,.67]){ mx.beginPath(); mx.arc(c,c,R*r,0,7); mx.stroke(); }
     const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),at=(x,y)=>{ const dx=x-P.x,dz=y-P.z; return [c+(-dx*cy+dz*sy)*z,c-(dx*sy+dz*cy)*z]; },edge=new Uint8Array(24); let B=null;

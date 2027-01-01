@@ -9,6 +9,10 @@ Three.js, no build step. Serve the folder and open it:
 | File | What is in it |
 | --- | --- |
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
+| `missions.js` | Missions: battles with a quiet part first. Plain data: place, people, goals, tools and what each deed changes. Also stand-in Ottoman and Byzantine soldiers, used only where no other file defines them. |
+| `stealth.js` | Plays a mission's quiet part: what guards see and hear, their moods, finding the way, knife, stones, charges, the mission display, and the switch to the full battle. |
+| `night.js` | The night sky, fire light on everything, flames, night vision, and the grid that says what blocks sight. |
+| `siege.js` | The land walls of Constantinople and the siege lines: ground, walls, camp and the great gun. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
@@ -29,6 +33,21 @@ Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all c
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
 
 You can also build a battle inside the game and share it as a code that starts with `WC1.`.
+
+## Missions
+
+Battles that have an entry in `missions.js` offer a choice in the menu: Rampage, or Mission. A mission starts quietly with little ammunition. What you get done before the alarm decides the battle that follows, through each goal's `then`: waves that never come, a commander who is not there, a gun that stays silent, and how steady the enemy's nerve is. The fields are explained at the top of the file. `kits` lists who may go; a kit that does not exist yet is skipped.
+
+Guards add up what they see (your light, stance and movement, the distance, where they look, what stands between) and what they hear. They grow curious, then search, then raise the alarm by running to a horn. They notice bodies if there is light enough, and a sentry who is missing.
+
+### Constantinople, 1453: what is true and what is not
+
+- The great gun was cast in bronze by Orban: about 8.2 m long with a bore of about 76 cm. Accounts of the ball differ, from about 270 to 540 kg. It fired about seven times a day, lay in a timber cradle behind a hinged shutter, was soaked in oil after firing, cracked early and was hooped with iron. Smaller guns stood beside it, "the bear with its cubs".
+- The inner wall was about 12 m high and 5 m thick with brick bands through the limestone and towers of 15 to 20 m, the outer wall about 8.5 m, and the moat about 20 m wide. Where the guns had broken the outer wall, Giustiniani's men raised a stockade of stakes, earth, hides and barrels. Defenders did slip out at night to clear the moat.
+- Mehmed's tent was red and gold and stood near this gate. Karadja Pasha commanded the European troops; he did not die that night, and nobody destroyed the gun.
+- Shortened to fit: the open ground in front of the moat. Moved together: the camp, its powder and its horses. Numbers on the field are a fraction of the real ones (some 7,000 to 8,000 defenders against 50,000 to 100,000).
+
+Sources: Wikipedia, "Fall of Constantinople", "Walls of Constantinople" and "Basilic (cannon)"; Roger Crowley, *1453: The Holy War for Constantinople*. Nothing was copied from them and no new assets were downloaded: walls, tents, guns, sky and moon are all drawn by the code.
 
 ## Rebuilding the assets
 
