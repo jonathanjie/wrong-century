@@ -8,20 +8,20 @@
 const HOST=()=>(gfx==='high'?6200:gfx==='medium'?3400:1400)*PERF.room;
 const SHARE=()=>gfx==='high'?1:gfx==='medium'?.6:.25;
 // Past this line a man has left the battle.
-const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248;
+const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248||T.L?.seaY!==undefined&&H(x,z)<T.L.seaY-1.1; // or waded out to the boats
 
 /* ---------- orders of battle ---------- */
-const spaceOf=d=>d.h>4?8:d.h>2.3?2.3:1.25;
+const spaceOf=d=>d.gun?9:d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
-  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||e.u==='cannon';
+  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
   let q=b.custom?1:SHARE(),sum=0; for(const[e,side]of all) sum+=e.n*(beast(e)?1:q*(side?big:1)); if(sum>HOST()) q*=HOST()/sum;
   const out=[],waves=[],used={},more=b.custom?0:({marine:.12,gunner:.25,tank:.5,apache:.9}[kitId]*(b.whip&&kitId==='gunner'?1.5:1)+(1-SHARE())*1.1)*({pass:{tank:2.7,apache:1.9},woods:{tank:2,apache:1.9}}[b.terrain]?.[kitId]||(b.terrain==='pass'||b.terrain==='woods'?1.3:1));
   // Battles from the builder only say how many. They are drawn up in companies of about 130, in as many lines as it takes, each group behind the last.
-  const plain=(e,side,n,d,gap,W)=>{ const a=(e.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),room=b.terrain==='pass'?44:b.terrain==='woods'?96:210,key=side+':'+Math.round((e.a||0)/15),back=side?1:-1,w=Math.min(e.w||34,Math.floor(room/gap)-1,Math.max(6,Math.round(Math.sqrt(n*4)))),per=Math.min(n,Math.max(w*4,130)),fit=Math.max(1,Math.floor((room+5)/((w-1)*gap+5)));
-    let D=e.d??(b.terrain==='hill'?-6:b.advance?2:6),left=n; if(used[key]!==undefined) D=side?Math.max(D,used[key]):Math.min(D,used[key]); while(left>0){ const c=Math.min(fit,Math.max(1,Math.round(left/per))),m=Math.min(left,c*per*1.35); let k=Math.round(m); left-=k; if(left<w*2){ k+=left; left=0; } const rows=Math.ceil(k/c/w); for(let i=0;i<c;i++){ const o=Math.round(k/(c-i)); k-=o; const l=(i-(c-1)/2)*((w-1)*gap+5); out.push({u:e.u,side,n:o,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!side&&out.some(q=>!q.side)&&D<(e.d??6)-8}); } D+=back*(rows*gap*1.15+9); } used[key]=D; };
+  const plain=(e,side,n,d,gap,W)=>{ const a=(e.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),room=Q?Q.room[side]:b.terrain==='pass'?44:b.terrain==='woods'?96:210,key=side+':'+Math.round((e.a||0)/15),back=side?1:-1,w=Math.min(e.w||34,Math.floor(room/gap)-1,Math.max(6,Math.round(Math.sqrt(n*4)))),per=Math.min(n,Math.max(w*4,130)),fit=Math.max(1,Math.floor((room+5)/((w-1)*gap+5)));
+    let D=e.d??Q?.at.ally??(b.terrain==='hill'?-6:b.advance?2:6),left=n; if(used[key]!==undefined) D=side?Math.max(D,used[key]):Math.min(D,used[key]); while(left>0){ const c=Math.min(fit,Math.max(1,Math.round(left/per))),m=Math.min(left,c*per*1.35); let k=Math.round(m); left-=k; if(left<w*2){ k+=left; left=0; } const rows=Math.ceil(k/c/w); for(let i=0;i<c;i++){ const o=Math.round(k/(c-i)); k-=o; const l=(i-(c-1)/2)*((w-1)*gap+5); out.push({u:e.u,side,n:o,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!side&&out.some(q=>!q.side)&&D<(e.d??6)-8}); } D+=back*(rows*gap*1.15+9); } used[key]=D; };
   for(const[e,side]of all){
-    const d=UNITS[e.u],gap=e.gap||spaceOf(d),n=Math.max(1,Math.round(e.n*(beast(e)?Math.max(.4,Math.sqrt(q)):q*(side?big:1)))),W=side?{...e,n,done:false}:null; if(W) waves.push(W);
+    const d=UNITS[e.u],gap=e.gap||spaceOf(d),n=Math.max(e.least||1,Math.round(e.n*(beast(e)?Math.max(.4,Math.sqrt(q)):q*(side?big:1)))),W=side?{...e,n,done:false}:null; if(W) waves.push(W);
     // smaller armies keep their shape: fewer companies, and narrower ones
     let c=e.c||1,w=e.w||20; if(q<1&&e.c) { const m=c*Math.pow(q,.35); c=c%2?Math.max(1,Math.round(m)):Math.max(2,2*Math.round(m/2)); } // an even number keeps the gap in the middle, where you stand
     if(!e.c&&!beast(e)&&!e.ring){ if(!side&&n>40&&b.waves.some(w=>w.ring)){ const m=Math.round(n/4),f=Math.min(w,Math.round(Math.sqrt(m*4)))*gap/2+5; for(const s of[0,90,180,270]) plain({...e,a:s,d:f,w:Math.round((f-5)*2/gap)},0,m,d,gap,null); } // surrounded: a hollow square
@@ -29,11 +29,11 @@ function orders(b){
     if(!beast(e)&&e.c){ const per=n/c; w=Math.min(w,Math.max(6,Math.round(Math.sqrt(per*(e.w?e.w/Math.max(2,e.n/(e.c||c)/e.w):4))))); if(b.terrain==='pass') w=Math.min(w,Math.floor(44/c/gap)-(c>1?2:0)); }
     let far=e.d; if(e.ring){ far=Math.max(e.d,used.ring||0); c=clamp(Math.round(n/110),3,14); w=Math.min(w,Math.max(6,Math.floor(6.283*far/c/gap-4))); used.ring=far+Math.ceil(n/c/w)*gap*1.15+10; }
     const wide=(w-1)*gap+(e.space??5); let left=n;
-    for(let i=0;i<c;i++){ const k=Math.round(left/(c-i)); left-=k; if(k<1) continue; const a=(e.a||0)*Math.PI/180+(e.ring?i/c*6.283:0),l=e.ring?0:(i-(c-1)/2)*wide+(e.x||0),D=far??(b.terrain==='hill'?-6:b.advance?2:6),sa=Math.sin(a),ca=Math.cos(a);
-      out.push({u:e.u,side,n:k,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!!e.res}); } }
+    for(let i=0;i<c;i++){ const k=Math.round(left/(c-i)); left-=k; if(k<1) continue; const a=(e.a||0)*Math.PI/180+(e.ring?i/c*6.283:0),l=e.ring?0:(i-(c-1)/2)*wide+(e.x||0),D=far??Q?.at.ally??(b.terrain==='hill'?-6:b.advance?2:6),sa=Math.sin(a),ca=Math.cos(a);
+      out.push({u:e.u,side,n:k,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!!e.res,go:e.go}); } }
   // Behind the army you see there is more of it, out of sight beyond the rim, and the better your weapons the more. It comes over the crest as the field empties.
-  const foot=b.waves.filter(e=>!beast(e)&&!UNITS[e.u].horse&&!(UNITS[e.u].rng?.d>50)&&!e.ring),tot=out.reduce((s,c)=>s+(c.side?c.n:0),0); let owe=Math.min(Math.round(tot*more),11500-tot),k=0; const narrow=b.terrain==='pass'||b.terrain==='woods';
-  while(owe>20&&foot.length){ const e=foot[(k*2+1)%foot.length],d=UNITS[e.u],gap=spaceOf(d),per=Math.min(owe,Math.max(24,Math.round((narrow?260:150)*Math.max(.3,q)))),cols=Math.min(narrow?17:28,Math.max(8,Math.round(Math.sqrt(per*4)))),a=narrow?0:[0,.3,-.3,.6,-.6][k%5],W={t:20+k*9,u:e.u,a:a*57.3,late:1,n:0,done:false},c=narrow?2:1; for(let i=0;i<c;i++){ const n=Math.round(per/c),l=(i-(c-1)/2)*(cols*gap+3); W.n+=n; out.push({u:e.u,side:1,n,w:cols,gap,x:Math.sin(a)*268+Math.cos(a)*l,z:Math.cos(a)*268-Math.sin(a)*l,hd:a+Math.PI,W,res:false}); } owe-=per; k++; waves.push(W); }
+  const foot=b.waves.filter(e=>!beast(e)&&!UNITS[e.u].horse&&!(UNITS[e.u].rng?.d>(Q?70:50))&&!e.ring),tot=out.reduce((s,c)=>s+(c.side?c.n:0),0); let owe=Math.min(Math.round(tot*more),11500-tot),k=0; const narrow=b.terrain==='pass'||b.terrain==='woods';
+  const from=Q?.late||268; while(owe>20&&foot.length){ const e=foot[(k*2+1)%foot.length],d=UNITS[e.u],gap=spaceOf(d),per=Math.min(owe,Math.max(24,Math.round((narrow?260:150)*Math.max(.3,q)))),cols=Math.min(narrow?17:28,Math.max(8,Math.round(Math.sqrt(per*4)))),a=narrow?0:[0,.3,-.3,.6,-.6][k%5],W={t:20+k*9,u:e.u,a:a*57.3,late:1,n:0,done:false},c=narrow?2:1; for(let i=0;i<c;i++){ const n=Math.round(per/c),l=(i-(c-1)/2)*(cols*gap+3); W.n+=n; out.push({u:e.u,side:1,n,w:cols,gap,x:Math.sin(a)*from+Math.cos(a)*l,z:Math.cos(a)*from-Math.sin(a)*l,hd:a+Math.PI,W,res:false}); } owe-=per; k++; waves.push(W); }
   return {out,waves}; }
 let ORD={out:[],waves:[]};
 // Nobody waits, marches or aims a gun in a wood: is this spot needed by a company, or on its way to the middle?
@@ -44,10 +44,11 @@ let GR=[],HOT=[[],[]]; // all companies, and by side those still in order
 function enlist(){ // fills men[] and GR from ORD
   GR=[]; lainT=0; layObstacles();
   for(const c of ORD.out){ const d=UNITS[c.u],L=[],fx=Math.sin(c.hd),fz=Math.cos(c.hd),rg=c.gap*1.15;
-    const loose=c.n<5||c.u==='cannon'||d.h>4,cols=Math.min(c.w,c.n);
+    const loose=c.n<5||d.gun||d.h>4,cols=Math.min(c.w,c.n);
     for(let i=0;i<c.n;i++){ const r=i/cols|0,inRow=Math.min(cols,c.n-r*cols),a=(i%cols-(inRow-1)/2)*c.gap+rnd(-.14,.14),e=-r*rg+rnd(-.16,.16),s=soldier(c.u,c.side,c.x+fz*a+fx*e,c.z-fx*a+fz*e,c.hd,c.W); s.st=c.W&&c.W.late?'wait':c.side?'stand':'hold'; s.y=H(s.x,s.z); s.nx=rnd(.13); s.far=true; L.push(s); men.push(s); }
     if(loose) continue;
-    const g={files:Array.from({length:cols},()=>[]),all:L,n:L.length,left:L.length,u:c.u,d,side:c.side,w:c.W,res:c.res,gap:c.gap,cg:c.gap,rg,x:c.x,z:c.z,hd:c.hd,hx:c.x,hz:c.z,hh:c.hd,v:0,t:rnd(.25),on:true,free:false,go:false,
+    L.filter(s=>s.d.s?.weapon==='flagpike').forEach((s,k)=>{ const i=L.indexOf(s),j=Math.min(L.length-1,(L.length>cols*1.6?cols:0)+(cols>>1)+(k%2?-1:1)*(k+1>>1)*Math.max(2,cols/6|0)),o=L[j]; if(!o||i===j||o.d.s.weapon==='flagpike') return; L[i]=o; L[j]=s; for(const a of['x','y','z','hx','hz']) [s[a],o[a]]=[o[a],s[a]]; }); // the colours go to the middle of the second rank
+    const g={files:Array.from({length:cols},()=>[]),all:L,n:L.length,left:L.length,u:c.u,d,side:c.side,w:c.W,res:c.res,t0:c.go??4,over:Math.abs(c.x)>span(c.z), /* over: it comes by the hillside, not by the open ground */ gap:c.gap,cg:c.gap,rg,x:c.x,z:c.z,hd:c.hd,hx:c.x,hz:c.z,hh:c.hd,v:0,t:rnd(.25),on:true,free:false,go:false,
       foe:null,near:99,inC:0,con:false,wind:rnd(12,24),rest:0,away:0,halt:0,firing:false,run:0,heave:rnd(2,4),scare:0,elan:0,stuck:0,nerve:1,bx:0,bz:0,home:false,hw:0,dep:0,on2:0,fh:undefined,lost:0,ride:d.h>2};
     L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%cols]; s.row=f.length; s.col=i%cols; f.push(s); });
     if(!g.ride&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(cols-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; }
@@ -86,7 +87,7 @@ function command(g,dt){
   near=Math.min(near,fd); g.near=near; const was=g.con,con=g.con=eng>Math.max(1,m*.07); g.inC=con?g.inC+dt:Math.max(0,g.inC-dt*.33);
   if(!g.free&&(!g.w||g.w.done||near<17||n<g.n*.93||g.nv<.6)) g.free=true;
   // orders
-  const hold=!!(g.w&&g.w.hold)&&near>15; let v=0,go=g.pause>0&&near>20?false:g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>4&&!g.res||A.charge||g.elan>0&&!g.back||battle.advance&&g.free&&near<60||near<9);
+  const hold=!!(g.w&&g.w.hold)&&!(g.w.till<time)&&near>15; let v=0,go=g.pause>0&&near>20?false:g.side?g.free&&!hold&&!!q:!!q&&(battle.advance&&time>g.t0&&!g.res||A.charge||g.elan>0&&!g.back||battle.advance&&g.free&&near<60||near<(T.L?2:9)); /* men behind a wall stay behind it */
   if(!g.side){ const e=Math.hypot(g.x-g.hx,g.z-g.hz); if(e>32) g.back=true; else if(e<12||near<12) g.back=false; if(go||near<24) g.idle=0; else g.idle=(g.idle||0)+dt; } // far enough after a beaten enemy, it goes all the way back
   g.go=go; if(g.side&&!q&&!(g.pause>0)) go=g.go=true;
   if(g.away>0){ // horsemen ride off to charge again
@@ -145,8 +146,8 @@ function rally(g){
 function disband(g){ g.on=false; g.con=false; if(g.foe){ g.foe.on2--; g.foe=null; } for(const f of g.files) for(const s of f) s.row=-1; sortSides(); }
 // Horses striking a line: some of it goes down, and so do some of them.
 function impact(g,q){ const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
-function stepRanks(dt){ mapFallen(dt); census(dt); const L=LANE()-.4; for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
-    if(L<100){ const e=Math.min(L,Math.abs(Math.cos(g.hd))*g.hw+Math.abs(fx)*g.dep/2),m=g.x-fx*g.dep/2,o=m-clamp(m,e-L,L-e); g.x-=clamp(o,-1.4*dt,1.4*dt); } // between cliffs or woods a company keeps all its files on open ground
+function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
+    const L=span(g.z,g)-.4; if(L<100){ const e=Math.min(L,Math.abs(Math.cos(g.hd))*g.hw+Math.abs(fx)*g.dep/2),m=g.x-fx*g.dep/2,o=m-clamp(m,e-L,L-e); g.x-=clamp(o,-1.4*dt,1.4*dt); } // between cliffs or woods a company keeps all its files on open ground
     if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
 
 /* ---------- who is where ---------- */
