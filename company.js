@@ -25,8 +25,8 @@ const KEY=(()=>{
   function give(c,k,s){ if(!s) return; s.key=k; s.disc=Math.min(1.1,s.disc*1.2); c[k]=s; if(!list.includes(s)) list.push(s); }
 
   /* ---------- what their loss does ---------- */
-  // Called once for every soldier who falls. byP: you did it. quiet: and nobody knows from where.
-  function fell(s,byP,quiet){ const c=s.com; if(c&&s.side&&byP&&K.hush) c.cap-=(quiet?.027:.015)*(1.45-s.disc)*clamp(80/c.n,.6,1.6); if(s.key) lose(s,byP); }
+  // Called once for every soldier who falls. byP: you did it. quiet: and nobody knows from where (less than 1 for the men behind the first one a bullet meets).
+  function fell(s,byP,quiet){ const c=s.com; if(c&&s.side&&byP&&K.hush) c.cap-=(quiet?.027*quiet:.015)*(1.45-s.disc)*clamp(80/c.n,.6,1.6); if(s.key) lose(s,byP); }
   function lose(s,byP){ const c=s.com,k=s.key,m=!K.hush?.3:byP?1.3:1; // a single aimed shot tells them it was meant; in a hail of fire it is one loss among many
     s.key=null; s.was_=k; if(byP&&s.side&&k!=='gun') stats.keys=(stats.keys||0)+1; if(byP&&s.side&&(K.hush||time-told>7)){ told=time; HUD.note('k_'+(k==='mus'?c.look.mus:k)); }
     if(k==='gun'){ const g=s.gun,all=!g.crew.some(q=>q!==s&&fit(q)); g.nt=Math.max(g.nt,all?rnd(48,64):rnd(20,28)); for(const q of g.crew) if(q!==s&&live(q)){ q.nv-=.16; q.flinch=.9; } if(s.side&&byP) for(const c of C) if(c.side){ const q=c.std||c.all.find(live); if(q&&(q.x-g.x)**2+(q.z-g.z)**2<8100) c.cap-=(all?.13:.045)*m; } return; } // the line leans on its guns, and sees them fall silent
