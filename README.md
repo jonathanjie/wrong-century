@@ -11,9 +11,10 @@ Three.js, no build step. Serve the folder and open it:
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
+| `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `game.js` | Soldier behaviour, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
-| `tools/` | Python scripts that made `assets/` from the original downloads |
+| `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 
@@ -27,7 +28,7 @@ You only need this to change a model or texture. Install `bpy`, `numpy` and `pil
 
 ## Where the assets come from
 
-All of them are CC0 (public domain).
+All of them are CC0 (public domain). The two libraries load from jsDelivr: [Three.js](https://threejs.org) (MIT) and [Rapier](https://rapier.rs) (Apache 2.0).
 
 | Asset | Source |
 | --- | --- |

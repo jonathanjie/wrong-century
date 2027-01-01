@@ -6,7 +6,7 @@ THREE.ColorManagement.legacyMode = false;
 const SKIN=0xd8a688, STEEL=0x9aa3a8, BRONZE=0xa9752f, WOOD=0x5b3b22;
 const SURF=new Map([[SKIN,1],[0xa06a48,1],[STEEL,2],[BRONZE,2],[0xe0b63c,2],[0x8b959b,2],[0xc4ccd0,2],[WOOD,3],[0x3a2a1c,3],[0x7a4d2c,3],[0x7f8990,4],[0x848d92,4],[0x9aa3a9,2],[0x7d868b,4]]);
 class Build {
-  constructor(q=1){ this.q=q; this.p=[]; this.n=[]; this.c=[]; this.a=[]; this.w=[]; this.t=[]; this.ox=this.oy=this.oz=0; this.part=0; this.M=null; }
+  constructor(q=1){ this.q=q; this.p=[]; this.n=[]; this.c=[]; this.a=[]; this.w=[]; this.t=[]; this.bw=[]; this.bone2=null; this.tag=0; this.ox=this.oy=this.oz=0; this.part=0; this.M=null; }
   add(g,col,x,y,z,o={}){
     g=g.index?g.toNonIndexed():g;
     if(o.s) g.scale(...o.s);
@@ -14,11 +14,11 @@ class Build {
     g.translate(x,y,z); if(this.M) g.applyMatrix4(this.M); g.translate(this.ox,this.oy,this.oz);
     const P=g.attributes.position.array,N=g.attributes.normal.array,UV=g.attributes.uv?.array,C=new THREE.Color(col),part=o.part??this.part,m=o.m??SURF.get(col)??0;
     const base=part>10&&part<13?o.hip:this.oy;
-    for(let i=0;i<P.length;i+=3){ this.p.push(P[i],P[i+1],P[i+2]); this.n.push(N[i],N[i+1],N[i+2]); this.c.push(C.r,C.g,C.b); this.a.push(part,base,m); this.w.push(0,0,0); this.t.push(0,0); }
+    for(let i=0;i<P.length;i+=3){ this.p.push(P[i],P[i+1],P[i+2]); this.n.push(N[i],N[i+1],N[i+2]); this.c.push(C.r,C.g,C.b); this.a.push(part,base,m); this.w.push(0,0,0); this.t.push(0,0); this.bw.push(...(this.bone2||partBones(part,P[i],P[i+1]-this.oy,this.tag))); }
     return this;
   }
   // one vertex, fully specified
-  v(x,y,z,nx,ny,nz,r,g,bl,part,m,w0,w1,w2,u=0,vv=0){ this.p.push(x+this.ox,y+this.oy,z+this.oz); this.n.push(nx,ny,nz); this.c.push(r,g,bl); this.a.push(part,this.oy,m); this.w.push(w0,w1,w2); this.t.push(u,vv); }
+  v(x,y,z,nx,ny,nz,r,g,bl,part,m,w0,w1,w2,u=0,vv=0){ this.p.push(x+this.ox,y+this.oy,z+this.oz); this.n.push(nx,ny,nz); this.c.push(r,g,bl); this.a.push(part,this.oy,m); this.w.push(w0,w1,w2); this.t.push(u,vv); this.bw.push(...(this.bone2||partBones(part,x,y,this.tag))); }
   raw(k,col,m,x,y,z,ry,part){ const d=model(k),C=new THREE.Color(col),c=Math.cos(ry),s=Math.sin(ry); for(const i of d.i){ const a=i*3,X=d.p[a],Z=d.p[a+2],nx=d.q[a],nz=d.q[a+2]; this.v(X*c+Z*s+x,d.p[a+1]+y,-X*s+Z*c+z,nx*c+nz*s,d.q[a+1],-nx*s+nz*c,C.r,C.g,C.b,part,m,0,0,0); } }
   fixBase(){ for(let i=1;i<this.a.length;i+=3) if(this.a[i]>1&&this.a[i-1]===3) this.a[i]-=1.16; }
   seg(o,d){ return this.q>1?Math.max(o.seg||0,d+4):this.q?Math.max(5,Math.min(o.seg||7,9)):4; }
@@ -30,10 +30,22 @@ class Build {
   lathe(pts,col,o={}){ return this.add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),this.q>1?28:this.q?12:6),col,0,0,0,o); }
   done(){
     const g=new THREE.BufferGeometry(),f=(a,k)=>new THREE.Float32BufferAttribute(a,k);
-    g.setAttribute('position',f(this.p,3)); g.setAttribute('normal',f(this.n,3)); g.setAttribute('color',f(this.c,3)); g.setAttribute('aP',f(this.a,3)); g.setAttribute('aW',f(this.w,3)); g.setAttribute('uv',f(this.t,2));
+    g.setAttribute('position',f(this.p,3)); g.setAttribute('normal',f(this.n,3)); g.setAttribute('color',f(this.c,3)); g.setAttribute('aP',f(this.a,3)); g.setAttribute('aW',f(this.w,3)); g.setAttribute('uv',f(this.t,2)); g.setAttribute('aB',f(this.bw,3));
     g.computeBoundingSphere(); return g;
   }
 }
+// Ragdoll bones (numbered in ragdoll.js) for each vertex: [bone, second bone, share of the second].
+const ease=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
+function partBones(part,x,y,tag){ const L=x>0; if(tag) return [tag,tag,0]; if(part===3) return [11,11,0]; if(part===6) return [12,12,0]; if(part===1||part===2) return [part===1?7:9,0,0]; if(part===4||part===5) return [part===4?8:10,0,0]; if(part===21) return [0,L?7:9,.85*ease(.95,.66,y)*ease(0,.1,Math.abs(x))]; if(part===9) return [16,16,0]; return [0,1,waist(y)]; }
+const ARMS={shield:{1:[[.167,1.37,.005],[.3,1.208,-.016],[.231,1.096,.211]],'-1':[[-.167,1.38,.005],[-.314,1.213,-.011],[-.296,1.094,.225]]},rifle:{1:[[.14,1.37,.04],[.073,1.256,.19],[-.046,1.132,.403]],'-1':[[-.167,1.38,.005],[-.301,1.219,-.034],[-.143,1.116,.137]]}};
+// Belly and hip near the hands are labelled as arm in the scans, hence the arm weight check.
+const waist=y=>ease(.94,1.2,y);
+function bodyBones(r,sg,x,y,z,two,arm){ const i=sg>0?0:2; if(r>=3&&r<=5&&arm<.3&&y<1.2) r=y>.99?10:6;
+  if(r===0) return [1,2,ease(1.49,1.57,y)]; if(r===1) return [1,2,ease(1.49,1.58,y)];
+  if(r>=3&&r<=5){ if(r===5) return [4+i,4+i,0]; const[A,B,C]=ARMS[two?'rifle':'shield'][sg],u=(P,Q)=>{ let n=0,d=0; [x,y,z].forEach((v,j)=>{ n+=(v-P[j])*(Q[j]-P[j]); d+=(Q[j]-P[j])**2; }); return n/d; }; if(r===3){ const t=u(A,B); return t<.55?[1,3+i,ease(-.2,.35,t)]:[3+i,4+i,.5*ease(.75,1.05,t)]; } return [3+i,4+i,.5+.5*ease(-.05,.25,u(B,C))]; }
+  if(r===2&&y>.99){ const s=ease(.13,.2,Math.abs(x))*ease(1.2,1.34,y)*.5; return s>0?[1,3+i,s]:[0,1,waist(y)]; }
+  if(r===10) return [0,1,waist(y)];
+  return y>.7?[0,7+i,ease(.97,.84,y)*(.5+.5*ease(0,.06,sg*x))]:[7+i,8+i,ease(.58,.45,y)]; }
 // Scanned and sculpted models (see tools/), unpacked on first use.
 const modelCache={};
 function model(k){ if(modelCache[k]) return modelCache[k]; const d=MODELS[k],u=(b,T)=>new T(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer),o={p:Float32Array.from(u(d.p,Int16Array),v=>v/32767*d.s),q:Float32Array.from(u(d.q,Int8Array),v=>v/127),u:Float32Array.from(u(d.u,Uint16Array),v=>v/32767),i:u(d.i,d.w===4?Uint32Array:Uint16Array)}; for(const e of'rahkdmeo') if(d[e]) o[e]=Float32Array.from(u(d[e],Uint8Array),v=>v/255); return modelCache[k]=o; }
@@ -46,11 +58,11 @@ function body(b,s,ride,two,sk,boot,bare,only){
   const shirt=b.q&&tunic&&metal(s.body)!==2,pants=b.q&&!bare&&metal(s.legs)!==2,sl=b.q&&s.sleeve&&metal(s.sleeve)!==2,short=b.q&&tunic&&!s.sleeve,fold=c=>{ const m=metal(c); return m?m:s.camo&&c===CAMO?8:7; };
   const layer=(d,paint)=>{ const n=d.p.length/3,L=new Array(n);
     for(let i=0;i<n;i++){ const a=i*3,y0=d.p[a+1]; let x=d.p[a],y=y0,z=d.p[a+2],nx=d.q[a],ny=d.q[a+1],nz=d.q[a+2]; const r=Math.round(d.r[i]*255),sg=d.d[i]>.5?1:-1,P=paint(i,r,x,y,z,nz,sg); if(!P) continue;
-      const k=(.38+.62*Math.pow(d.o[i],1.1))*(P.k??1),o=P.o||0; x+=nx*o; y+=ny*o; z+=nz*o;
+      const bb=bodyBones(r,sg,x,y,z,two,d.a[i]),k=(.38+.62*Math.pow(d.o[i],1.1))*(P.k??1),o=P.o||0; x+=nx*o; y+=ny*o; z+=nz*o;
       let arm=d.a[i]*(two?-1:sg),hip=d.h[i]*sg,knee=d.k[i],part=20;
       if(ride){ part=22; const rx=(py,pz,t)=>{ const q=Math.cos(t),e=Math.sin(t),dy=y-py,dz=z-pz,a2=ny; y=py+dy*q-dz*e; z=pz+dy*e+dz*q; ny=a2*q-nz*e; nz=a2*e+nz*q; }; const H=Math.abs(hip); rx(KNEE,.03,1.25*knee); rx(HIP,0,-1.05*H); x+=sg*H*Math.min(.24,Math.max(0,HIP+.05-y)*.75+.05); hip=0; knee=0; }
-      L[i]=[x,y,z,nx,ny,nz,P.R*k,P.G*k,P.B*k,part,P.m,arm,hip,knee,d.u[i*2],d.u[i*2+1],r,d.d[i]>.5?1:0]; }
-    for(let t=0;t<d.i.length;t+=3){ const A=L[d.i[t]],B=L[d.i[t+1]],C=L[d.i[t+2]]; if(!A||!B||!C||only&&!only(A)) continue; for(const V of[A,B,C]){ const w=V.slice(0,16); w[10]=A[10]; if(A[10]!==11&&A[10]!==10){ w[6]=A[6]; w[7]=A[7]; w[8]=A[8]; } b.v(...w); if(only) (b.side??=[]).push(V[17]); } } };
+      L[i]=[x,y,z,nx,ny,nz,P.R*k,P.G*k,P.B*k,part,P.m,arm,hip,knee,d.u[i*2],d.u[i*2+1],r,d.d[i]>.5?1:0,bb]; }
+    for(let t=0;t<d.i.length;t+=3){ const A=L[d.i[t]],B=L[d.i[t+1]],C=L[d.i[t+2]]; if(!A||!B||!C||only&&!only(A)) continue; for(const V of[A,B,C]){ const w=V.slice(0,16); w[10]=A[10]; if(A[10]!==11&&A[10]!==10){ w[6]=A[6]; w[7]=A[7]; w[8]=A[8]; } b.bone2=V[18]; b.v(...w); b.bone2=null; if(only) (b.side??=[]).push(V[17]); } } };
   const rgb=(c,m,o)=>{ Cc.set(c); return{R:Cc.r,G:Cc.g,B:Cc.b,m,o}; };
   const d=model(nm+lod);
   layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0;
@@ -91,7 +103,7 @@ function man(b,s,ride){
   if(s.pack){ b.box(.3,.34,.15,s.pack,0,1.27,-.2,{m:3}); b.cyl(.06,.06,.36,0x8b8474,0,1.49,-.2,{rz:1.5708,seg:14}); for(const d of[1,-1]){ b.bone([d*.11,1.46,-.1],[d*.12,1.47,.07],.02,.02,s.pack,{m:3}); b.bone([d*.12,1.47,.07],[d*.14,1.2,.15],.02,.018,s.pack,{m:3}); } }
   if(s.vest){ const v=s.vest; b.lathe([[.172,1.03],[.19,1.06],[.2,1.2],[.205,1.33],[.17,1.45],[.12,1.47]],v,{s:[1.06,1,.9]}); if(q){ for(let i=0;i<5;i++) b.box(.3,.014,.01,0x4b5036,0,1.1+i*.06,.186); for(const x of[-.1,0,.1]){ b.box(.08,.14,.045,0x565c40,x,1.12,.2); b.box(.082,.05,.05,0x4b5036,x,1.18,.2); } b.box(.1,.08,.04,0x565c40,.1,1.32,.19); b.box(.06,.12,.04,0x1c1f1c,-.12,1.33,.19,{m:3}); b.cyl(.004,.004,.2,0x111111,-.13,1.46,.17,{m:3}); for(const d of[1,-1]) b.box(.06,.16,.2,0x565c40,d*.2,1.1,.0); } }
   b.M=new THREE.Matrix4().makeTranslation(0,1.672,.033).multiply(new THREE.Matrix4().makeScale(.6,.66,.66)).multiply(new THREE.Matrix4().makeTranslation(0,-1.67,0));
-  const h=s.hc||STEEL,hm={m:2},hs=s.helm;
+  const h=s.hc||STEEL,hm={m:2},hs=s.helm; b.tag=13;
   if(hs==='corinth'){ b.sph(.205,h,0,1.74,-.02,{...hm,s:[1,1.05,1.08]}); for(const d of[1,-1]) b.box(.1,.26,.14,h,d*.115,1.56,.13,{...hm,ry:d*.5}); b.box(.035,.17,.03,h,0,1.68,.21,hm); b.cyl(.2,.23,.14,h,0,1.55,-.06,{...hm,open:true}); }
   if(hs==='dome'){ b.sph(.2,h,0,1.74,-.01,{...hm,s:[1,.95,1.05]}); b.cyl(.215,.25,.03,h,0,1.68,-.01,hm); for(const d of[1,-1]) b.box(.03,.2,.13,h,d*.185,1.58,.05,hm); b.box(.3,.02,.14,h,0,1.55,-.2,{...hm,rx:-.4}); }
   if(hs==='cone'){ b.cyl(.015,.205,.34,h,0,1.86,0,hm); b.cyl(.21,.21,.05,h,0,1.69,0,hm); b.box(.045,.2,.03,h,0,1.61,.2,hm); b.cyl(.19,.25,.3,0x7d868b,0,1.52,-.05,{m:4,open:true}); }
@@ -103,7 +115,7 @@ function man(b,s,ride){
   if(hs==='bicorne'){ b.sph(.3,0x0f1114,0,1.84,0,{m:0,s:[1.25,.75,.45]}); b.sph(.03,0xc9c9c9,.16,1.86,.13,{m:0}); }
   if(hs==='mich'){ b.sph(.215,h,0,1.75,-.02,{m:0,s:[1,.98,1.08]}); for(const d of[1,-1]) b.box(.05,.15,.16,h,d*.2,1.62,-.02,{m:0}); b.box(.07,.07,.05,0x101214,0,1.83,.2,{m:3}); b.cyl(.2,.2,.09,0x0b1214,0,1.83,.03,{m:2,open:true,s:[1,1,1.05]}); }
   if(s.crest){ const g=new THREE.TorusGeometry(.235,.055,q?6:3,q?14:6,2.9); g.rotateY(1.5708); g.rotateX(.05); g.scale(.55,1.15,1.1); b.add(g,s.crest,0,1.76,-.03,{m:0,rx:-1.5}); }
-  b.M=null;
+  b.M=null; b.tag=0;
   const SH=s.shield,sc=s.sc,bo=s.boss||BRONZE,L={part:6};
   if(SH==='round'){ b.sph(.46,sc,.2,1.08,.3,{...L,s:[1,1,.2],seg:20,m:3}); b.add(new THREE.TorusGeometry(.445,.022,4,q?24:8),bo,.2,1.08,.31,L); b.sph(.085,bo,.2,1.08,.385,{...L,s:[1,1,.6]}); if(q) for(let i=0;i<8;i++) b.box(.035,.3,.008,bo,.2+Math.sin(i*.785)*.22,1.08+Math.cos(i*.785)*.22,.375,{...L,rz:-i*.785}); }
   if(SH==='scutum'||SH==='wicker'){ const H=SH==='scutum'?1.02:.95,mk=(r,f)=>{ const g=new THREE.CylinderGeometry(r,r,H,q?10:4,1,true,-.62,1.24); if(f) g.scale(1,1,1); return g; };
@@ -121,12 +133,12 @@ function man(b,s,ride){
   if(W==='musket'){ const k=-.085,y=1.125,t={rx:-.06,...P}; b.box(.034,.045,.95,WOOD,k,y,.5,t); b.bone([k,y-.04,.06],[k,y-.07,-.2],.024,.045,WOOD,{m:3,...P}); b.cyl(.01,.011,1.1,STEEL,k,y+.055,.7,{rx:1.5108,seg:8,...P}); b.cyl(.001,.011,.42,STEEL,k,y+.095,1.45,{rx:1.5108,raw:4,...P}); for(const z of[.35,.62,.9]) b.cyl(.026,.026,.02,BRONZE,k,y+.01+z*.05,z,{rx:1.5108,...P}); b.box(.02,.05,.07,STEEL,k-.025,y+.02,.13,P); }
   if(W==='rifle') b.raw('m4_lo',0x202326,2,-.085,1.165,.3,Math.PI,3);
   if(W==='mg'){ b.part=3; b.ox-=.085; b.oy+=1.16; b.oz+=.28; gunMG(b); b.ox+=.085; b.oy-=1.16; b.oz-=.28; b.part=0; b.fixBase(); }
-  if(s.flag){ b.cyl(.02,.02,3.2,WOOD,.3,2.1,-.15,{part:9}); { const g=new THREE.BoxGeometry(.02,.85,1.25,1,1,q?16:3),P=g.attributes.position; for(let i=0;i<P.count;i++){ const z=P.getZ(i); P.setX(i,P.getX(i)+Math.sin(z*6)*.07*(.62-z)); } g.computeVertexNormals(); b.add(g,new THREE.Color(s.flag).lerp(new THREE.Color(0xffffff),.18).getHex(),.3,3.25,-.79,{part:9}); } b.sph(.05,BRONZE,.3,3.74,-.15,{part:9}); }
+  if(s.flag){ b.tag=14; b.cyl(.02,.02,3.2,WOOD,.3,2.1,-.15,{part:9}); { const g=new THREE.BoxGeometry(.02,.85,1.25,1,1,q?16:3),P=g.attributes.position; for(let i=0;i<P.count;i++){ const z=P.getZ(i); P.setX(i,P.getX(i)+Math.sin(z*6)*.07*(.62-z)); } g.computeVertexNormals(); b.add(g,new THREE.Color(s.flag).lerp(new THREE.Color(0xffffff),.18).getHex(),.3,3.25,-.79,{part:9}); } b.sph(.05,BRONZE,.3,3.74,-.15,{part:9}); b.tag=0; }
 }
 function horse(b,c,cloth){
   const d=model(b.q>1?'horse_hi':b.q?'horse_hi':'horse_lo'),C=new THREE.Color(c),k=HORSE.k; // tint the photographed coat
-  for(const i of d.i){ const a=i*3,x=(d.p[a]-HORSE.x)*k,y=(d.p[a+1]-HORSE.y)*k,z=(d.p[a+2]-HORSE.z)*k*HORSE.f; const leg=Math.max(0,Math.min(1,(.98-y)/.22)),front=z>0; b.v(x*HORSE.f,y,z,d.q[a]*HORSE.f,d.q[a+1],d.q[a+2]*HORSE.f,C.r*2.6,C.g*2.6,C.b*2.6,leg>0?((x*HORSE.f>0)===front?11:12):9,5,leg,front?1:-1,0,d.u[i*2],d.u[i*2+1]); }
-  b.sph(.33,cloth||0x3c2517,0,HORSE.back-.1,-.02,{part:9,m:cloth?0:3,s:[.9,.62,1.1]}); if(cloth) for(const s of[1,-1]) b.box(.02,.42,.66,cloth,s*.33,HORSE.back-.32,-.08,{part:9,rz:s*.12}); b.cyl(.14,.16,.1,0x2a1a10,0,HORSE.back+.1,-.22,{part:9,m:3,s:[1.3,1,.5]});
+  for(const i of d.i){ const a=i*3,x=(d.p[a]-HORSE.x)*k,y=(d.p[a+1]-HORSE.y)*k,z=(d.p[a+2]-HORSE.z)*k*HORSE.f; const leg=Math.max(0,Math.min(1,(.98-y)/.22)),front=z>0,X=x*HORSE.f,lg=18+(z>-.5?0:4)+(X>0?0:2); b.bone2=y<.7?[lg,lg+1,ease(.6,.46,y)]:y<1.05?[16,lg,ease(1.04,.84,y)]:[16,17,ease(.05,.45,z+(y-1.4)*.25)]; b.v(x*HORSE.f,y,z,d.q[a]*HORSE.f,d.q[a+1],d.q[a+2]*HORSE.f,C.r*2.6,C.g*2.6,C.b*2.6,leg>0?((x*HORSE.f>0)===front?11:12):9,5,leg,front?1:-1,0,d.u[i*2],d.u[i*2+1]); } b.bone2=null;
+  b.sph(.33,cloth||0x3c2517,0,HORSE.back-.03,-.02,{part:9,m:cloth?0:3,s:[.84,.34,1]}); if(cloth) for(const s of[1,-1]) b.box(.02,.42,.66,cloth,s*.33,HORSE.back-.32,-.08,{part:9,rz:s*.12}); b.cyl(.13,.17,.09,0x2a1a10,0,HORSE.back+.07,-.24,{part:9,m:3,s:[1.2,1,.35]});
 }
 function elephant(b){
   const c=0x77716a,d=0x6a645e; b.part=9;
