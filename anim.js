@@ -201,7 +201,7 @@ const ANIM=(()=>{
   function row(s,d){ if(!s.late||s.st!=='dead') return row0(s,d); const st=s.st; s.st=s.was||'adv'; const r=row0(s,d); s.st=st; return r; } // about to fall: he keeps his pose until physics takes him
   function row0(s,d){
     const k=kit(s.u); if(!k) return -1; let r=s.prow; const mine=r!==undefined&&holder[r]===s&&seenAt[r]>=turnN-2; if(d>nearR()*wide*(k.ride?1.3:1)*(mine?1.06:1)) return far(s,k); // a little slack, so that nobody flickers between the two
-    if(!mine){ r=-1; for(let i=free;i<MAXN;i++) if(!holder[i]||seenAt[i]<turnN-1){ r=i; break; } if(r<0){ free=MAXN; short=1; return far(s,k); } free=r+1; holder[r]=s; s.prow=r; } else if(d>28&&(turnN+r)%2&&seenAt[r]===turnN-1){ seenAt[r]=turnN; used=Math.max(used,r+1); return NEAR+r; } // every other frame is enough further off
+    if(!mine){ r=-1; for(let i=free;i<MAXN;i++) if(!holder[i]||seenAt[i]<turnN-1){ r=i; break; } if(r<0){ free=MAXN; short=1; return far(s,k); } free=r+1; holder[r]=s; s.prow=r; } else if(d>step2&&(turnN+r)%(d>step4?4:d>step3?3:2)&&seenAt[r]===turnN-1){ seenAt[r]=turnN; used=Math.max(used,r+1); return NEAR+r; } // every second to fourth frame is enough further off
     seenAt[r]=turnN; used=Math.max(used,r+1); live(s,k,d,data,(NEAR+r)*W*4); return NEAR+r; }
   function live(s,k,d,out,o){
     let A=s.an,dt; if(!A){ A=s.an=base(); dt=-1; } else { dt=time-A.t; if(dt<0||dt>.4) dt=-1; } mood(s,A,dt);
@@ -228,8 +228,8 @@ const ANIM=(()=>{
   /* ---- sending poses to the graphics card ---- */
   const T1=new THREE.DataTexture(data,W,1,THREE.RGBAFormat,THREE.FloatType);
   function up(r,n){ T1.image={data:data.subarray(r*W*4,(r+n)*W*4),width:W,height:n}; renderer.copyTextureToTexture(at.set(0,r),T1,RAG.tex); }
-  let t1=0; const begin=()=>{ used=free=short=0; turnN++; t1=performance.now(); };
-  function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>3||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<2?1.006:1),.45,1); }
+  let t1=0,lastT=0,step2=28,step3=99,step4=99; const begin=()=>{ used=free=short=0; turnN++; t1=performance.now(); const quick=time-lastT<.024; lastT=time; step2=quick?12:28; step3=quick?19:99; step4=quick?30:99; };
+  function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>2.5||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<1.8?1.006:1),.36,1); }
   const reset=()=>{ holder.fill(null); sets={}; slots=0; for(const u in types) if(kit(u)) bake(u,kit(u)); };
   // The player's own soldier on the title screen.
   let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }

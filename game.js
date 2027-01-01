@@ -8,11 +8,10 @@ const keys={},m4=new THREE.Matrix4(),col=new THREE.Color();
 function soldier(u,side,x,z,yaw,w){ const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0,far:false,nx:0,nl:0,mx:0,my:0,mz:0,wy:0,pv:0,gv:0,level:false,mov:true,g:null,row:-1,col:0,jx:0,jz:0,td:99,pd:99,flinch:0,turn:0,ls:0,up:0,sd:0,hv:0,kx:0,kz:0,rear:0,rally:0,veer:null,via:null,set:false,shf:false,off:0,stood:0,ran:0,lostCo:0,out:0,hot:0,hitAt:undefined,shotAt:undefined,fh:undefined,done:false,air:false,rag:undefined,an:null,prow:undefined,chg:0,bg:null,side2:false}; }
 function loadBattle(b){
   battle=b; ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; crest=0; stabT=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
-  PERF.clear(); for(const k in types) for(const m of types[k]) scene.remove(m),m.dispose(); types={};
+  PERF.clear(); types={};
   enlist(); held=men.reduce((n,s)=>n+(s.side&&s.st!=='wait'?1:0),0);
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
-  const cnt={}; for(const s of men) cnt[s.u]=(cnt[s.u]||0)+1;
-  for(const k in cnt){ const mk=q=>{ const g=unitGeo(k,q).clone(),n=cnt[k],m=new THREE.InstancedMesh(g,crowdMat,n); g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(n*2),2).setUsage(THREE.DynamicDrawUsage)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial=crowdDepth; m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.count=0; scene.add(m); return m; }; types[k]=[mk(2),mk(1),mk(0)]; } PERF.crowd(types);
+  HORDE.load(new Set([...men.map(s=>s.u),...b.waves.map(w=>w.u)])); // bodies for every kind of soldier who will come; more men may join at any time
   clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
@@ -84,19 +83,7 @@ function stepMan(s,i,dt){
   const cr=s.st==='cower'?.95:s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2+(s.up>.1&&v>.3?.3:0); s.cr=lerp(s.cr,cr,1-Math.exp(-dt*9)); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,1-Math.exp(-dt*8));
   if(army[1].broke&&!s.side&&s.st!=='flee'){ s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 }
-function crowdDraw(){
-  ANIM.begin(); for(const k in types) for(const m of types[k]) m.count=0; const cx=camera.position.x,cz=camera.position.z,cy=camera.position.y; camera.getWorldDirection(tmpD); const R1=(gfx==='high'?11:gfx==='medium'?6:3.2)*PERF.near.k,R=(gfx==='high'?40:gfx==='medium'?25:13)*PERF.mid.k;
-  for(const s of men){ if(s.st==='gone'||s.st==='wait') continue; const ex=s.x-cx,ez=s.z-cz,ey=s.y-cy,d=Math.sqrt(ex*ex+ez*ez+ey*ey); if(d>26&&(ex*tmpD.x+ey*tmpD.y+ez*tmpD.z)/d<.25) continue;
-    const f=s.d.h>2?1.4:1,m=types[s.u][d<R1*f?0:d<R*f?1:2],i=m.count++,a=m.instanceMatrix.array,o=i*16; const k=s.sc; let y=s.y; const pr=s.rag>=0?-1:ANIM.row(s,d); if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
-    const cy_=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll);
-    // yaw * pitch * roll, scaled
-    if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; const B=m.geometry.attributes.iB.array; B[i*2]=10+s.rag; B[i*2+1]=s.seed*.999+(s.d.dye||0); continue; }
-    a[o]=k*(cy_*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy_*sp*sr); a[o+3]=0; a[o+4]=k*(-cy_*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy_*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy_*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1;
-    if(pr>=0){ const B=m.geometry.attributes.iB.array; B[i*2]=10+pr; B[i*2+1]=s.seed*.999+(s.d.dye||0); continue; }
-    const A=m.geometry.attributes.iA.array,B=m.geometry.attributes.iB.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*Math.PI)*1; A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } B[i*2+1]=s.seed*.999+(s.d.dye||0); }
-  for(const k in types) for(const m of types[k]){ m.visible=m.count>0; m.instanceMatrix.needsUpdate=true; m.geometry.attributes.iA.needsUpdate=true; m.geometry.attributes.iB.needsUpdate=true; }
-  PERF.rings(types); ANIM.end();
-}
+// crowdDraw, which puts everybody on the screen, is in horde.js.
 
 /* ---------- arrows, balls, cannon ---------- */
 const AR=new THREE.InstancedMesh(new THREE.CylinderGeometry(.014,.014,.85,4).rotateX(1.5708),new THREE.MeshStandardMaterial({color:0x6b5032}),700); AR.frustumCulled=false; scene.add(AR);
