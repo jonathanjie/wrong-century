@@ -85,9 +85,9 @@ const SKIES = {
 const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort'};
 const KITS = {
   marine:{n:'Marine rifleman',s:'On foot. The one you daydream about.',mult:3,hp:100,arm:{melee:1,shot:1,ball:1},eye:1.7,
-    p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:.9}, f:{n:'A-10 gun run',cd:38}},
+    p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:1.95}, f:{n:'A-10 gun run',cd:38}},
   gunner:{n:'Machine gunner',s:'On foot, slower, far louder.',mult:2.4,hp:130,arm:{melee:.85,shot:.9,ball:1},eye:1.7,
-    p:{n:'M240 machine gun',rpm:800,mag:100,res:600,dmg:2.2,spread:.014,pen:4,rel:3.4}, q:{n:'Carl Gustaf rocket',max:7,cd:2}, f:{n:'Mortar barrage',cd:34}},
+    p:{n:'M240 machine gun',rpm:800,mag:100,res:600,dmg:2.2,spread:.014,pen:4,rel:3.4}, q:{n:'Carl Gustaf rocket',max:7,cd:2.4}, f:{n:'Mortar barrage',cd:34}},
   tank:{n:'M1 Abrams',s:'Seventy tons. They have spears.',mult:1.3,hp:100,arm:{melee:.05,shot:.03,ball:.22},
     p:{n:'.50 cal',rpm:560,mag:150,res:Infinity,dmg:4,spread:.01,pen:5,rel:3}, q:{n:'120 mm shell',max:Infinity,cd:2.6}, f:{n:'Canister shot',cd:11}},
   apache:{n:'AH-64 Apache',s:'Frankly unfair. Recommended.',mult:1,hp:100,arm:{melee:0,shot:.16,ball:.7},

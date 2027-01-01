@@ -19,12 +19,16 @@ Three.js, no build step. Serve the folder and open it:
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `ranks.js` | Formations, walls and bodies in the way, shoving, horses, the wounded, routs |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
+| `launcher.js` | The 40 mm launcher under the carbine and the gunner's recoilless rifle: their shapes, hands, clock, shells in flight and spent cases |
+| `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `game.js` | Soldier behaviour, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
+
+Your fire hits whoever is in front of it, your own side included. Your men duck or step out of the line you aim along if they see it in time; men already at blows often do not. Killing them costs the nerve of everyone nearby, and a few deaths close together can break your own line. Settings has a switch for this. A 40 mm round needs ten metres to arm: closer than that it only strikes like a thrown stone.
 
 To add a battle, copy an entry in `battles.js`. The fields are explained at the top of the file.
 

@@ -15,12 +15,12 @@
   <details><summary>Settings</summary><div class="opts">
     <label>Graphics <select id="o-gfx"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
     <label>Look speed <input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
-    <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
+    <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-ff" type="checkbox"> Friendly fire</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
   <details><summary>Controls</summary><p class="keys">On foot: WASD to move, Shift to run, Space to jump, right click to aim, R to reload. Tank: W and S to drive, A and D to turn. Apache: WASD to fly, Space to climb, C to descend. Q and F fire the heavy weapons. Esc pauses.</p></details>
 </main>
 <section id="hud" hidden>
   <div id="tide"><span id="h-us" class="us" role="img"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them" class="them" role="img"></span></div>
-  <div id="tally"><span role="img" aria-label="Felled" data-i="skull"></span><b id="n-kill"></b><span role="img" aria-label="Fled" data-i="run"></span><b id="n-fled"></b></div>
+  <div id="tally"><span role="img" aria-label="Felled" data-i="skull"></span><b id="n-kill"></b><span role="img" aria-label="Fled" data-i="run"></span><b id="n-fled"></b><span id="ff-i" role="img" aria-label="Your own men you hit" data-i="ff"></span><b id="n-ff"></b></div>
   <canvas id="map" width="300" height="300" role="img" aria-label="Map"></canvas>
   <div id="note" role="status"></div><div id="pop"></div><div id="way" role="img" aria-label="Ammunition" data-i="crate" hidden></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="reload" data-i="reload"></div><div id="dmg"></div>
@@ -50,5 +50,5 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="assets/body.js"></script><script src="assets/props.js"></script><script src="assets/tank.js"></script><script src="assets/skies.js"></script>
-<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="world.js"></script><script src="look.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="feel.js"></script><script src="hud.js"></script><script src="game.js"></script>
+<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="world.js"></script><script src="look.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="feel.js"></script><script src="launcher.js"></script><script src="ff.js"></script><script src="hud.js"></script><script src="game.js"></script>
 </body></html>
