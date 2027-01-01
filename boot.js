@@ -1,0 +1,143 @@
+// Starts the renderer, then the game.
+// The picture is drawn by three's WebGPURenderer: on WebGPU where the browser has it, otherwise on WebGL 2, from the same shaders.
+// The rest of the game is plain scripts in one global scope, written against the names in `THREE`; this file provides those names on
+// top of the present three, and then loads every <script type="game" src="..."> of the page in order.
+// Address switches: #gl forces WebGL 2. Before loading, a test page may set window.GPU0={gl:true,trackTimestamp:true}.
+import * as THREE0 from 'three/webgpu';
+const THREE=window.THREE={...THREE0},TSL=window.TSL=THREE0.TSL,SL=window.SL=window.makeSL(THREE,TSL);
+const GPU=window.GPU={ready:false,backend:'',errors:[],lost:null,direct:false}; // direct: drawn straight to the screen, without the film pass
+
+/* ---------- lights keep the numbers they have always had ---------- */
+// Lamps are measured without the factor pi that newer versions of the library expect.
+const LIN=THREE.LinearSRGBColorSpace;
+THREE.sRGBEncoding=3001; THREE.LinearEncoding=3000; Object.defineProperty(THREE.Texture.prototype,'encoding',{get(){ return this.colorSpace===THREE.SRGBColorSpace?3001:3000; },set(v){ this.colorSpace=v===3001?THREE.SRGBColorSpace:THREE.NoColorSpace; }});
+{ const P=THREE.AnalyticLightNode.prototype,u=P.update; P.update=function(f){ u.call(this,f); this.color.multiplyScalar(Math.PI); };
+  const h=THREE.HemisphereLightNode.prototype,v=h.update; h.update=function(f){ v.call(this,f); this.groundColorNode.value.multiplyScalar(Math.PI); };
+  // the glow of the sky's two halves has no highlight of its own
+  h.setup=function(b){ const w=TSL.normalWorld.dot(this.lightDirectionNode).mul(.5).add(.5); b.context.irradiance.addAssign(TSL.mix(this.groundColorNode,this.colorNode,w)); };
+  // a lamp fades to nothing at its stated reach
+  THREE.PointLightNode.prototype.setupDirect=function(b){ const L=this.getLightVector(b).toVar(),k=L.length().div(this.cutoffDistanceNode).oneMinus().clamp(0,1).pow(this.decayExponentNode); return {lightDirection:L.normalize(),lightColor:this.colorNode.mul(k)}; }; }
+// Older code says which part of a list changed with `updateRange`.
+for(const K of[THREE.BufferAttribute,THREE.InterleavedBuffer]) Object.defineProperty(K.prototype,'updateRange',{get(){ const a=this; return this._ur||(this._ur={o:0,get offset(){ return this.o; },set offset(v){ this.o=v; },set count(n){ a.clearUpdateRanges(); if(n>=0) a.addUpdateRange(this.o,n); }}); }});
+TSL.materialEnvIntensity.onObjectUpdate(({material:m})=>m.envMapIntensity??1);
+
+/* ---------- materials ---------- */
+// The pieces a material is made of. A material's onBeforeCompile may replace any `#include <...>` below, as look.js and world.js do.
+const CH=THREE.ShaderChunk={common:'',
+  beginnormal_vertex:'vec3 objectNormal=normal;',
+  defaultnormal_vertex:'#ifdef USE_INSTANCING\n { mat3 im=mat3(instanceMatrix); objectNormal=im*(objectNormal/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]))); }\n#endif\n vNormal=normalize(normalMatrix*objectNormal);',
+  color_vertex:'#ifdef USE_COLOR\n vColor=color.xyz;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor=instanceColor;\n#ifdef USE_COLOR\n vColor*=color.xyz;\n#endif\n#endif',
+  begin_vertex:'vec3 transformed=position;',
+  project_vertex:'#ifdef USE_INSTANCING\n transformed=(instanceMatrix*vec4(transformed,1.)).xyz;\n#endif',
+  map_fragment:'#ifdef USE_MAP\n diffuseColor*=texture2D(map,vUv);\n#endif',
+  color_fragment:'#ifdef USE_VCOLOR\n diffuseColor.rgb*=vColor;\n#endif',
+  alphatest_fragment:'#ifdef USE_ALPHATEST\n if(diffuseColor.a<alphaTest) discard;\n#endif',
+  roughnessmap_fragment:'float roughnessFactor=roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor*=texture2D(roughnessMap,vUv).g;\n#endif',
+  metalnessmap_fragment:'float metalnessFactor=metalness;\n#ifdef USE_METALNESSMAP\n metalnessFactor*=texture2D(metalnessMap,vUv).b;\n#endif',
+  normal_fragment_begin:'vec3 normal=normalize(vNormal);\n#ifdef DOUBLE_SIDED\n normal*=gl_FrontFacing?1.:-1.;\n#endif',
+  normal_fragment_maps:`#ifdef USE_NORMALMAP
+ { vec3 mN=texture2D(normalMap,vUv).xyz*2.-1.; vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vUv),s1=dFdy(vUv); vec3 N=normal,p1=cross(q1,N),p0=cross(N,q0),T=p1*s0.x+p0*s1.x,B=p1*s0.y+p0*s1.y; float de=max(dot(T,T),dot(B,B)); float sc=de==0.?0.:(gl_FrontFacing?1.:-1.)*inversesqrt(max(de,1e-20)); normal=normalize(T*(mN.x*sc)+B*(mN.y*sc)+N*mN.z); }
+#endif
+#ifdef USE_BUMPMAP
+ { vec2 dx=dFdx(vUv),dy=dFdy(vUv); float h0=texture2D(bumpMap,vUv).x; vec2 dh=vec2(texture2D(bumpMap,vUv+dx).x-h0,texture2D(bumpMap,vUv+dy).x-h0)*bumpScale; vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx); float fd=dot(sx,R1)*(gl_FrontFacing?1.:-1.); normal=normalize(abs(fd)*normal-sign(fd)*(dh.x*R1+dh.y*R2)); }
+#endif`,
+  map_particle_fragment:'',output_fragment:'',
+  tonemapping_pars_fragment:'uniform float toneMappingExposure;\nvec3 CustomToneMapping( vec3 color ) { return color; }\nvec3 toneMapping(vec3 c){ return CustomToneMapping(c); }',
+  tonemapping_fragment:'#ifdef TONE_MAPPING\n gl_FragColor.rgb=toneMapping(gl_FragColor.rgb);\n#endif',
+  encodings_pars_fragment:'vec4 linearToOutputTexel(vec4 v){\n#ifdef DIRECT\n vec3 a=max(v.rgb,vec3(0.)); return vec4(mix(pow(a,vec3(.41666))*1.055-.055,a*12.92,vec3(a.r<=.0031308?1.:0.,a.g<=.0031308?1.:0.,a.b<=.0031308?1.:0.)),v.a);\n#else\n return v;\n#endif\n}',
+  encodings_fragment:'gl_FragColor=linearToOutputTexel(gl_FragColor);',
+  fog_pars_vertex:'',fog_vertex:'',fog_pars_fragment:'',fog_fragment:''};
+THREE.ShaderLib={}; for(const k of['basic','lambert','phong','standard','points','sprite']) THREE.ShaderLib[k]={uniforms:{fogColor:{value:null}}};
+const expo={get value(){ return renderer.toneMappingExposure; }};
+const VPARS='attribute vec3 position,normal; attribute vec2 uv;\n#ifdef USE_COLOR\nattribute vec4 color;\n#endif\n#ifdef USE_INSTANCING\nattribute mat4 instanceMatrix;\n#endif\n#ifdef USE_INSTANCING_COLOR\nattribute vec3 instanceColor;\n#endif\n',
+ VSTD='varying vec3 vNormal,vColor; varying vec2 vUv;\nvoid main(){\n vUv=uv;\n#include <color_vertex>\n#include <beginnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n}',
+ FPARS='#include <tonemapping_pars_fragment>\n#include <encodings_pars_fragment>\n',
+ FSTD='varying vec3 vNormal,vColor; varying vec2 vUv;\n#include <fog_pars_fragment>\nvoid main(){\n#ifdef USE_FOG\n vec3 vHz=-vViewPosition*mat3(viewMatrix);\n#endif\n vec4 diffuseColor=vec4(diffuse,opacity);\n#include <map_fragment>\n#include <color_fragment>\n#include <alphatest_fragment>\n#ifdef LIT\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_begin>\n#include <normal_fragment_maps>\n#endif\n __light__;\n gl_FragColor=slLit;\n#ifdef OPAQUE\n gl_FragColor.a=1.;\n#endif\n#include <output_fragment>\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}';
+const gone=new THREE.Vector2();
+// names every shader may use
+function common(b,V){ const T=TSL; switch(V){ case'cameraPosition':return T.cameraPosition; case'viewMatrix':return T.cameraViewMatrix; case'projectionMatrix':return T.cameraProjectionMatrix; case'modelMatrix':return T.modelWorldMatrix; case'modelViewMatrix':return T.modelViewMatrix; case'normalMatrix':return T.mat3(T.cameraViewMatrix).mul(T.modelNormalMatrix);
+  case'vViewPosition':return T.positionView.negate(); case'gl_FrontFacing':return T.frontFacing; case'gl_FragCoord':return T.vec4(T.screenCoordinate.x,T.screenSize.y.sub(T.screenCoordinate.y),0,1); case'gl_InstanceID':return T.int(T.instanceIndex); case'__light__':return T.float(0); } }
+const attr=(b,n,ty)=>{ if(n==='instanceMatrix'||n==='instanceColor') return TSL.referenceAttribute(n,ty); return b.geometry.hasAttribute(n)?TSL.attribute(n,ty):TSL[ty](0); };
+const REFS=new WeakMap(); // a material's own plain values, as things that can change while the game runs
+function ref(m,n,ty){ let r=REFS.get(m); if(!r) REFS.set(m,r={}); return r[n]||(r[n]=ty==='sampler2D'?{get value(){ return m[n]; }}:{get value(){ return m[n]; }}); }
+const MATU={diffuse:'color',opacity:'opacity',roughness:'roughness',metalness:'metalness',map:'map',normalMap:'normalMap',roughnessMap:'roughnessMap',metalnessMap:'metalnessMap',bumpMap:'bumpMap',bumpScale:'bumpScale',alphaTest:'alphaTest'};
+const MATT={diffuse:'vec3',map:'sampler2D',normalMap:'sampler2D',roughnessMap:'sampler2D',metalnessMap:'sampler2D',bumpMap:'sampler2D'};
+function envOf(b,ast,uniforms,stage,extra){ const made=new Map(),m=b.material;
+  return n=>{ const x=extra[n]; if(x!==undefined) return typeof x==='function'&&!x.isNode?(x.lazy?x():x):x; if(made.has(n)) return made.get(n); let v;
+    if(ast.attribute[n]) v=attr(b,n,ast.attribute[n]); else if(ast.varying[n]) v=TSL.varyingProperty(ast.varying[n],'v_'+n);
+    else if(ast.uniform[n]){ const o=n==='toneMappingExposure'?expo:uniforms[n]; if(o) v=SL.uni(o,ast.uniform[n]); else if(MATU[n]) v=SL.uni(ref(m,MATU[n],ast.uniform[n]),ast.uniform[n]); else throw Error('shader text: uniform '+n+' has no value'); }
+    else if(MATU[n]&&MATU[n] in m) v=SL.uni(ref(m,MATU[n],MATT[n]),MATT[n]||'float'); else v=common(b,n);
+    made.set(n,v); return v; }; }
+let keyN=0; const KEYS=new WeakMap();
+const mixin=(Base,lit)=>class extends Base{
+  constructor(p){ super(); this.sl=true; this.slOn=TSL.float(1); if(p) this.setValues(p); }
+  setValues(p){ super.setValues(p); }
+  onBeforeCompile(){}
+  customProgramCacheKey(){ return 'sl'+this.slKey()+(GPU.direct?'d':'')+(this.toneMapped?'t':'')+(this.fog?'f':'')+(this.map?'m':''); }
+  slKey(){ let k=KEYS.get(this); if(!k) KEYS.set(this,k=++keyN); return k; }
+  slSource(b,stage){ const o=b.object,g=b.geometry,D={}; if(lit) D.LIT=''; if(o.isInstancedMesh||o.slBind) D.USE_INSTANCING=''; if(o.instanceColor) D.USE_INSTANCING_COLOR=''; if(this.vertexColors&&g.hasAttribute('color')) D.USE_COLOR=''; if(D.USE_COLOR===''||o.instanceColor) D.USE_VCOLOR=''; if(this.map) D.USE_MAP=''; if(this.normalMap) D.USE_NORMALMAP=''; if(this.bumpMap) D.USE_BUMPMAP=''; if(this.roughnessMap) D.USE_ROUGHNESSMAP=''; if(this.metalnessMap) D.USE_METALNESSMAP=''; if(this.alphaTest>0) D.USE_ALPHATEST=''; if(this.side===2) D.DOUBLE_SIDED=''; if(!this.transparent) D.OPAQUE=''; if(this.fog&&THREE.scene?.fog) D.USE_FOG=''; if(GPU.direct){ D.DIRECT=''; if(this.toneMapped) D.TONE_MAPPING=''; }
+    const s={uniforms:{...THREE.ShaderLib.standard.uniforms,...this.uniforms,fogDensity:fogD},vertexShader:VPARS+VSTD,fragmentShader:FPARS+FSTD,defines:D}; this.onBeforeCompile(s); return {ast:SL.read(stage==='vertex'?s.vertexShader:s.fragmentShader,D,CH),u:s.uniforms,s}; }
+  setupPosition(b){ const {ast,u}=this.slSource(b,'vertex'),clip=TSL.vec4(0).toVar(),ex={gl_Position:clip,...b.object.slBind?.(b)},r=new SL.Run(ast,envOf(b,ast,u,'vertex',ex)); const top=new Map(); r.globals(); const body=ast.fn.main.b; const sc=[top]; for(const s of body) r.stmt(s,sc,null);
+    // a shader may place its points in view space by itself (trees do); everything after this works from the place in the world
+    if(top.has('mvPosition')) TSL.positionLocal.assign(TSL.cameraWorldMatrix.mul(top.get('mvPosition')).xyz); else TSL.positionLocal.assign(top.get('transformed'));
+    if(b.geometry.hasAttribute('normal')) TSL.normalLocal.assign(top.get('objectNormal')); this._clip=top.has('mvPosition')?clip:null; return TSL.positionLocal; }
+  setupModelViewProjection(b){ return this._clip||super.setupModelViewProjection(b); }
+  setupDiffuseColor(b){ const {ast,u}=this.slSource(b,'fragment'),out=TSL.vec4(0).toVar(),ex={gl_FragColor:out},r=new SL.Run(ast,envOf(b,ast,u,'fragment',ex)); r.main(0); const q=r.ms[0]; this._run={r,out,ex,q}; TSL.diffuseColor.assign(q.get('diffuseColor')); }
+  setupVariants(b){ const q=this._run.q; this.roughnessNode=q.get('roughnessFactor'); this.metalnessNode=q.get('metalnessFactor'); super.setupVariants(b); this.roughnessNode=this.metalnessNode=null; }
+  setupNormal(b){ return lit?this._run.q.get('normal'):super.setupNormal(b); }
+  setupOutput(b,o){ const{r,out,ex}=this._run; ex.slLit=TSL.vec4(o).toVar(); r.main(1); return out; }
+  get castShadowPositionNode(){ return this._csp||(this._csp=TSL.Fn(b=>{ const keep=this._clip,g=b.geometry,{ast,u}=this.slSource(b,'vertex'),r=new SL.Run(ast,envOf(b,ast,u,'vertex',{gl_Position:TSL.vec4(0).toVar(),...b.object.slBind?.(b)})); r.globals(); const sc=[new Map()]; for(const s of ast.fn.main.b) r.stmt(s,sc,null); return sc[0].get('transformed'); })()); }
+  set castShadowPositionNode(v){}
+};
+const fogD={get value(){ return THREE.scene?.fog?.density||0; }};
+THREE.MeshStandardMaterial=mixin(THREE.MeshStandardNodeMaterial,true); THREE.MeshBasicMaterial=mixin(THREE.MeshBasicNodeMaterial,false); THREE.LineBasicMaterial=mixin(THREE.LineBasicNodeMaterial,false);
+// Flashes and other small pictures that face the camera.
+const enc=c=>TSL.vec4(c.rgb.max(0).pow(.45454),c.a); THREE.SpriteMaterial=class extends THREE.SpriteNodeMaterial{ constructor(p){ super(); if(p) this.setValues(p); } setupOutput(b,o){ const c=super.setupOutput(b,o); return GPU.direct?enc(c):c; } customProgramCacheKey(){ return super.customProgramCacheKey()+GPU.direct; } };
+// Shaders that do everything themselves: the sky, smoke, marks on the ground, and the passes over the finished picture.
+THREE.ShaderMaterial=class extends THREE.NodeMaterial{
+  constructor(p={}){ super(); this.uniforms={}; this.vertexShader=this.fragmentShader=''; this.lights=false; this.fog=false; this.toneMapped=true; for(const k in p) this[k]=p[k]; this.slOn=TSL.float(1); this.fragmentNode=TSL.Fn(b=>this.slFrag(b))(); }
+  customProgramCacheKey(){ return 'sm'+(KEYS.get(this)||(KEYS.set(this,++keyN),keyN))+(GPU.direct&&!this.pass?'d':''); }
+  slDefs(){ const D={}; if(GPU.direct&&!this.pass){ D.DIRECT=''; if(this.toneMapped) D.TONE_MAPPING=''; } return D; }
+  setupVertex(b){ const ast=SL.read(VPARS+this.vertexShader,this.slDefs(),CH),T=TSL,o=b.object,pos=T.vec4(0).toVar(),ps=T.float(1).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'vertex',{gl_Position:pos,gl_PointSize:ps})); r.main(); b.addStack(); b.context.position=b.removeStack();
+    if(o.slPoints){ const c=T.attribute('corner','vec2'); T.varyingProperty('vec2','v_pc').assign(T.vec2(c.x.add(.5),T.float(.5).sub(c.y))); pos.xy.assign(pos.xy.add(c.mul(ps).mul(2).div(T.screenSize).mul(pos.w))); } return pos; }
+  slFrag(b){ const ast=SL.read(FPARS+this.fragmentShader,this.slDefs(),CH),T=TSL,out=T.vec4(0).toVar(),r=new SL.Run(ast,envOf(b,ast,this.uniforms,'fragment',{gl_FragColor:out,gl_PointCoord:T.varyingProperty('vec2','v_pc')})); r.main(); return out; }
+};
+// WebGPU has no points larger than a pixel, so a cloud of points is drawn as small squares. The arrays and their names stay as they were.
+const quad=new THREE.BufferAttribute(new Float32Array([-.5,-.5,.5,-.5,.5,.5,-.5,.5]),2),quadI=new THREE.BufferAttribute(new Uint16Array([0,1,2,0,2,3]),1),posOf=new WeakMap();
+THREE.Points=class extends THREE.Mesh{ constructor(g,m){ let q=posOf.get(g); if(!q){ q=new THREE.InstancedBufferGeometry(); for(const k in g.attributes){ const a=g.attributes[k]; q.setAttribute(k,g.userData.shared?a:new THREE.InstancedBufferAttribute(a.array,a.itemSize,a.normalized)); if(!/^(line)$/.test(k)) q.attributes[k].setUsage(THREE.DynamicDrawUsage); } q.setAttribute('corner',quad); q.setIndex(quadI); q.instanceCount=g.attributes.position.count; posOf.set(g,q);
+      if(!m.keepLines){ const own=q.attributes; g.slQuad=q; for(const k in g.attributes) Object.defineProperty(g.attributes[k],'needsUpdate',{set(v){ if(v) own[k].needsUpdate=true; }}); const sd=g.setDrawRange; g.setDrawRange=(s,n)=>{ sd.call(g,s,n); q.instanceCount=Math.min(n,g.attributes.position.count); }; } } super(q,m); this.slPoints=true; } };
+THREE.PointsMaterial=class extends THREE.ShaderMaterial{ constructor({size=1,color=0xffffff,opacity=1,...p}){ super({...p,uniforms:{diffuse:{value:new THREE.Color(color)},opacity:{value:opacity},size:{value:size},scale:{get value(){ return GPU.renderer.getDrawingBufferSize(gone).y*.5; }}}}); this.opacity=opacity; this.toneMapped=true; }
+  onBeforeCompile(){} slText(){ if(this._t) return; const s={uniforms:this.uniforms,vertexShader:'uniform float size,scale; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=size*scale/max(.05,-m.z); }',fragmentShader:'uniform vec3 diffuse; uniform float opacity; void main(){ vec4 diffuseColor=vec4(diffuse,opacity);\n#include <map_particle_fragment>\n gl_FragColor=diffuseColor;\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}; this.onBeforeCompile(s); this._t=1; this.vertexShader=s.vertexShader; this.fragmentShader=s.fragmentShader; }
+  setupVertex(b){ this.slText(); return super.setupVertex(b); } slFrag(b){ this.slText(); return super.slFrag(b); } };
+// A pass over the whole picture.
+const tri=new THREE.BufferGeometry(); tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)); tri.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2)); tri.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+THREE.FullScreenQuad=class{ constructor(m){ m.pass=true; m.depthTest=m.depthWrite=false; this.mesh=new THREE.Mesh(tri,m); this.mesh.frustumCulled=false; this.scene=new THREE.Scene(); this.scene.add(this.mesh); this.cam=new THREE.Camera(); } get material(){ return this.mesh.material; } set material(m){ m.pass=true; this.mesh.material=m; } render(r){ r.render(this.scene,this.cam); } };
+
+/* ---------- the renderer ---------- */
+const o=window.GPU0||{},forceGL=!!o.gl||/\bgl\b/.test(location.hash),canvas=document.getElementById('view');
+// The fallback would ask for a see-through canvas, and the shaders use alpha for the edges of leaves: the page would shine through the grass.
+{ const g=canvas.getContext; canvas.getContext=function(k,a){ return g.call(this,k,k==='webgl2'?{...a,alpha:false}:a); }; }
+async function make(gl){ const r=new THREE.WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',forceWebGL:gl,trackTimestamp:!!o.trackTimestamp}); await r.init(); return r; }
+let renderer; try{ renderer=await make(forceGL); }catch(e){ GPU.errors.push('start: '+e.message); renderer=await make(true); }
+GPU.renderer=renderer; GPU.webgpu=!!renderer.backend.isWebGPUBackend; GPU.backend=GPU.webgpu?'webgpu':'webgl2';
+// what this graphics processor can do with the crowd: see crowd.js
+GPU.compute=GPU.webgpu&&!renderer.backend.compatibilityMode;
+renderer.outputColorSpace=LIN; renderer.toneMapping=THREE.NoToneMapping; // the shaders and the film pass finish the picture themselves
+{ const on=renderer.onError; renderer.onError=e=>{ if(GPU.errors.length<50) GPU.errors.push(e.type+': '+e.message); on?.call(renderer,e); }; const ol=renderer.onDeviceLost; renderer.onDeviceLost=e=>{ GPU.lost=e.message||e.reason||'lost'; ol?.call(renderer,e); }; }
+// Writes n rows of numbers into a picture already on the graphics processor.
+function texRows(tex,data,row,n){ const b=renderer.backend,W=tex.image.width; renderer.initTexture(tex); const g=b.get(tex);
+  if(GPU.webgpu) b.device.queue.writeTexture({texture:g.texture,origin:{x:0,y:row}},data.buffer,{offset:data.byteOffset,bytesPerRow:W*16,rowsPerImage:n},{width:W,height:n});
+  else{ const gl=b.gl; b.state.bindTexture(gl.TEXTURE_2D,g.textureGPU); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.pixelStorei(gl.UNPACK_ALIGNMENT,4); gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,W,n,gl.RGBA,gl.FLOAT,data); } }
+GPU.texRows=texRows;
+{ const c=renderer.copyTextureToTexture; renderer.copyTextureToTexture=function(at,src,dst,...q){ if(at.isTexture) return c.call(this,at,src,dst,...q); texRows(dst,src.image.data,at.y,src.image.height); }; }
+renderer.capabilities={getMaxAnisotropy:()=>renderer.getMaxAnisotropy(),isWebGL2:true};
+GPU.expo=expo;
+// Everything drawn straight to the screen has to be finished by its own shader; changing between the two ways rebuilds the shaders.
+GPU.setDirect=(v,scene)=>{ if(GPU.direct===v) return; GPU.direct=v; scene.traverse(q=>{ if(q.material) (Array.isArray(q.material)?q.material:[q.material]).forEach(m=>{ m.needsUpdate=true; }); }); };
+// Milliseconds the graphics processor spent on the last picture (needs GPU0.trackTimestamp).
+GPU.timing=async()=>{ const Q=THREE.TimestampQuery; await renderer.resolveTimestampsAsync(Q.RENDER); if(GPU.compute) await renderer.resolveTimestampsAsync(Q.COMPUTE); return +(renderer.info.render.timestamp+(renderer.info.compute?.timestamp||0)).toFixed(2); };
+document.documentElement.dataset.gpu=GPU.backend;
+
+/* ---------- the game ---------- */
+const list=[...document.querySelectorAll('script[type="game"]')]; await Promise.all(list.map(s=>new Promise((ok,no)=>{ const e=document.createElement('script'); e.async=false; e.src=s.getAttribute('src'); e.onload=ok; e.onerror=()=>no(Error('could not load '+e.src)); document.body.append(e); })));
+GPU.ready=true; dispatchEvent(new Event('gameready'));

@@ -1,7 +1,7 @@
 // What keeps the frame rate up without being seen: only the grass in view is drawn, men close by cast their
 // shadow from a simpler body, the finest bodies have a fixed budget, and shaders are prepared before a battle starts.
 const PERF=(()=>{
-  let tiles=[],proxies=[]; const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
+  let tiles=[]; const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
   // Grass wraps round the camera in a square of `box` metres. Cut it into squares that can be skipped or simplified.
   function tile(mesh,sets,far){
     const g=mesh.geometry,O=g.attributes.gO.array; for(const{box,n,use}of sets){ const bins=Array.from({length:n*n},()=>[]); for(let i=0;i<O.length;i+=4){ if(use&&!use(O[i+3])) continue; bins[Math.min(n-1,O[i+1]*n|0)*n+Math.min(n-1,O[i]*n|0)].push(O[i],O[i+1],O[i+2],O[i+3]); }
@@ -14,14 +14,13 @@ const PERF=(()=>{
       const xs=Math.abs(x0-c.x)>B/2-h?[x0,x0+(x0>c.x?-B:B)]:[x0],zs=Math.abs(z0-c.z)>B/2-h?[z0,z0+(z0>c.z?-B:B)]:[z0];
       for(const x of xs) for(const z of zs){ const e=Math.hypot(Math.max(0,Math.abs(x-c.x)-h),Math.max(0,Math.abs(z-c.z)-h)); if(e>B/2) continue; ball.center.set(x,H(x,z)+.2,z); ball.radius=h*1.42+1.2; if(fr.intersectsSphere(ball)) d=Math.min(d,e); }
       if(d<1e9){ t.m.visible=true; t.m.geometry=d<9?t.near:t.far; } } }
-  // Shadows: same men, same places, next simpler body. Only switched on while the shadow map is drawn.
-  function crowd(types){
-    proxies=[]; for(const k in types) types[k].slice(0,2).forEach((m,i)=>{ m.castShadow=false; const g=unitGeo(k,1-i).clone(); g.setAttribute('iA',m.geometry.attributes.iA); g.setAttribute('iB',m.geometry.attributes.iB); const p=new THREE.InstancedMesh(g,crowdMat,1); p.instanceMatrix=m.instanceMatrix; p.customDepthMaterial=crowdDepth; p.castShadow=true; p.frustumCulled=p.visible=false; p.userData.of=m; scene.add(p); proxies.push(p); });
-    near.k=mid.k=1; }
-  const sm=renderer.shadowMap,draw0=sm.render; sm.render=function(...a){ for(const p of proxies){ p.count=p.userData.of.count; p.visible=p.count>0; } draw0.apply(sm,a); for(const p of proxies) p.visible=false; };
+  sunL.shadow.camera.layers.enable(1); // layer 1 is seen only by the sun's shadow camera: the simpler bodies that throw the shadows (crowd.js)
   // Keep the triangles in the two finest bodies under a budget by drawing their rings in when men crowd round.
   const BUD=()=>gfx==='high'?[650e3,700e3]:gfx==='medium'?[300e3,350e3]:[110e3,150e3];
   function rings(types){ const b=BUD(),sum=[0,0]; for(const k in types) for(let i=0;i<2;i++) sum[i]+=types[k][i].count*types[k][i].geometry.attributes.position.count/3; [near,mid].forEach((r,i)=>{ const w=clamp(r.k*Math.sqrt(b[i]/Math.max(1,sum[i])),.3,1); r.k+=(w-r.k)*(w<r.k?.25:.03); }); }
   // Draw everything once, hidden things included, so no shader is built in the middle of a fight.
-  const done=new Set(); function warm(){ const key=[battle.terrain,battle.sky,gfx].join(); if(done.has(key)) return; done.add(key); const off=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight&&!proxies.includes(o)){ off.push(o); o.visible=true; } }); const cull=[],cnt=[]; scene.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ cull.push(o); o.frustumCulled=false; } if(o.isInstancedMesh&&!o.count){ cnt.push(o); o.count=1; } }); draw(); for(const o of off) o.visible=false; for(const o of cull) o.frustumCulled=true; for(const o of cnt) o.count=0; }
-  return {tile,crowd,warm,rings,near,mid,clearLand(){ for(const t of tiles){ t.near.dispose(); t.far.dispose(); } tiles=[]; },clear(){ for(const p of proxies){ scene.remove(p); p.geometry.dispose(); } proxies=[]; },frame(){ camera.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)); grass(); },get tiles(){ return tiles; }}; })();
+  const done=new Set(),name=()=>[battle.terrain,battle.sky,gfx].join(); function show(f){ const off=[],cull=[],cnt=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight){ off.push(o); o.visible=true; } if(o.isMesh&&o.frustumCulled){ cull.push(o); o.frustumCulled=false; } if(o.isInstancedMesh&&!o.count){ cnt.push(o); o.count=1; } }); try{ return f(); } finally{ for(const o of off) o.visible=false; for(const o of cull) o.frustumCulled=true; for(const o of cnt) o.count=0; } }
+  function warm(){ const k=name(); if(done.has(k)) return; done.add(k); show(draw); }
+  // The same without holding up the page, while the player is still choosing.
+  let busy=null; function ready(){ return busy||(busy=(async()=>{ try{ renderer.setRenderTarget(composer?composer.rt:null); const p=show(()=>renderer.compileAsync(scene,camera)); renderer.setRenderTarget(null); await p; }catch(e){ GPU.errors.push('prepare: '+e.message); } busy=null; })()); }
+  return {tile,warm,ready,rings,near,mid,clearLand(){ for(const t of tiles){ t.near.dispose(); t.far.dispose(); } tiles=[]; },clear(){ near.k=mid.k=1; },frame(){ camera.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)); grass(); },get tiles(){ return tiles; }}; })();
