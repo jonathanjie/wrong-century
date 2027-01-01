@@ -123,7 +123,7 @@ const HORDE=(()=>{
   const C=(...h)=>h.map(v=>new THREE.Color(v)),box=(u,v,e)=>u<e||u>1-e||v<e||v>1-e;
   // How each army's colours look: hung from a bar, or flying from the pole. u runs across, v down.
   const FLAG=(()=>{ const[red,gold,wht,blu,grn,pur,blk,tan]=C(0x9c1f1a,0xd2a23a,0xe9e2d0,0x23408a,0x2e5c3c,0x5a2a72,0x1c1a1a,0xb9924f),hung=(f,w=.82,h=.9)=>({f,w,h}),fly=(f,w=1.5,h=1.1,tails)=>({f,w,h,fly:1,tails}); const sun=(a,b)=>(u,v)=>Math.hypot(u-.5,v-.45)<.24?b:box(u,v,.09)?b:a,X=(a,b)=>(u,v)=>Math.abs(u-.5)>Math.abs(v-.5)?a:b;
-    const norm=(a,b)=>fly((u,v)=>Math.abs(u-.3)<.07||Math.abs(v-.5)<.11?b:a,1.35,.72,1),tri=fly((u,v)=>u<.34?blu:u<.67?wht:red,1.35,1.35),geo=fly((u,v)=>Math.abs(u-.4)<.09||Math.abs(v-.5)<.11?red:wht,1.5,1.1); 
+    const norm=(a,b)=>fly((u,v)=>Math.abs(u-.3)<.07||Math.abs(v-.5)<.11?b:a,1.35,.72,1),tri=fly((u,v)=>u<.34?blu:u<.67?wht:red,1.35,1.35),geo=fly((u,v)=>Math.abs(u-.4)<.09||Math.abs(v-.5)<.11?red:wht,1.5,1.1);
     return {hoplite:hung((u,v)=>box(u,v,.08)?gold:red,.7,.7),persian:hung(X(gold,red)),parcher:hung(X(gold,grn)),immortal:hung(X(gold,pur)),legionary:hung((u,v)=>v>.84?gold:box(u,v,.07)||v>.42&&v<.52?gold:red),phalangite:hung(sun(blu,gold)),celt:hung((u,v)=>(v*5|0)%2?grn:wht,.6,.9),african:hung(sun(pur,wht)),cavalry:hung(sun(pur,gold),.6,.6),huscarl:norm(gold,red),norman:norm(wht,blu),narcher:norm(wht,red),knight:norm(red,gold),
       manatarms:fly((u,v)=>Math.hypot((u*4+((v*4|0)%2)*.5)%1-.5,v*4%1-.5)<.3?gold:blu,1.5,1.2),english:geo,longbow:geo,russian:fly((u,v)=>Math.abs(u-.5)<.16||Math.abs(v-.5)<.16?wht:Math.hypot(u-.5,v-.5)<.25?gold:grn,1.5,1.4),french:tri,guard:tri,cuirassier:fly(tri.f,.8,.8)}; })();
   const poles={}; function standard(u){ if(poles[u]) return poles[u]; const f=FLAG[u]||FLAG.legionary,L=new Light(),oy=UNITS[u].horse?HORSE.back-.86:0,x=.15,z=-.17,Y=3.45+oy,y0=.8+oy,wood={c:[.13,.075,.04],t:[0,0],m:3},br={c:[.5,.3,.08],t:[.3,.1],m:2},col=q=>({c:[q.r,q.g,q.b],t:[0,0],m:0});
@@ -149,7 +149,7 @@ const HORDE=(()=>{
   function draw(){
     ANIM.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes();
     for(const k in crew){ const q=crew[k]; q.near[0].count=q.near[1].count=q.near[2].count=0; if(q.light) q.light[0].n=q.light[1].n=0; if(q.std) q.std.n=0; } blob.n=0;
-    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sx=sunL.target.position.x,sz=sunL.target.position.z,sh=renderer.shadowMap.enabled,T=time; let hid=0,u0=null,Q=null,a3=1,a4=1; 
+    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sx=sunL.target.position.x,sz=sunL.target.position.z,sh=renderer.shadowMap.enabled,T=time; let hid=0,u0=null,Q=null,a3=1,a4=1;
     px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio());
     for(let i=0,N=men.length;i<N;i++){ const s=men[i],st=s.st; if(st==='gone'||st==='wait') continue; const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
       // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
