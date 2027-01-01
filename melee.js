@@ -47,13 +47,13 @@ const MELEE=(()=>{
 
   /* ---------- who is in reach ---------- */
   // The man nearest the crosshair, close by, in a narrow cone, with nothing solid between. A wounded man comes second to one who can still fight.
-  function pick(o={}){ const reach=o.reach||2,cone=o.cone||.62,side=o.side??1,d=look(V(0,0,0)),ex=P.x,ey=P.y+K.eye,ez=P.z,f=Math.hypot(d.x,d.z)||1e-3,c=[];
+  function pick(o={}){ const reach=o.reach||2,cone=o.cone||.62,side=o.side??1,d=look(V(0,0,0)),ex=P.x,ey=P.y+(P.eyeH||K.eye),ez=P.z,f=Math.hypot(d.x,d.z)||1e-3,c=[];
     for(const s of men){ if(s.side!==side||!hittable(s)||s===o.not) continue; const dx=s.x-ex,dz=s.z-ez,l=Math.hypot(dx,dz),r=s.d.r; if(l-r*.6>reach||Math.abs(s.y-P.y)>(s.d.h>2?2.4:1.25)) continue;
       const on=(dx*d.x+dz*d.z)/f/(l||1),off=Math.max(0,Math.abs(dx*d.z-dz*d.x)/f-r*.8); if(on<cone&&!(l<.6&&on>0)) continue;
       const top=s.y+s.d.h*(s.cr>.5?.7:1),y=clamp(ey+d.y/f*l,s.y+.3,top-.1),up=Math.abs(Math.atan2(y-ey,l)-Math.atan2(d.y,f)); if(up>.85) continue;
       c.push({s,l,off,q:Math.atan2(off,l)+up*.35+Math.max(0,l-1.2)*.16+(s.st==='hurt'?.5:0)}); }
     c.sort((a,b)=>a.q-b.q); return o.all?c.filter(e=>clear(e.s)):c.find(e=>clear(e.s))||null; }
-  function clear(s){ const o=V(P.x,P.y+1.35,P.z),d=V(s.x,s.y+Math.min(1.2,s.d.h*.6),s.z).sub(o),l=d.length(); d.normalize(); return raySolid(o,d,l).t>l-.25; }
+  function clear(s){ const o=V(P.x,P.y+Math.min(1.35,(P.eyeH||9)-.2),P.z),d=V(s.x,s.y+Math.min(1.2,s.d.h*.6),s.z).sub(o),l=d.length(); d.normalize(); return raySolid(o,d,l).t>l-.25; }
   // Nobody in front of you that you could mean, except one of your own, square in the way.
   function friend(reach){ const e=pick({side:0,reach:Math.min(1.7,reach),cone:.95}); return e&&e.off<.02?e:null; }
   const ahead=s=>{ const x=s.x-P.x,z=s.z-P.z,l=Math.hypot(x,z)||1; return {x:x/l,z:z/l}; };
@@ -122,7 +122,7 @@ const MELEE=(()=>{
   // The modelled arms are fixed to the gun. During a strike each forearm is turned about its wrist, so that it always leads back to a shoulder.
   const ARMS={}; const Q=new THREE.Quaternion(),Qa=new THREE.Quaternion(),Qb=new THREE.Quaternion(),YPI=new THREE.Quaternion(0,1,0,0),EU=new THREE.Euler(0,0,0,'YXZ'),va=V(0,0,0),vb=V(0,0,0),vc=V(0,0,0),buf=[0,0,0,0,0,0];
   const SH=[V(.19,-.25,.07),V(-.19,-.25,.07)],POLE=[V(.55,-1,.15),V(-.55,-1,.15)],UP=.3,FO=.27,LONG=.95,CUFF=.135;
-  function build(){ const k=kitId; if(ARMS[k]) return ARMS[k]; const g=vm[k],o=VM[k]; if(!g||!o) return null; const W=spec().wrist,A=ARMS[k]={arms:[],moved:false};
+  function build(k=kitId,g=vm[k],o=VM[k]){ if(ARMS[k]) return ARMS[k]; if(!g||!o) return null; const W=(STRIKERS[k]||BASE).wrist||BASE.wrist,A=ARMS[k]={arms:[],moved:false};
     const Lg=o.left&&o.left.geometry,Li=Lg&&new Set(Lg.index.array),n=Li?Math.max(...Array.from(Li).reduce((a,i)=>[Math.max(a[0],i)],[0]))+1:0;
     const ids=[o.right?new Set(o.right.geometry.index.array):g.geometry.index?new Set(Array.from(g.geometry.index.array).filter(i=>i<n&&!Li.has(i))):null,Li],geo=[o.right?o.right.geometry:g.geometry,Lg];
     for(const a of[0,1]){ if(!ids[a]||!ids[a].size) continue; const id=[...ids[a]].sort((x,y)=>x-y),p=geo[a].attributes.position,nn=geo[a].attributes.normal,w=V(...W[a]),ax=V(0,0,0),q=V(0,0,0),m=id.length,P0=new Float32Array(m*3),N0=new Float32Array(m*3),al=new Float32Array(m),over=new Uint8Array(m); let far=0; // over: the right upper arm, which turns up at the elbow
@@ -132,24 +132,27 @@ const MELEE=(()=>{
     // The right sleeve turns up at the elbow and is open behind it, so it cannot be drawn out straight. Past the cuff the left one stands in for it.
     { const L=A.arms.find(c=>c.a),at=Lg.attributes,ix=Lg.index.array,z=new Map(L?Array.from(L.id,(v,i)=>[v,L.al[i]]):[]),keep=[]; for(let i=0;i<ix.length;i+=3) if(Math.max(z.get(ix[i]),z.get(ix[i+1]),z.get(ix[i+2]))>.085) keep.push(ix[i],ix[i+1],ix[i+2]);
       const n=new THREE.BufferGeometry(); for(const k in at){ const q=at[k],c=q.itemSize,o=new q.array.constructor(keep.length*c); keep.forEach((v,i)=>{ for(let j=0;j<c;j++) o[i*c+j]=q.array[v*c+j]; }); n.setAttribute(k,new THREE.BufferAttribute(o,c,q.normalized)); }
-      if(L) n.translate(-L.w.x,-L.w.y,-L.w.z).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(L.ax,zA)); const y=n.attributes.position; for(let i=0;i<y.count;i++){ const h=Math.max(.085,y.getZ(i)),r=y.getZ(i)<.085?.7:lerp(.86,1,ease(.1,.19,h)); y.setXYZ(i,y.getX(i)*r,y.getY(i)*r,h+Math.max(0,h-.12)*(L?L.grow:0)); } A.lining=new THREE.Mesh(n,g.material); A.lining.visible=false; (o.right||g).add(A.lining); }
+      if(L) n.translate(-L.w.x,-L.w.y,-L.w.z).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(L.ax,zA)); const y=n.attributes.position; for(let i=0;i<y.count;i++){ const h=Math.max(.085,y.getZ(i)),r=y.getZ(i)<.085?.7:lerp(.86,1,ease(.1,.19,h)); y.setXYZ(i,y.getX(i)*r,y.getY(i)*r,h+Math.max(0,h-.12)*(L?L.grow:0)); } A.lining=new THREE.Mesh(n,g.material||o.left.material); A.lining.visible=false; (o.right||g).add(A.lining); }
     g.frustumCulled=false; for(const c of g.children) c.frustumCulled=false;
-    if(spec().knife){ const n=A.knife=new THREE.Mesh(blade(),g.material); n.visible=false; n.frustumCulled=false; g.add(n); } return A; }
+    if(STRIKERS[k]?.knife){ const n=A.knife=new THREE.Mesh(blade(),g.material); n.visible=false; n.frustumCulled=false; g.add(n); } return A; }
   function bend(A,c,dir,w){ // dir: where the forearm should lead, in the arm's own space; w: how much of it
     const{p,nn,id,P0,N0,al,over,ax}=c,x=p.array,y=nn.array; Qa.setFromUnitVectors(ax,dir); const ang=2*Math.acos(clamp(Math.abs(Qa.w),0,1)); if(ang>1.35) Qa.slerp(Qb.identity(),1-1.35/ang); Q.identity().slerp(Qa,w); const X=Q.x,Y=Q.y,Z=Q.z,S=Q.w,nx=va.copy(ax).applyQuaternion(Q).x,ny=va.y,nz=va.z,half=(A.dir??=V(0,0,0)).copy(va)&&Math.acos(clamp(S,-1,1)),sn=Math.sin(half),W=c.w;
     for(let i=0;i<id.length;i++){ const j=id[i]*3,k=i*3,a=al[i],t=clamp((a+.03)/.13,0,1); if(!c.a&&w>.03&&(a>CUFF||over[i])){ vb.set(P0[k]-W.x-ax.x*a,P0[k+1]-W.y-ax.y*a,P0[k+2]-W.z-ax.z*a).clampLength(0,over[i]?0:.02).applyQuaternion(Q); x[j]=W.x+nx*CUFF+vb.x; x[j+1]=W.y+ny*CUFF+vb.y; x[j+2]=W.z+nz*CUFF+vb.z; continue; } if(t<=0){ for(let n=0;n<3;n++){ x[j+n]=P0[k+n]; y[j+n]=N0[k+n]; } continue; } const u=t*t*(3-2*t); let qx=X,qy=Y,qz=Z,qw=S; if(u<1&&sn>1e-4){ const f=Math.sin(half*u)/sn; qx*=f; qy*=f; qz*=f; qw=Math.cos(half*u); }
       const g=Math.max(0,a-.12)*c.grow*w; for(let n=0;n<2;n++){ const s=n?N0:P0,o=n?y:x,ox=n?0:W.x,oy=n?0:W.y,oz=n?0:W.z,px=s[k]-ox,py=s[k+1]-oy,pz=s[k+2]-oz,tx=2*(qy*pz-qz*py),ty=2*(qz*px-qx*pz),tz=2*(qx*py-qy*px); o[j]=px+qw*tx+qy*tz-qz*ty+ox+(n?0:nx*g); o[j+1]=py+qw*ty+qz*tx-qx*tz+oy+(n?0:ny*g); o[j+2]=pz+qw*tz+qx*ty-qy*tx+oz+(n?0:nz*g); } }
     for(const e of[p,nn]){ e.updateRange.offset=0; e.updateRange.count=(Math.max(c.hi,A.hi||0)+1)*3; A.hi=Math.max(c.hi,A.hi||0); e.needsUpdate=true; } A.moved=true; }
-  function rest(){ for(const k in ARMS){ const A=ARMS[k]; if(!A||!A.moved) continue; A.moved=false; for(const c of A.arms){ for(let i=0;i<c.id.length;i++) for(let j=0;j<3;j++){ c.p.array[c.id[i]*3+j]=c.P0[i*3+j]; c.nn.array[c.id[i]*3+j]=c.N0[i*3+j]; } c.p.needsUpdate=c.nn.needsUpdate=true; } } }
+  function rest(){ for(const k in ARMS){ const A=ARMS[k]; if(!A||!A.moved||A.at===time) continue; A.moved=false; A.lining.visible=false; for(const c of A.arms){ for(let i=0;i<c.id.length;i++) for(let j=0;j<3;j++){ c.p.array[c.id[i]*3+j]=c.P0[i*3+j]; c.nn.array[c.id[i]*3+j]=c.N0[i*3+j]; } c.p.needsUpdate=c.nn.needsUpdate=true; } } }
   // Two bones from shoulder to wrist; returns the way from the wrist to the elbow.
   function elbow(w,i,out){ const s=SH[i],d=va.copy(w).sub(s),l=Math.min(d.length(),UP+FO-.004); d.normalize(); const a=(UP*UP-FO*FO+l*l)/(2*l),h=Math.sqrt(Math.max(0,UP*UP-a*a)),p=vb.copy(POLE[i]); p.addScaledVector(d,-p.dot(d)).normalize(); return out.copy(s).addScaledVector(d,a).addScaledVector(p,h).sub(w).normalize(); }
 
+  // Both forearms of anything held in two hands lead back to the shoulders, by the share w. Also used by the reloads in gunner.js.
+  function reach(k,g,o,w){ const A=build(k,g,o); if(!A) return; A.at=time; g.updateMatrix(); for(const c of A.arms){ const L=c.a?o.left:o.right||null,wr=vc.copy(c.w); Qa.copy(g.quaternion); if(L){ L.updateMatrix(); wr.applyMatrix4(L.matrix); Qa.multiply(L.quaternion); } wr.applyQuaternion(g.quaternion).add(g.position); const e=elbow(wr,c.a,V(0,0,0)).applyQuaternion(Qa.invert()); bend(A,c,e,w); if(!c.a){ A.lining.visible=w>.03; A.lining.position.copy(c.w); A.lining.quaternion.setFromUnitVectors(zA,A.dir); } } }
+
   /* ---------- drawing it ---------- */
   const kid=c=>c?{c,p:c.position.clone(),q:c.quaternion.clone()}:null;
-  const snap=(g,o)=>({p:g.position.clone(),q:g.quaternion.clone(),kids:[kid(o.left),kid(o.bag)]});
+  const snap=(g,o)=>({p:g.position.clone(),q:g.quaternion.clone(),kids:[kid(o.left),kid(o.right)]});
   function pose(g,dt){ const o=VM[kitId]; stepReels(dt); // here and not in step(), so that men still straighten up once you are down
     if(M.noMag&&o.mag){ const u=P.rel>0?1-P.rel/K.p.rel:1; if(!M.on&&!(M.re0&&u>=1)&&u>=.4) M.noMag=false; else { o.mag.visible=false; o.out=true; } }
-    const A=ARMS[kitId],knife=A&&A.knife; if(knife) knife.visible=!!M.fixed; if(A) A.lining.visible=false; if(!M.on){ rest(); return; }
+    const A=ARMS[kitId],knife=A&&A.knife; if(knife) knife.visible=!!M.fixed; if(A&&A.at!==time) A.lining.visible=false; if(!M.on){ rest(); return; }
     const m=MOVES[M.kind||STYLE[spec().style].tap[M.n%STYLE[spec().style].tap.length]],t=M.t,end=m.end,out=1-ease(end-.26,end,t),into=ease(0,.13,t),F=M.from,fx=M.fx>0?FIX-M.fx:-1;
     // from wherever the gun was, through the move, and back to where it wants to be
     const bp=vc.copy(g.position),bq=Qb.copy(g.quaternion).clone(); track(m.gun,t,buf); const k0=bp.clone().lerp(vb.set(buf[0],buf[1],buf[2]),out); Q.setFromEuler(EU.set(buf[3],buf[4],buf[5],'YXZ')).multiply(YPI); const qq=bq.clone().slerp(Q,out);
@@ -160,7 +163,7 @@ const MELEE=(()=>{
       if(knife){ const s=spec().knife,q=ease(.5,.575,fx); knife.visible=fx>.24; if(!M.fixed){ knife.position.set(s[0]+d[0]+.0*q,s[1]+d[1]-.035*(1-q),s[2]+d[2]-.235); knife.rotation.set(d[3],0,d[5]*.5); } } }
     if(knife&&M.fixed){ const s=spec().knife; knife.position.set(...s); knife.rotation.set(0,0,0); }
     // arms follow the shoulders
-    const w=into*out; M.w=w; g.updateMatrix(); for(const c of A.arms){ const L=c.a?o.left:o.right||null,wr=vc.copy(c.w); Qa.copy(g.quaternion); if(L){ L.updateMatrix(); wr.applyMatrix4(L.matrix); Qa.multiply(L.quaternion); } wr.applyQuaternion(g.quaternion).add(g.position); const e=elbow(wr,c.a,V(0,0,0)).applyQuaternion(Qa.invert()); bend(A,c,e,w); if(!c.a){ A.lining.visible=w>.03; A.lining.position.copy(c.w); A.lining.quaternion.setFromUnitVectors(zA,A.dir); } }
+    const w=into*out; M.w=w; reach(kitId,g,o,w);
     // the head goes with it
     const e=track(m.eye,t,[0,0,0,0,0]),z=into; camera.translateZ(-e[3]*z); camera.position.y+=e[4]*z; camera.rotateY(e[1]*z); camera.rotateX(e[0]*z); camera.rotateZ(e[2]*z); }
 
@@ -179,4 +182,4 @@ const MELEE=(()=>{
   // The clicks of a reload are laid out in advance. They go through one tap, so that they stop when the reload does; nothing else about them changes.
   const rs=reloadSound; reloadSound=function(){ const c=Snd.ctx; if(!c) return rs(); const tap=c.createGain(); tap.connect(Snd.muf); hush=()=>{ tap.gain.value=0; tap.disconnect(); }; const N=Snd.noise,T=Snd.tone; Snd.noise=(a,b,d,e,v,t,q,to)=>N.call(Snd,a,b,d,e,v,t,q,to||tap); Snd.tone=(a,b,d,e,v,t,to)=>T.call(Snd,a,b,d,e,v,t,to||tap); try{ rs(); } finally{ Snd.noise=N; Snd.tone=T; } };
 
-  return {reset,start,step,pose,pick,land,unaware,clear,stagger,cover,spec,MOVES,get on(){ return M.on; },get s(){ return M; },later:()=>{ M.re=true; }}; })();
+  return {reset,start,step,pose,reach,pick,land,unaware,clear,stagger,cover,spec,MOVES,get on(){ return M.on; },get s(){ return M; },later:()=>{ M.re=true; }}; })();
