@@ -27,9 +27,10 @@ const RAG=(()=>{
     st(R.ColliderDesc.heightfield(GN2,GN2,rise,{x:GS,y:1,z:GS}),STAT);
     for(const o of T.solid||[]){ let d; if(o.k==='rock'){ const P=model(o.m).p,pt=[],n=P.length/3,e=Math.max(1,n/70|0); for(let i=0;i<n;i+=e) pt.push(P[i*3]*o.s,P[i*3+1]*o.s,P[i*3+2]*o.s); d=R.ColliderDesc.convexHull(new Float32Array(pt)); } else if(o.k==='drum') d=R.ColliderDesc.cylinder(o.h/2,o.r); else d=R.ColliderDesc.cuboid(o.x2,o.y2,o.z2); if(!d) continue; q0.setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,0)); st(d.setTranslation(o.x,o.y,o.z).setRotation(q0)); }
     for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&u!=='cannon') spec(u);
-    world.step(); if(!hot) warmUp(); }
-  // The browser runs the physics code slowly until it has seen it at work. Drop some chains of capsules out of sight while loading, so the first explosion is smooth.
-  let hot=false; function warmUp(){ hot=true; const B=[],x0=200,z0=200,y=ground(x0,z0)+1; for(let i=0;i<14;i++){ let last=null; for(let j=0;j<7;j++){ const b=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x0+i%4*.35,y+(i>>2)*.8+j*.02,z0+j*.3)); world.createCollider(R.ColliderDesc.capsule(.1,.07).setFriction(.8).setCollisionGroups(grp(LOOSE,0xffff)),b); if(last) world.createImpulseJoint(R.JointData.spherical({x:0,y:0,z:.15},{x:0,y:0,z:-.15}),last,b,true); last=b; B.push(b); } } world.timestep=1/60; for(let i=0;i<45;i++) world.step(); for(const b of B) world.removeRigidBody(b);
+    world.step(); }
+  // The browser runs code slowly until it has seen it at work, so the first explosion used to stall. Rehearse one while loading, then wipe it.
+  let hot=false; function rehearse(){ if(hot||!world) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&u!=='cannon'),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
+    for(let i=0;i<n;i++){ const s=soldier(us[i%us.length],1,x+i%4*.9,z+(i>>2)*.9,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; make(s,i%2?{v:[rnd(-5,5),rnd(3,7),rnd(-5,5)]}:{bx:0,bz:1,hy:1.3,f:3}); } throwClods(x,z,5); for(let i=0;i<50;i++){ if(i===25) blast(x+1,H(x,z),z+1,5,1); step(1/60); } draw(); reset();
   }
 
   /* ---- what each kind of soldier is made of ---- */
@@ -68,7 +69,7 @@ const RAG=(()=>{
     return F; }
 
   /* ---- making and retiring bodies ---- */
-  function retire(){ let b=null; for(const r of live) if(r.t>1.5&&(r.still||r.t>6||r.age>12)&&(!b||r.still&&!b.still||r.still===b.still&&r.t>b.t)) b=r; if(b) rest(b); return !!b; }
+  function retire(){ let b=null; for(const r of live) if((r.age>4&&r.v<.8||r.t>1.5&&(r.still||r.t>6))&&(!b||r.still&&!b.still||r.still===b.still&&r.t>b.t)) b=r; if(b) rest(b); return !!b; }
   function room(){ while(live.length>=CAP()||!free.length) if(!retire()) return false; return true; }
   // Limbs of one body must not collide with each other, so each body has a collision bit it ignores. There are 13: take the one used least nearby.
   function quiet(s,not){ const w=new Float32Array(BITS); for(const r of live){ const e=1/(1+(r.s.x-s.x)**2+(r.s.z-s.z)**2); w[Math.log2(r.mb)]+=e; if(r.sp.ride) w[Math.log2(r.hb)]+=e; } let b=-1; for(let i=0;i<BITS;i++) if(i!==not&&(b<0||w[i]<w[b])) b=i; return b; }
@@ -76,7 +77,7 @@ const RAG=(()=>{
   const boxed=s=>(T.solid||[]).some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.55+(o.r||o.x2||o.s*.6)&&Math.abs(o.y-s.y-.6)<1.4);
   const fallen=s=>{ s.rag=undefined; s.lie=null; if(s.d.h>2.3){ s.pitch=0; s.roll=1.45*(s.spin>0?1:-1); s.y=H(s.x,s.z)+s.d.r*.25; } else { s.pitch=1.5; s.roll=s.twist||0; s.y=H(s.x,s.z)+.14; } }; // back to the cheap pose
   function build(s,sp,place,drop){
-    const k=s.sc,slot=free.pop(),mb=1<<quiet(s,-1),hb=1<<quiet(s,Math.log2(mb)),wall=boxed(s)?PROP:0,r={wall,age:0,s,slot,k,sp,t:0,B:[],by:[],still:false,split:sp.ride?.7:0,mb,hb,hang:drop};
+    const k=s.sc,slot=free.pop(),mb=1<<quiet(s,-1),hb=1<<quiet(s,Math.log2(mb)),wall=boxed(s)?PROP:0,r={wall,age:0,v:9,s,slot,k,sp,t:0,B:[],by:[],still:false,split:sp.ride?.7:0,mb,hb,hang:drop};
     for(const p of sp.S){ if(drop[p.b]!==undefined) continue; const[pos,rot]=place(p),horse=p.b>15;
       const bd=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(pos.x,pos.y,pos.z).setRotation(rot).setLinearDamping(.08).setAngularDamping(p.loose?.9:1.6).setAdditionalSolverIterations(p.loose?0:3).setCcdEnabled(!!p.long)),me={b:bd,p,horse}; r.B.push(me); r.by[p.b]=me;
       const fit=(f,m,c)=>{ let d; if(f.k==='cap'){ v0.set(f.c[0]-f.a[0],f.c[1]-f.a[1],f.c[2]-f.a[2]); const l=v0.length(); d=R.ColliderDesc.capsule(l*k/2,f.r*k).setRotation(q0.setFromUnitVectors(UP,v0.divideScalar(l))); d.setTranslation(...[0,1,2].map(j=>((f.a[j]+f.c[j])/2-c[j])*k)); } else { d=f.k==='ball'?R.ColliderDesc.ball(f.r*k):R.ColliderDesc.roundCuboid(...f.h.map(v=>v*k),(f.e||.05)*k); d.setTranslation(...[0,1,2].map(j=>(f.c[j]-c[j])*k)); }
@@ -141,10 +142,10 @@ const RAG=(()=>{
     if(!busy) return; const t0=performance.now(); world.timestep=Math.max(.001,dt); world.step(); cost=lerp(cost,performance.now()-t0,.04); share=clamp(share+(cost>5?-.15:cost<3.5?.1:0)*dt,.2,1);
     for(const r of[...live]){ r.t+=dt; r.age+=dt; if(r.split>0&&(r.split-=dt)<=0) part(r); let max=0,awake=false; for(const{b,p}of r.B){ if(b.isSleeping()) continue; awake=true; const t=b.translation(),v=b.linvel(); if(!isFinite(t.x+t.y+t.z)){ r.bad=true; break; } const g=ground(t.x,t.z); if(t.y<g-.22){ b.setTranslation({x:t.x,y:g+.12,z:t.z},true); b.setLinvel({x:v.x*.3,y:0,z:v.z*.3},true); } const e=Math.hypot(v.x,v.y,v.z); if(e>32) b.setLinvel({x:v.x*.6,y:v.y*.6,z:v.z*.6},true); if(!p.loose) max=Math.max(max,e); }
       if(r.bad){ if(isFinite(r.s.ax)){ r.s.x=r.s.ax; r.s.z=r.s.az; } fallen(r.s); wipe(r); continue; }
-      if(awake) write(r); if(r.still&&max>.5) stir(r); r.still=!awake||r.t>1.5&&max<.07; if(r.t>9&&!r.still) rest(r); else if(r.t>2.8&&!r.calm){ r.calm=true; for(const e of r.B){ e.b.setLinearDamping(1.2); e.b.setAngularDamping(5); } } }
+      if(awake) write(r); r.v=awake?max:0; if(r.still&&max>.5) stir(r); r.still=!awake||r.t>1.5&&max<.07; if(r.t>9&&!r.still) rest(r); else if(r.t>2.8&&!r.calm){ r.calm=true; for(const e of r.B){ e.b.setLinearDamping(1.2); e.b.setAngularDamping(5); } } }
     if(live.length>CAP()) retire();
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();
