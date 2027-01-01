@@ -20,13 +20,16 @@ const RAG=(()=>{
   const GN2=220,GS=560,CELL=GS/GN2;
   function ground(x,z){ const a=clamp(x/CELL+GN2/2,0,GN2-.001),b=clamp(z/CELL+GN2/2,0,GN2-.001),i=a|0,j=b|0,u=a-i,w=b-j,h=(p,q)=>rise[p*(GN2+1)+q]; return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-w)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*w; }
   function reset(){
-    if(!R) return; if(world) world.free(); world=new R.World({x:0,y:-11,z:0}); world.integrationParameters.numSolverIterations=8;
-    live=[]; baked.fill(null); next=LIVE; free=[...Array(LIVE).keys()].reverse(); owner.clear(); tankB=null; for(const c of clods) c.b=null; clodM.count=0;
+    if(!R) return; if(world) world.free(); world=new R.World({x:0,y:-11,z:0}); world.integrationParameters.numSolverIterations=6;
+    live=[]; baked.fill(null); next=LIVE; free=[...Array(LIVE).keys()].reverse(); owner.clear(); late=[]; tankB=null; for(const c of clods) c.b=null; clodM.count=0;
     rise=new Float32Array((GN2+1)**2); for(let i=0;i<=GN2;i++) for(let j=0;j<=GN2;j++) rise[i*(GN2+1)+j]=H((i-GN2/2)*CELL,(j-GN2/2)*CELL);
     const st=(d,bit=PROP)=>world.createCollider(d.setCollisionGroups(grp(bit,0xffff)).setFriction(1).setRestitution(.02));
     st(R.ColliderDesc.heightfield(GN2,GN2,rise,{x:GS,y:1,z:GS}),STAT);
     for(const o of T.solid||[]){ let d; if(o.k==='rock'){ const P=model(o.m).p,pt=[],n=P.length/3,e=Math.max(1,n/70|0); for(let i=0;i<n;i+=e) pt.push(P[i*3]*o.s,P[i*3+1]*o.s,P[i*3+2]*o.s); d=R.ColliderDesc.convexHull(new Float32Array(pt)); } else if(o.k==='drum') d=R.ColliderDesc.cylinder(o.h/2,o.r); else d=R.ColliderDesc.cuboid(o.x2,o.y2,o.z2); if(!d) continue; q0.setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,0)); st(d.setTranslation(o.x,o.y,o.z).setRotation(q0)); }
-    world.step(); // the first step is slow, so take it while loading
+    for(const u of new Set(men.map(s=>s.u))) if(UNITS[u].s&&UNITS[u].h<4&&u!=='cannon') spec(u);
+    world.step(); if(!hot) warmUp(); }
+  // The browser runs the physics code slowly until it has seen it at work. Drop some chains of capsules out of sight while loading, so the first explosion is smooth.
+  let hot=false; function warmUp(){ hot=true; const B=[],x0=200,z0=200,y=ground(x0,z0)+1; for(let i=0;i<14;i++){ let last=null; for(let j=0;j<7;j++){ const b=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x0+i%4*.35,y+(i>>2)*.8+j*.02,z0+j*.3)); world.createCollider(R.ColliderDesc.capsule(.1,.07).setFriction(.8).setCollisionGroups(grp(LOOSE,0xffff)),b); if(last) world.createImpulseJoint(R.JointData.spherical({x:0,y:0,z:.15},{x:0,y:0,z:-.15}),last,b,true); last=b; B.push(b); } } world.timestep=1/60; for(let i=0;i<45;i++) world.step(); for(const b of B) world.removeRigidBody(b);
   }
 
   /* ---- what each kind of soldier is made of ---- */
@@ -87,8 +90,12 @@ const RAG=(()=>{
     live.push(r); s.rag=slot; return r; }
   // Called from kill(). True means physics has taken this one.
   function take(s,o){
-    if(!world||mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon'||fresh>=(gfx==='high'?18:gfx==='medium'?10:5)) return false;
-    const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); if(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3||!room()) return false; fresh++;
+    if(world&&fresh>=EACH&&fresh<MOST()&&near(s)){ fresh++; late.push([s,o]); return true; } // an explosion's dead are taken a few at a time
+    return make(s,o); }
+  const EACH=6,MOST=()=>gfx==='high'?18:gfx==='medium'?10:5; let late=[];
+  const near=s=>{ if(mode!=='play'||s.d.h>4||!s.d.s||s.u==='cannon') return false; const ex=s.x-camera.position.x,ey=s.y-camera.position.y,ez=s.z-camera.position.z,d=Math.hypot(ex,ey,ez); camera.getWorldDirection(v1); return !(d>FAR()+(K.eye?0:12)||d>14&&(ex*v1.x+ey*v1.y+ez*v1.z)/d<.3); };
+  function make(s,o){
+    if(!world||!near(s)||!room()) return false; fresh++;
     const sp=spec(s.u),k=s.sc,M=new THREE.Matrix4().compose(v0.set(s.x,s.y+Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1),s.z),q0.setFromEuler(new THREE.Euler(s.pitch,s.yaw,s.roll,'YXZ')),s0.set(k,k,k)),F=stance(s,sp),head=o.hy>1.5&&s.d.h<2,drop={};
     // a helmet usually stays on and a strapped shield often does; the rest is dropped
     if(sp.S.some(p=>p.b===13)&&Math.random()>(o.v?.55:head?.6:.12)) drop[13]=2; if(sp.S.some(p=>p.b===12)&&Math.random()<(o.v?.25:.5)) drop[12]=4;
@@ -128,7 +135,8 @@ const RAG=(()=>{
   /* ---- every step ---- */
   let owed=0; function step(dt){
     // on fast screens there is no need for more than about 70 steps a second
-    owed+=dt; if(owed<.0143) return; dt=Math.min(owed,.04); owed=0; fresh=0; if(!world) return; let busy=false; for(const r of live) if(!r.still){ busy=true; break; } for(const c of clods) if(c.b&&!c.b.isSleeping()) busy=true;
+    owed+=dt; if(owed<.0143) return; dt=Math.min(owed,.04); owed=0; fresh=0; if(!world) return;
+    for(const[s,o]of late.splice(0,EACH)) if(s.st==='dead'&&!make(s,o)){ s.done=false; s.air=!!o.v; } let busy=false; for(const r of live) if(!r.still){ busy=true; break; } for(const c of clods) if(c.b&&!c.b.isSleeping()) busy=true;
     if(kitId==='tank'){ const q={x:0,y:Math.sin(P.body/2),z:0,w:Math.cos(P.body/2)},p={x:P.x,y:P.y+1.35,z:P.z}; if(!tankB){ tankB=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y,p.z).setRotation(q)); world.createCollider(R.ColliderDesc.cuboid(1.75,.8,3.8).setFriction(.5).setCollisionGroups(grp(STAT,0xffff)),tankB); } if(P.alive){ tankB.setNextKinematicTranslation(p); tankB.setNextKinematicRotation(q); } if(Math.abs(P.sp||0)>.3||Math.abs(P.body-hull)>1e-4) busy=true; hull=P.body; }
     if(!busy) return; const t0=performance.now(); world.timestep=Math.max(.001,dt); world.step(); cost=lerp(cost,performance.now()-t0,.04); share=clamp(share+(cost>5?-.15:cost<3.5?.1:0)*dt,.2,1);
     for(const r of[...live]){ r.t+=dt; r.age+=dt; if(r.split>0&&(r.split-=dt)<=0) part(r); let max=0,awake=false; for(const{b,p}of r.B){ if(b.isSleeping()) continue; awake=true; const t=b.translation(),v=b.linvel(); if(!isFinite(t.x+t.y+t.z)){ r.bad=true; break; } const g=ground(t.x,t.z); if(t.y<g-.22){ b.setTranslation({x:t.x,y:g+.12,z:t.z},true); b.setLinvel({x:v.x*.3,y:0,z:v.z*.3},true); } const e=Math.hypot(v.x,v.y,v.z); if(e>32) b.setLinvel({x:v.x*.6,y:v.y*.6,z:v.z*.6},true); if(!p.loose) max=Math.max(max,e); }
