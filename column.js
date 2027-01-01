@@ -17,7 +17,8 @@ const COLUMN=(()=>{
       z-=s0.len+(g.u==='wagon'?6.5:1.7); });
     build(); }
   // Men of an ambush lie scattered in cover, in bands of about thirty-five.
-  function start(b){ bands=[]; tickT=quiet=0; lastNote=-9; lastCome=-99; anyRaid=false; if(!b.column){ C=null; E=[]; carts=[]; } const by=new Map(); for(const s of men){ if(!s.w||!s.w.amb) continue; if(s.boss){ s.st='stand'; s.hold=true; continue; } (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s); }
+  function start(b){ bands=[]; tickT=quiet=0; lastNote=-9; lastCome=-99; anyRaid=false; if(!b.column){ C=null; E=[]; carts=[]; } const by=new Map(); if(C){ const w=waves.filter(w=>w.amb).pop(); for(const s of men) if(s.boss&&w){ s.w=w; s.st='stand'; s.hold=true; s.y=H(s.x,s.z); } } // he watches from the knoll until the last of his people have come
+    for(const s of men){ if(!s.w||!s.w.amb) continue; if(s.boss) continue; (by.get(s.w)||by.set(s.w,[]).get(s.w)).push(s); }
     for(const[w,L]of by){ const sd=Math.sin((w.a||0)*Math.PI/180)>=0?1:-1; L.sort((p,q)=>p.z-q.z); const k=Math.max(1,Math.round(L.length/(w.block?999:36))); for(let i=0;i<k;i++){ const A=L.slice(Math.round(i*L.length/k),Math.round((i+1)*L.length/k)),bd={L:A,w,side:sd,st:'lurk',t:1e9,ready:false,n:A.length,hit:0,contact:0}; A.forEach((s,j)=>{ s.band=bd; s.st='lurk'; s.x=sd>0?Math.max(39.5,s.x+rnd(-2.5,9)):Math.min(-42,s.x+rnd(-5,4)); s.x=laneX(s.x,-.5); s.z+=rnd(-1.6,1.6); for(let n=0;n<4&&T.L?.dense&&inTrunk(s.x,-1e9,s.z,.5);n++) s.x+=.9; s.hx=s.x; s.hz=s.z; s.yaw=s.hd=-sd*1.5708+rnd(-.4,.4); s.cr=.95; s.y=H(s.x,s.z); if(w.block) s.post={x:(j%14-6.5)*1.25+rnd(-.2,.2),z:(w.pz||118)+(j/14|0)*1.5}; }); bd.z=A[A.length>>1].z; bands.push(bd); } }
     total=Math.max(1,men.filter(s=>!s.side&&!s.d.meek).length); if(army&&C) army[0].n=total; }
   let lastCome=-99; function arrive(w){ lastCome=time; for(const b of bands) if(b.w===w){ b.ready=true; b.t=rnd(0,4); } if(w.amb) for(const s of men) if(s.w===w&&s.boss){ s.hold=false; s.st='adv'; }
@@ -99,4 +100,5 @@ const COLUMN=(()=>{
   const unseen=s=>!!s.band&&!s.band.ready;
   // The tribes do not give up while somebody is still on his way, nor in the half minute after the last of them has come.
   const fresh=()=>time-lastCome<25;
-  return {unseen,fresh,form,start,arrive,step,steer,mind,draw,verdict,past:s=>T.L?.lo!==undefined&&(s.x>T.L.hi-1.5||s.x<T.L.lo+1.5),get eagles(){ return E; },get carts(){ return carts; },get bands(){ return bands; },get col(){ return C; },get total(){ return total; }}; })();
+  const aloof=s=>!!C&&!!s.boss&&!!s.hold;
+  return {aloof,unseen,fresh,form,start,arrive,step,steer,mind,draw,verdict,past:s=>T.L?.lo!==undefined&&(s.x>T.L.hi-1.5||s.x<T.L.lo+1.5),get eagles(){ return E; },get carts(){ return carts; },get bands(){ return bands; },get col(){ return C; },get total(){ return total; }}; })();

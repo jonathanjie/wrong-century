@@ -19,8 +19,9 @@ LANDS.narrows=(()=>{
     return y; }
   /* ---------- the forest ---------- */
   // One list of trees for a whole battle, the same every time: {x,z,y,h height,r foot radius,f height of the fork,k kind 0 oak 1 beech}
-  let wood=null; const lane=(x,z,ax,az)=>{ const ex=76-ax,ez=20-az,l=Math.hypot(ex,ez),t=((x-ax)*ex+(z-az)*ez)/l; return t>0&&t<l+4&&Math.abs((x-ax)*ez-(z-az)*ex)/l<1.7; };
-  const room=(x,z)=>x>39&&x<45.5+1.5*Math.sin(z*.3)||lane(x,z,52,-60)||lane(x,z,-50,52)||x<74&&GAPS.some(g=>Math.abs(z-g-(x-38)*.08*Math.sin(g))<1.9)||BROOK.some((b,i)=>Math.abs(z-brookZ(i,x))<2.4)||Math.hypot(x-76,z-20)<5.5;
+  let wood=null; const lane=(x,z,ax,az,wd=1.7)=>{ const ex=76-ax,ez=20-az,l=Math.hypot(ex,ez),t=((x-ax)*ex+(z-az)*ez)/l; return t>0&&t<l+4&&Math.abs((x-ax)*ez-(z-az)*ex)/l<wd; }, sight=(x,z)=>x<75&&lane(x,z,-9.5,8,4.5); // from where you start, the man on the knoll can be seen under the leaves
+ 
+  const room=(x,z)=>x>39&&x<45.5+1.5*Math.sin(z*.3)||lane(x,z,52,-60)||lane(x,z,-50,52)||lane(x,z,-9.5,8,2.2)||x<74&&GAPS.some(g=>Math.abs(z-g-(x-38)*.08*Math.sin(g))<1.9)||BROOK.some((b,i)=>Math.abs(z-brookZ(i,x))<2.4)||Math.hypot(x-76,z-20)<5.5;
   function grow(){ if(wood) return wood; let sd=911; const r=(a=1,b)=>{ sd=sd*16807%2147483647; const u=sd/2147483647; return b===undefined?u*a:a+(b-a)*u; }; const L=[],cell=new Map(),key=(x,z)=>Math.floor(x/5)*1000+Math.floor(z/5),near=(x,z,d)=>{ for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) for(const t of cell.get(key(x+a*5,z+b*5))||[]) if((t.x-x)**2+(t.z-z)**2<d*d) return true; return false; };
     const put=(x,z,o={})=>{ const k=r()<.42?1:0,t={x,z,k,h:r(15,23),...o}; t.r??=(k?.27:.34)*r(.8,1.35)*t.h/19; t.f??=t.h*r(.34,.46); t.ry=r(6.28); t.lean??=r(-.05,.05); t.c=r(); L.push(t); const q=key(x,z); (cell.get(q)||cell.set(q,[]).get(q)).push(t); };
     put(52,-60,{k:0,h:17,r:.55,lean:.2}); put(56,30,{k:0,h:22,r:.72}); put(47.5,-30,{k:0,h:21,r:.66}); // old oaks worth remembering
@@ -41,7 +42,7 @@ LANDS.narrows=(()=>{
     const flare=(a,v)=>{ const e=Math.exp(-Math.max(0,v*1.12-.05)*17); return (.5*(1-.3*Math.pow(v,1.3)))*(1+.95*e*(.45+.55*Math.pow(Math.abs(Math.sin(a*2.5+sid)),1.6)))*(1+(sides>12?.06*Math.sin(a*5+v*3+sid)+.035*Math.sin(a*11-v*9):0))*(v>.999?.72:1); };
     seams.push(tube(sides,rings,v=>{ const w=Math.pow(v,1.7); return [ax(w),[1,0,0],[0,0,1]]; },(a,v)=>flare(a,Math.pow(v,1.7)),[2,2.6],(a,v)=>clamp(.72-v*1.1+.3*Math.sin(a+1)*(1-v),0,.85)*(.7+.3*Math.sin(a*7+v*20))));
     for(let i=0;i<limbs;i++){ const a=i/limbs*6.283+r(-.5,.5),t0=i<2?1:r(.62,.95),s0=ax(t0),L=r(1.7,2.9),up=i<2?r(1.05,1.25):r(.5,.95),w0=i<2?.33:r(.14,.2),d=[Math.sin(a),0,Math.cos(a)],e=.07+r(0,.05),pt=v=>[s0[0]*1+d[0]*L*v*(1.15-.45*up*v),s0[1]-.03+e*6*up*(v-.12*v*v*(1-up)),s0[2]+d[2]*L*v*(1.15-.45*up*v)]; // across in trunk widths, up in trunk lengths
-      seams.push(tube(ls,limbs>3?4:2,v=>{ const p=pt(v); return [p,[d[2],0,-d[0]],[d[0]*.35,.055,d[2]*.35]]; },(a,v)=>w0*(1-.72*v)*(v===0?1.25:1),[1,1.4],()=>.15)); }
+      seams.push(tube(ls,limbs>3?4:2,v=>{ const p=pt(v),q=pt(v+.02),g=.055*((q[0]-p[0])*d[0]+(q[2]-p[2])*d[2])-.35*(q[1]-p[1])>0?-1:1; return [p,[d[2]*g,0,-d[0]*g],[d[0]*.35,.055,d[2]*.35]]; },(a,v)=>w0*(1-.72*v)*(v===0?1.25:1),[1,1.4],()=>.15)); }
     const g=new THREE.BufferGeometry(); for(const[n,a,z]of[['position',P,3],['normal',N,3],['uv',U2,2],['color',C,3]]) g.setAttribute(n,new THREE.Float32BufferAttribute(a,z)); g.setIndex(I); g.computeVertexNormals(); const Q=g.attributes.normal; for(const[o,n,m]of seams) for(let j=0;j<=m;j++){ const a=o+j*(n+1),b=a+n,x=Q.getX(a)+Q.getX(b),y=Q.getY(a)+Q.getY(b),z=Q.getZ(a)+Q.getZ(b),l=Math.hypot(x,y,z)||1; Q.setXYZ(a,x/l,y/l,z/l); Q.setXYZ(b,x/l,y/l,z/l); } return g; }
   // Three sizes of each trunk, sorted by distance a few times a second. The distant ones are six-sided.
   let LOD=null,sortT=0; const RNG=()=>gfx==='high'?[30,85]:gfx==='medium'?[20,60]:[11,36];
@@ -61,13 +62,13 @@ LANDS.narrows=(()=>{
     far:(c,s)=>1.15*sst(.05,.6,c)*(.7+.3*Math.sin(s*5))+.18*sst(-.15,.1,c),
     trees(add,q,tint){ const G=(a,b,s0,s1,l0,l1)=>new THREE.Color().setHSL(rnd(a,b),rnd(s0,s1),rnd(l0,l1)).getHex(),oak=()=>G(.16,.25,.08,.3,.5,.72),hazel=()=>G(.19,.29,.1,.34,.42,.66),sere=()=>G(.08,.14,.25,.45,.5,.68),lo=gfx==='low';
       // crowns: three layers of leaves on each solid trunk, and limbs of the trunk reaching into them
-      for(const t of grow()){ const y0=t.f*.86,Hc=t.h-y0,s=Hc*1.14,up=(y,k)=>-y/k; if(t.x<36){ add(4,t.x,t.z,s*1.15,up(y0*.95,s*1.15),oak()); add(3,t.x,t.z,s*.85,up(y0+Hc*.3,s*.85),oak()); continue; }
-        add(t.k?4:3,t.x,t.z,s,up(y0,s),oak()); add(t.k?3:4,t.x+rnd(-1.3,1.3),t.z+rnd(-1.3,1.3),s*.86,up(y0+Hc*rnd(.3,.45),s*.86),oak()); if(!lo&&t.x<92&&Math.random()<.6) add(4,t.x+rnd(-2.6,2.6),t.z+rnd(-2.6,2.6),s*.6,up(y0-rnd(.2,1.6),s*.6),hazel()); }
+      for(const t of grow()){ const y0=t.f*.86+(sight(t.x,t.z)?3.2:0),Hc=t.h-y0,s=Hc*1.14,up=(y,k)=>-y/k; if(t.x<36){ add(4,t.x,t.z,s*1.15,up(y0*.95,s*1.15),oak()); add(3,t.x,t.z,s*.85,up(y0+Hc*.3,s*.85),oak()); continue; }
+        add(t.k?4:3,t.x,t.z,s,up(y0,s),oak()); add(t.k?3:4,t.x+rnd(-1.3,1.3),t.z+rnd(-1.3,1.3),s*.86,up(y0+Hc*rnd(.3,.45),s*.86),oak()); if(!lo&&t.x<92&&!sight(t.x,t.z)&&Math.random()<.6) add(4,t.x+rnd(-2.6,2.6),t.z+rnd(-2.6,2.6),s*.6,up(y0-rnd(.2,1.6),s*.6),hazel()); }
       // deeper in, young trees with leaves to the ground close the view
       for(let i=0;i<230*q;i++){ const x=rnd(80,121),z=rnd(-150,160); if(Math.hypot(x-76,z-20)<11||lane(x,z,52,-60)) continue; add(Math.random()<.3?0:1,x,z,rnd(8,14),.2,oak()); }
-      for(let i=0;i<300*q;i++){ const x=rnd(50,92),z=rnd(-150,160); if(room(x,z)) continue; add(0,x,z,rnd(4.5,8),.16,hazel()); }
+      for(let i=0;i<300*q;i++){ const x=rnd(50,92),z=rnd(-150,160); if(room(x,z)||sight(x,z)) continue; add(0,x,z,rnd(4.5,8),.16,hazel()); }
       // under them: hazel, holly, bracken; thin enough to see eighteen metres into
-      for(let i=0;i<1150*q;i++){ const x=39+Math.pow(Math.random(),1.2)*80,z=rnd(-150,160),n=Math.sin(x*.13+z*.05)+Math.sin(z*.17-x*.04)+rnd(.9); if(room(x,z)||n<.1) continue; const b=Math.random()<.6; add(0,x,z,b?rnd(1.1,2.1):rnd(2.4,4.8),b?.46:.3,b?sere():hazel()); }
+      for(let i=0;i<1150*q;i++){ const x=39+Math.pow(Math.random(),1.2)*80,z=rnd(-150,160),n=Math.sin(x*.13+z*.05)+Math.sin(z*.17-x*.04)+rnd(.9); if(room(x,z)||sight(x,z)||n<.1) continue; const b=Math.random()<.6; add(0,x,z,b?rnd(1.1,2.1):rnd(2.4,4.8),b?.46:.3,b?sere():hazel()); }
       // the screen of cut brush before the bank
       for(let z=-100;z<100;z+=lo?3.1:1.55){ if(open(z)<.35||Math.random()<.24) continue; add(0,wall(z)-3.3+rnd(-.6,.6),z+rnd(-.6,.6),rnd(1.9,2.9),.43,Math.random()<.35?sere():hazel()); }
       // the wood goes on over the hill and along it, out of reach
