@@ -11,7 +11,7 @@ function loadBattle(b){
   PERF.clear(); types={};
   enlist(); held=men.reduce((n,s)=>n+(s.side&&s.st!=='wait'?1:0),0);
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
-  HORDE.load(new Set([...men.map(s=>s.u),...b.waves.map(w=>w.u)])); // bodies for every kind of soldier who will come; more men may join at any time
+  HORDE.load(new Set([...men.map(s=>s.u),...b.waves.map(w=>w.u),...(men.some(s=>s.u==='cannon')?['wreck','french']:[])])); // bodies for every kind of soldier who will come; more men may join at any time
   clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0,ff:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
@@ -27,7 +27,10 @@ function kill(s,o={}){
   const big=s.d.h>2.2; if(opts.blood&&d<110) { const yy=y0+(o.hy||s.d.h*.62); for(let i=0;i<(big?9:5);i++) puff(s.x,yy,s.z,rnd(-1.4,1.4)+(o.bx||0)*2.4,rnd(-.2,1.6),rnd(-1.4,1.4)+(o.bz||0)*2.4,{c:[.2,.012,.01],s:rnd(.12,.34),gr:.7,l:rnd(.25,.55),a:.75,g:5}); timers.push({t:.9,f:()=>mark(s.x+rnd(-.3,.3),s.z+rnd(-.3,.3),rnd(1,1.9)*(big?2.4:1),0x2a0303)}); }
   if(Math.random()<(byP?.35:.14)) wail(d,big,s.x,s.z);
   const gx=gi(s.x),gz=gi(s.z); for(let a=Math.max(0,gz-3);a<=Math.min(GN-1,gz+3);a++) for(let b=Math.max(0,gx-3);b<=Math.min(GN-1,gx+3);b++) for(let j=grid[a*GN+b];j>=0;j=nxt[j]){ const q=men[j]; if(q.side===s.side&&live(q)&&(q.x-s.x)**2+(q.z-s.z)**2<25) q.nv-=.075*(1.3-q.disc)*(byP?1.5:.4)*bond(q); }
-  if(!s.out) tally(s,o); }
+  if(!s.out) tally(s,o); if(s.u==='cannon') silence(s,o); }
+// A gun is silenced when its crew is down. It stays where it stands, a little askew; the gunners fall beside it.
+function silence(s,o){ const c=Math.cos(s.yaw),n=Math.sin(s.yaw),v=o.v; s.u='wreck'; s.d=UNITS.wreck; s.air=false; s.done=true; s.pitch=rnd(-.05,.05); s.roll=rnd(.06,.2)*(s.spin>0?1:-1); s.y=H(s.x,s.z)-.06; s.pose=null;
+  for(const[a,b]of GEAR.GUNNERS){ const q=soldier('french',s.side,s.x+c*a+n*b,s.z-n*a+c*b,s.yaw,s.w),k=v&&Math.hypot(s.x-P.x,s.z-P.z)<90; q.out=1; q.hp=0; q.y=H(q.x,q.z); q.st='stand'; men.push(q); kill(q,k?{v:[v[0]+rnd(-2,2),v[1]*rnd(.6,1.2),v[2]+rnd(-2,2)]}:{dir:rnd(6.28)}); } }
 // With thousands on the field more men cry out than an ear can tell apart. Those near you are heard, of the rest a few.
 let cryT=0; function wail(d,big,x,z){ if(cryT>time) cryT=0; if(time-cryT<(d<25?.1:.4)) return; cryT=time; Snd.cry(d,big,x,z); }
 function tally(s,o){ const byP=o.p; if(byP&&!s.side) OWN.felled(s);
@@ -220,7 +223,7 @@ let hudT=0;
 function hud(dt){ const ch=$('cross'); ch.style.setProperty('--g',(6+P.bloom*13+(K.eye?Math.hypot(P.vx,P.vz)*1.6:0))*(1-P.ads*.7)+'px'); ch.classList.toggle('hit',P.hitT>0); ch.classList.toggle('ally',!!P.ffAim||P.ffT>0); ch.classList.toggle('own',P.ffT>0); ch.classList.toggle('dot',!!K.eye&&P.ads>.55); ch.style.opacity=P.alive?1:0; $('dmg').style.opacity=Math.max(0,$('dmg').style.opacity-dt*1.2); if((hudT-=dt)>0) return; hudT=.05; HUD.tick(); }
 
 /* ---------- battle builder ---------- */
-const FU=Object.keys(UNITS).filter(k=>!UNITS[k].boss);
+const FU=Object.keys(UNITS).filter(k=>!UNITS[k].boss&&!UNITS[k].spare);
 function clean(o){ try{ if(!o||typeof o!=='object') return null; const t=(v,n,d='')=>String(v??d).slice(0,n),u=v=>FU.includes(v)?v:'persian',N=(v,a,b)=>clamp(Math.round(+v)||a,a,b); const A=u(o.au),E=u(o.eu),E2=o.eu2==='none'?'none':u(o.eu2),at=['front','flanks','ring','rear'].includes(o.at)?o.at:'front',n1=N(o.en,10,4000),n2=N(o.en2,1,1500),cap=(k,n)=>UNITS[k].h>4?Math.min(n,24):k==='cannon'?Math.min(n,12):n; const mk=(t0,k,n,a,x={})=>({t:t0,u:k,n:Math.max(1,cap(k,n)),a,d:92,w:k==='cannon'?6:34,...(k==='cannon'?{gap:9,hold:1}:{}),...x});
     const g1=a=>at==='flanks'?[mk(a,E,n1/4|0,60),mk(a,E,n1/4|0,-60)]:at==='ring'?[mk(a,E,n1/2|0,0,{ring:1,d:78})]:at==='rear'?[mk(a,E,n1/4|0,0),mk(a+14,E,n1/4|0,180,{msg:'Behind you'})]:[mk(a,E,n1/2|0,0)];
     return {custom:1,src:{name:t(o.name,40,'Untitled battle'),year:t(o.year,16,'Once'),win:t(o.win,300),au:A,an:N(o.an,0,2500),eu:E,en:n1,eu2:E2,en2:n2,at,terrain:TERRAINS[o.terrain]?o.terrain:'plain',sky:SKIES[o.sky]?o.sky:'noon',cm:t(o.cm,30)},

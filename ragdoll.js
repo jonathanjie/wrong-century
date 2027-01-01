@@ -5,7 +5,7 @@
 // texture, one row per body, which the crowd shader reads. Rows below LIVE are moving; the rest hold bodies that have come to rest.
 const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,arrow:15,trunk:16,neck:17,leg:18,footL:26,footR:27}; // four horse legs follow, two bones each
 const RAG=(()=>{
-  const NB=28,W=NB*3,LIVE=48,ROWS=1024,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
+  const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
   const tex=RAGT.value=mkT(data,TALL),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
   let cost=0,share=1; // fewer bodies at once when a step takes too long
   const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),FAR=()=>gfx==='high'?75:gfx==='medium'?48:28;
@@ -99,9 +99,15 @@ const RAG=(()=>{
   const wipe=r=>{ for(const e of r.B){ for(let i=0,n=e.b.numColliders();i<n;i++) owner.delete(e.b.collider(i).handle); world.removeRigidBody(e.b); } free.push(r.slot); live.splice(live.indexOf(r),1); };
   // A body that has settled leaves the physics and keeps its pose. A later blast can wake it.
   function rest(r){
-    const s=r.s,row=next; next=next+1<ROWS?next+1:LIVE; const old=baked[row]; if(old) fallen(old);
+    const s=r.s,row=next; next=next+1<RING?next+1:LIVE; const old=baked[row]; if(old) fallen(old);
     s.lie={sp:r.sp,hang:r.hang,feet:r.feet,at:r.B.map(({b,p})=>{ const t=b.translation(),q=b.rotation(); return [p.b,V(t.x,t.y,t.z),new THREE.Quaternion(q.x,q.y,q.z,q.w)]; })};
-    data.copyWithin(row*W*4,r.slot*W*4,(r.slot+1)*W*4); const one=mkT(data.subarray(row*W*4,(row+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,row),one,tex); one.dispose(); s.rag=row; baked[row]=s; wipe(r); }
+    data.copyWithin(row*W*4,r.slot*W*4,(r.slot+1)*W*4); const one=mkT(data.subarray(row*W*4,(row+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,row),one,tex); one.dispose(); s.rag=row; baked[row]=s; learn(r,row); wipe(r); }
+  // Most of thousands die too far off for physics. They lie as men near you have come to lie: a few settled bodies of every kind are kept, up to
+  // RING rows are the real ones and the rows after them this small collection. Each is turned his own way and laid along the slope.
+  const lib={}; let shelf=RING; const tilt=(x,z,a)=>{ const c=Math.cos(a),n=Math.sin(a),e=.6; return [(H(x+n*e,z+c*e)-H(x-n*e,z-c*e))/2/e,(H(x+c*e,z-n*e)-H(x-c*e,z+n*e))/2/e]; };
+  function learn(r,row){ const s=r.s,L=lib[s.u]??=[]; if(L.length>5||shelf>=ROWS||s.d.h>4) return; const h=s.ay-ground(s.ax,s.az),[a,b]=tilt(s.ax,s.az,0); if(h>(r.sp.ride?.9:.3)||h<-.05||Math.hypot(a,b)>.13) return; const n=shelf++; data.copyWithin(n*W*4,row*W*4,(row+1)*W*4); const one=mkT(data.subarray(n*W*4,(n+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,n),one,tex); one.dispose(); L.push({row:n,h}); }
+  function lay(s){ if(s.late||s.air||s.rag>=0||s.d.h>4||!s.d.s||s.u==='cannon') return false; let L=lib[s.u]; if(!L||!L.length){ const ride=!!s.d.horse,two=/musket|rifle|mg|bow|pike/.test(s.d.s.weapon||''),K=Object.keys(lib).filter(u=>lib[u].length&&!!UNITS[u].horse===ride),k=K.find(u=>/musket|rifle|mg|bow|pike/.test(UNITS[u].s.weapon||'')===two)||K[0]; if(!k) return false; L=lib[k]; }
+    const e=L[Math.floor(s.seed*997)%L.length]; s.lib=true; s.rag=e.row; s.yaw=s.seed*81.7%6.2832; const[a,b]=tilt(s.x,s.z,s.yaw); s.pitch=-Math.atan(a); s.roll=Math.atan(b); s.ax=s.x; s.az=s.z; s.ay=s.y=H(s.x,s.z)+e.h; s.dt=9; s.done=true; return true; }
   function wake(s){ const l=s.lie; if(!l||!room()) return null; const m=new Map(l.at.map(a=>[a[0],a])); if(baked[s.rag]===s) baked[s.rag]=null; s.lie=null; const r=build(s,l.sp,p=>{ const a=m.get(p.b); return [a[1],a[2]]; },l.hang); r.feet=l.feet; r.split=0; if(l.sp.ride) part(r); write(r); return r; }
   const part=r=>{ for(const e of r.B) for(let i=0,n=e.b.numColliders();i<n;i++){ const sb=e.horse?r.hb:r.mb; e.b.collider(i).setCollisionGroups(grp(sb,0xffff&~sb&~r.wall)); } };
   function write(r){
@@ -140,5 +146,5 @@ const RAG=(()=>{
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
   function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
     let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  return {rehearse,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();

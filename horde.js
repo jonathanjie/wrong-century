@@ -103,7 +103,7 @@ const HORDE=(()=>{
   /* ---- places for men ---- */
   // A mesh drawn many times over, with ten numbers each: place and turn, pose row, looks, size, fade, lean.
   function pool(base,cap,m,order){ const o={n:0,cap:0,mesh:new THREE.Mesh(new THREE.InstancedBufferGeometry(),m),tri:base.index.count/3}; o.grow=n=>{ const a=new Float32Array(n*ST); if(o.a) a.set(o.a); o.a=a; o.cap=n; const g=new THREE.InstancedBufferGeometry(); for(const k in base.attributes) g.setAttribute(k,base.attributes[k]); g.setIndex(base.index); const b=o.ib=new THREE.InstancedInterleavedBuffer(a,ST,1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA',new THREE.InterleavedBufferAttribute(b,4,0)); g.setAttribute('iB',new THREE.InterleavedBufferAttribute(b,4,4)); g.setAttribute('iC',new THREE.InterleavedBufferAttribute(b,2,8)); g.instanceCount=0; o.mesh.geometry.dispose(); o.mesh.geometry=g; }; o.grow(cap);
-    o.put=(s,row,y,fade)=>{ if(o.n>=o.cap) o.grow(o.cap*2); const a=o.a,i=o.n++*ST; if(s.rag>=0){ a[i]=s.ax; a[i+1]=s.ay; a[i+2]=s.az; a[i+3]=0; a[i+4]=s.rag; a[i+6]=1; a[i+8]=a[i+9]=0; } else { a[i]=s.x; a[i+1]=y; a[i+2]=s.z; a[i+3]=s.yaw; a[i+4]=row; a[i+6]=s.sc; a[i+8]=s.pitch; a[i+9]=s.roll; } a[i+5]=s.seed*.999+(s.d.dye||0); a[i+7]=fade; };
+    o.put=(s,row,y,fade)=>{ if(o.n>=o.cap) o.grow(o.cap*2); const a=o.a,i=o.n++*ST; if(s.rag>=0&&!s.lib){ a[i]=s.ax; a[i+1]=s.ay; a[i+2]=s.az; a[i+3]=0; a[i+4]=s.rag; a[i+6]=1; a[i+8]=a[i+9]=0; } else { a[i]=s.x; a[i+1]=y; a[i+2]=s.z; a[i+3]=s.yaw; a[i+4]=s.lib?s.rag:row; a[i+6]=s.lib?1:s.sc; a[i+8]=s.pitch; a[i+9]=s.roll; } a[i+5]=s.seed*.999+(s.d.dye||0); a[i+7]=fade; };
     o.send=()=>{ o.mesh.visible=o.n>0; o.mesh.geometry.instanceCount=o.n; if(o.n){ o.ib.updateRange.offset=0; o.ib.updateRange.count=o.n*ST; o.ib.needsUpdate=true; } }; o.mesh.frustumCulled=false; o.mesh.receiveShadow=true; o.mesh.visible=false; if(order) o.mesh.renderOrder=order; scene.add(o.mesh); return o; }
   const drop=o=>{ scene.remove(o.mesh); o.mesh.geometry.dispose(); };
 
@@ -181,8 +181,8 @@ const HORDE=(()=>{
     const most=(gfx==='high'?[300e3,190e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3]).map(v=>v*PERF.ease); for(const k in crew){ const q=crew[k]; a3+=q.near[2].count*q.near[2].geometry.tri; if(q.light) a4+=q.light[0].n*q.light[0].tri; } const pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
     PERF.rings(types); ANIM.end(); }
   // One man into a detailed body's list.
-  function near(m,s,pr,y){ const i=m.count++,a=m.instanceMatrix.array,o=i*16,B=m.geometry.attributes.iB.array,k=s.sc,look=s.seed*.999+(s.d.dye||0);
-    if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; B[i*2]=10+s.rag; B[i*2+1]=look; return; }
+  function near(m,s,pr,y){ const i=m.count++,a=m.instanceMatrix.array,o=i*16,B=m.geometry.attributes.iB.array,k=s.lib?1:s.sc,look=s.seed*.999+(s.d.dye||0);
+    if(s.lib) pr=s.rag; else if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; B[i*2]=10+s.rag; B[i*2+1]=look; return; }
     if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     const cy=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll); // yaw * pitch * roll, scaled
     a[o]=k*(cy*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy*sp*sr); a[o+3]=0; a[o+4]=k*(-cy*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1; B[i*2+1]=look; if(pr>=0){ B[i*2]=10+pr; return; }

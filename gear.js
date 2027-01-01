@@ -278,11 +278,12 @@ const GEAR=(()=>{
     const q0=b.q; b.q=mn(b.q,1); b.ox=-.22; b.oz=-.05; units.man(b,crew('spear')); b.ox=.28; b.oz=-.62; units.man(b,crew('bow')); b.oy=o; b.ox=b.oz=0; b.q=q0; }
 
   /* ---- field gun ---- */
+  const GUNNERS=[[1.25,-.3],[-1.25,-.5],[.9,-1.6]]; // where the crew stands
   function cannon(b,s){ const hi=b.q>1,el=.08,Y=.98,G=0x59664c,bz=z=>[0,Y+(z-.1)*sin(el),z]; const pr=[[-.72,.02],[-.71,.045],[-.66,.05],[-.63,.035],[-.6,.12],[-.585,.165],[-.5,.168],[-.49,.15],[-.1,.142],[-.09,.155],[-.05,.155],[-.04,.136],[.35,.126],[.36,.137],[.4,.137],[.41,.118],[1.02,.1],[1.06,.112],[1.12,.132],[1.17,.128],[1.178,.06]]; tube(b,pr.map(p=>bz(p[0])),t=>pr[Math.round(t*(pr.length-1))][1],{part:9,col:BRONZE,n:hi?20:10,uv:(u,v)=>{ const i=Math.round(v*(pr.length-1)); return [pr[i][1]>.15||i>17?.6:.2,i<5?.4:.15]; }}); disc(b,bz(1.179),[0,sin(el),1],.061,[[1,0x040404]]); tube(b,[[-.24,Y-.01,.02],[.24,Y-.01,.02]],.05,{part:9,col:BRONZE,n:hi?10:6}); for(const g of[1,-1]) if(hi) tube(b,curve([bz(-.3).map((v,j)=>v+[g*.05,.13,0][j]),bz(-.25).map((v,j)=>v+[g*.055,.2,0][j]),bz(-.12).map((v,j)=>v+[g*.055,.2,0][j]),bz(-.07).map((v,j)=>v+[g*.05,.13,0][j])],3),.014,{part:9,col:BRONZE,n:6});
     for(const g of[1,-1]){ const pts=[[.42,.99],[.1,1.0],[-.3,.9],[-.9,.62],[-1.6,.28],[-2.0,.12],[-2.12,.1],[-2.1,.0],[-1.7,.04],[-.9,.34],[-.2,.58],[.38,.66]],c=[g*.215,0,0]; const top=pts.slice(0,7),bot=pts.slice(6).reverse(); for(const f of[1,-1]) sheet(b,6,1,(u,v,i)=>{ const A=top[i],B=bot[mn(5,i)]||bot[5],p=v?(i===6?pts[7]:bot[i]):A; return [g*(.215-.05*sm(0,-2,p[0]))+f*.035,p[1],p[0]]; },{part:9,col:G,m:12,uv:(u,v)=>at(S.wood,v*.3,u),c:[g*.2-f,0,0]}); for(const E of[top,bot]) sheet(b,E.length-1,1,(u,v,i)=>[g*(.215-.05*sm(0,-2,E[i][0]))+(v*2-1)*.035,E[i][1],E[i][0]],{part:9,col:G,m:12,uv:(u,v)=>at(S.wood,v*.2,u),c:E===top?[0,-3,-1]:[0,3,-1]}); tube(b,[[g*.253,.985,.08],[g*.253,.78,.06],[g*.253,.62,.08]],.022,{part:9,col:IRON,n:4,flat:.3,up:[1,0,0]});
       const X=g*.72,R=.66,wy=.66; rimW(b,X,wy,.1,R-.055,.036,.05,G,hi); rimW(b,X,wy,.1,R-.002,.037,.007,IRON,hi,1); for(let i=0;i<(hi?12:8);i++){ const a=i/(hi?12:8)*2*PI; tube(b,[[X,wy+cos(a)*.08,.1+sin(a)*.08],[X+g*.02,wy+cos(a)*(R-.09),.1+sin(a)*(R-.09)]],t=>.028-.007*t,{part:9,col:G,m:12,tile:S.wood,n:hi?6:4}); } tube(b,[[X-g*.15,wy,.1],[X-g*.06,wy,.1],[X+g*.06,wy,.1],[X+g*.14,wy,.1]],t=>[.075,.1,.1,.06][Math.round(t*3)],{part:9,col:G,m:12,tile:S.wood,n:hi?12:7}); tube(b,[[X+g*.12,wy,.1],[X+g*.165,wy,.1]],.062,{part:9,col:IRON,n:hi?10:6}); disc(b,[X+g*.166,wy,.1],[g,0,0],.06,[[1,0x39342e]]); }
     tube(b,[[-.62,.66,.1],[.62,.66,.1]],.055,{part:9,col:G,m:12,tile:S.wood,n:4,a0:PI/4}); for(const z of[-.6,-1.3]) tube(b,[[-.2,.5+(z+.6)*.42,z],[.2,.5+(z+.6)*.42,z]],.04,{part:9,col:G,m:12,tile:S.wood,n:4}); tube(b,[[.0,.72,-.62],[0,.86,-.58]],.016,{part:9,col:IRON,n:6});
-    for(const[x,z]of[[1.25,-.3],[-1.25,-.5],[.9,-1.6]]){ b.ox=x; b.oz=z; units.man(b,{...s,kit:'cannon',weapon:null}); } b.ox=b.oz=0; }
+    if(s) for(const[x,z]of GUNNERS){ b.ox=x; b.oz=z; units.man(b,{...s,kit:'cannon',weapon:null}); } b.ox=b.oz=0; }
   function rimW(b,X,Y,Z,r,w,t,col,hi,metal){ const n=hi?36:16; for(const[q0,q1,c]of[[[1,-1],[1,1],0],[[-1,1],[-1,-1],1],[[-1,1],[1,1],2],[[1,-1],[-1,-1],3]]) sheet(b,n,1,(u,v)=>{ const a=u*2*PI,q=v?q1:q0,R=r+q[1]*t; return [X+q[0]*w,Y+cos(a)*R,Z+sin(a)*R]; },{wrap:1,part:9,col,c:[c===0?X-9:c===1?X+9:X,Y,Z],...(metal?{uv:()=>[.5,.5]}:{m:12,uv:(u,v)=>at(S.wood,v*.3,tri(u*6))}),flip:c===3}); }
 
   /* ---- the far level: the same outlines and colours from a few triangles, so nothing changes shape as it comes closer ---- */
@@ -328,6 +329,6 @@ const GEAR=(()=>{
     if(W==='bow') bow(b,s.kit==='longbow'||s.kit==='narcher',0); if(W==='musket') musket(b);
   }
   const units={man:(b,s)=>dress(b,s)};
-  return {man,far,elephant,cannon,saddle,horseMesh,horseHead};
+  return {GUNNERS,man,far,elephant,cannon,saddle,horseMesh,horseHead};
 })();
 function dress(b,s){ man(b,s); } // the whole soldier, from units.js
