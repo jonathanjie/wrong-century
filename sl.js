@@ -3,7 +3,8 @@
 // to a graphics driver: it is read once, turned into three's shading nodes (TSL), and three writes WGSL for WebGPU or GLSL for WebGL 2
 // from the same graph. So there is one set of shaders, and it can be edited as before.
 // What is understood: #ifdef/#else/#endif, uniform/attribute/varying/const/plain globals, functions (in, out, inout), float/int/bool/vec/mat,
-// swizzles, ?:, if/else, for with a fixed count, break, discard, early return. Not understood: arrays, structs, while, overloaded functions.
+// swizzles, ?:, if/else, for with a fixed count, break, continue, discard, early return, uniform arrays,
+// and the light structures that lights_fragment_end works with. Not understood: other arrays and structs, while, overloaded functions.
 window.makeSL=(THREE,TSL)=>{
   /* ---------- reading ---------- */
   const TYPES=new Set('void float int uint bool vec2 vec3 vec4 ivec2 ivec3 ivec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 sampler2D'.split(' ')),QUAL=new Set(['highp','mediump','lowp','in','out','inout','const']);
@@ -29,14 +30,14 @@ window.makeSL=(THREE,TSL)=>{
     const decl=()=>{ const q=[]; while(QUAL.has(I())) q.push(id()); const ty=id(),v=[]; do{ const n=id(); v.push({n,x:take('=')?asg():null}); }while(take(',')); need(';'); return {k:'decl',ty,v,c:q.includes('const')}; };
     const body=()=>is('{')?block():[stmt()].flat(), block=()=>{ need('{'); const o=[]; while(!take('}')){ const s=stmt(); if(s) o.push(s); } return o; };
     const stmt=()=>{ if(take(';')) return null; if(is('{')) return {k:'block',b:block()}; const i=I();
-      if(i&&(QUAL.has(i)||TYPES.has(i)&&t[k+1]?.i)) return decl();
+      if(i&&i!=='return'&&i!=='else'&&(QUAL.has(i)||t[k+1]?.i)) return decl();
       if(i==='if'){ k++; need('('); const c=expr(); need(')'); const a=body(); let b=null; if(I()==='else'){ k++; b=body(); } return {k:'if',c,a,b}; }
       if(i==='for'){ k++; need('('); const d=decl(),c=expr(); need(';'); const s=expr(); need(')'); return {k:'for',d,c,s,b:body()}; }
-      if(i==='return'){ k++; const e=is(';')?null:expr(); need(';'); return {k:'ret',e}; } if(i==='break'||i==='discard'){ k++; need(';'); return {k:i}; }
+      if(i==='return'){ k++; const e=is(';')?null:expr(); need(';'); return {k:'ret',e}; } if(i==='break'||i==='continue'||i==='discard'){ k++; need(';'); return {k:i}; }
       const e=expr(); need(';'); return {k:'x',e}; };
     const out={uniform:{},attribute:{},varying:{},glob:[],fn:{}};
     while(k<t.length){ if(take(';')) continue; const i=I(); if(i==='precision'){ while(!take(';')) k++; continue; }
-      if(i==='uniform'||i==='attribute'||i==='varying'){ k++; while(QUAL.has(I())) k++; const ty=id(); do out[i][id()]=ty; while(take(',')); need(';'); continue; }
+      if(i==='uniform'||i==='attribute'||i==='varying'){ k++; while(QUAL.has(I())) k++; const ty=id(); do{ const n=id(); out[i][n]=ty; if(take('[')){ out[i][n]+='['+expr().v+']'; need(']'); } }while(take(',')); need(';'); continue; }
       const s=k; let c=false; while(QUAL.has(I())){ if(I()==='const') c=true; k++; } const ty=id(),n=id(); if(take('(')){ const a=[]; if(!take(')')){ if(I()==='void'&&t[k+1]?.p===')') k++; else do{ let io=''; while(QUAL.has(I())){ const q=id(); if(q==='out'||q==='inout') io=q; } const ty=id(); a.push({ty,n:id(),io}); }while(take(',')); need(')'); } if(take(';')) continue; out.fn[n]={n,ty,a,b:block()}; } else { k=s; out.glob.push(decl()); } }
     return out; }
 
@@ -72,21 +73,21 @@ window.makeSL=(THREE,TSL)=>{
         if(s.k==='if'&&i<b.length-1&&ends(s.a)&&s.a.at(-1).k==='ret'){ s={k:'if',c:s.c,a:s.a,b:[...(s.b||[]),...b.slice(i+1)]}; this.stmt(s,sc,ret); return; }
         this.stmt(s,sc,ret); if(s.k==='ret') return; } }
     stmt(s,sc,ret){ const top=sc[sc.length-1]; switch(s.k){
-      case'decl': for(const v of s.v){ const x=v.x?this.ex(v.x,sc):null; top.set(v.n,s.c&&num(x)?x:TSL[s.ty](x===null?0:num(x)?x.v:x).toVar()); } return;
-      case'x': this.ex(s.e,sc); return; case'block': this.block(s.b,sc,ret); return; case'discard': TSL.Discard(); return; case'break': TSL.Break(); return;
+      case'decl': for(const v of s.v){ if(!TYPES.has(s.ty)){ if(s.ty!=='IncidentLight') throw Error('shader text: unknown kind '+s.ty); top.set(v.n,{struct:{color:TSL.vec3(0).toVar(),direction:TSL.vec3(0).toVar()}}); continue; } const x=v.x?this.ex(v.x,sc):null; top.set(v.n,s.c&&num(x)?x:TSL[s.ty](x===null?0:num(x)?x.v:x).toVar()); } return;
+      case'x': this.ex(s.e,sc); return; case'block': this.block(s.b,sc,ret); return; case'discard': TSL.Discard(); return; case'break': TSL.Break(); return; case'continue': TSL.Continue(); return;
       case'ret': if(s.e&&ret) ret.assign(N(this.ex(s.e,sc))); return;
       case'if':{ const c=this.ex(s.c,sc); if(num(c)){ if(c.v) this.block(s.a,sc,ret); else if(s.b) this.block(s.b,sc,ret); return; } const q=TSL.If(c,()=>{ this.block(s.a,sc,ret); }); if(s.b&&s.b.length) q.Else(()=>{ this.block(s.b,sc,ret); }); return; }
-      case'for':{ const v=s.d.v[0],a=this.ex(v.x,sc),e=this.ex(s.c.b,sc); let br=false; walk(s.b,q=>{ if(q.k==='break') br=true; }); if(!num(a)||!num(e)) throw Error('shader text: a loop needs a fixed count'); const end=s.c.o==='<='?e.v+1:e.v;
+      case'for':{ const v=s.d.v[0],a=this.ex(v.x,sc),e=this.ex(s.c.b,sc); let br=false; walk(s.b,q=>{ if(q.k==='break'||q.k==='continue') br=true; }); if(!num(a)||!num(e)) throw Error('shader text: a loop needs a fixed count'); const end=s.c.o==='<='?e.v+1:e.v;
         if(!br&&end-a.v<=4){ for(let i=a.v;i<end;i++) this.block(s.b,[...sc,new Map([[v.n,C(i,'int')]])],ret); return; }
         TSL.Loop({start:TSL.int(a.v),end:TSL.int(end),type:'int',condition:'<'},({i})=>{ this.block(s.b,[...sc,new Map([[v.n,i]])],ret); }); return; } } }
     ex(e,sc){ switch(e.k){
       case'num': return C(e.v,e.t); case'id': return this.look(e.n,sc);
-      case'mem': return N(this.ex(e.e,sc))[e.n]; case'idx':{ const a=N(this.ex(e.e,sc)),i=this.ex(e.q,sc); return a.element(num(i)?i.v:i); }
+      case'mem':{ const a=N(this.ex(e.e,sc)); return a.struct?a.struct[e.n]:a[e.n]; } case'idx':{ const a=N(this.ex(e.e,sc)),i=this.ex(e.q,sc); if(a.arr) return a.arr[i.v]; return a.element(num(i)?i.v:i); }
       case'un':{ const a=this.ex(e.e,sc); if(num(a)) return C(e.o==='-'?-a.v:!a.v,a.t); return e.o==='-'?a.negate():a.not(); }
       case'bin':{ const a=this.ex(e.a,sc),b=this.ex(e.b,sc); if(num(a)&&num(b)) return fold(e.o,a,b); return N(a)[OP[e.o]](N(b)); }
       case'cond':{ const c=this.ex(e.c,sc); if(num(c)) return this.ex(c.v?e.a:e.b,sc); return TSL.select(c,N(this.ex(e.a,sc)),N(this.ex(e.b,sc))); }
       case'seq': this.ex(e.a,sc); return this.ex(e.b,sc);
-      case'asg':{ const r=this.ex(e.r,sc),l=this.ex(e.l,sc); if(num(l)) throw Error('shader text: cannot change '+root(e.l)); l.assign(e.o?l[OP[e.o]](N(r)):N(r)); return l; }
+      case'asg':{ const r=this.ex(e.r,sc),l=this.ex(e.l,sc); if(l===undefined) return r; if(num(l)) throw Error('shader text: cannot change '+root(e.l)); l.assign(e.o?l[OP[e.o]](N(r)):N(r)); return l; }
       case'call': return this.call(e,sc); } }
     call(e,sc){ const n=e.n,f=this.ast.fn[n];
       if(f){ if(this.isPure(n)) return this.shared(n)(...e.q.map(a=>N(this.ex(a,sc)))); const w=this.written(f),m=new Map(); f.a.forEach((p,i)=>{ const a=this.ex(e.q[i],sc); m.set(p.n,p.io?a:p.ty==='sampler2D'?a:w.has(p.n)||!num(a)?TSL[p.ty](num(a)?a.v:a).toVar():a); }); return this.callBody(f,m); }
@@ -103,7 +104,10 @@ window.makeSL=(THREE,TSL)=>{
   /* ---------- values the game changes while it runs ---------- */
   const UN=new WeakMap(),blank=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1); blank.needsUpdate=true;
   const MK={vec2:()=>new THREE.Vector2(),vec3:()=>new THREE.Vector3(),vec4:()=>new THREE.Vector4()};
-  function uni(o,ty){ let u=UN.get(o); if(u) return u;
+  function uni(o,ty){ let u=UN.get(o); if(u) return u; const many=/^(\w+)\[(\d+)\]$/.exec(ty);
+    if(many){ const n=+many[2],k=many[1]; if(k==='sampler2D') u={arr:Array.from({length:n},(_,i)=>uni({get value(){ return o.value[i]; }},k))};
+      else { const w=k==='float'?1:+k[3],V=Array.from({length:n},()=>w>1?MK[k]():0); u=TSL.uniformArray(V,k); const up=u.update; u.update=function(f){ const q=o.value; for(let i=0;i<n;i++) if(w===1) V[i]=q[i]; else if(typeof q[0]==='number') V[i].fromArray(q,i*w); else if(q[i]) V[i].copy(q[i]); return up.call(this,f); }; }
+      UN.set(o,u); return u; }
     if(ty==='sampler2D'){ const t=TSL.uniformTexture(o.value||blank); t.onRenderUpdate(()=>o.value||blank); const f=TSL.uniform(new THREE.Vector2(1,0)).onRenderUpdate((_,n)=>{ const q=o.value,b=q&&(q.isRenderTargetTexture||q.isDepthTexture); n.value.set(b?-1:1,b?1:0); }); // pictures drawn here have their first row at the top; shader text counts from the bottom
       u={t,at:v=>{ v=N(v); return TSL.vec2(v.x,v.y.mul(f.x).add(f.y)); },smp:o.depth?s=>TSL.vec4(s,0,0,1):s=>s}; }
     else if(MK[ty]){ const v=MK[ty](); u=TSL.uniform(v).onRenderUpdate(()=>{ const q=o.value; if(!q) return; if(q.isColor) v.set(q.r,q.g,q.b); else v.copy(q); }); }

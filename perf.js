@@ -16,8 +16,8 @@ const PERF=(()=>{
       if(d<1e9){ t.m.visible=true; t.m.geometry=d<9?t.near:t.far; } } }
   sunL.shadow.camera.layers.enable(1); // layer 1 is seen only by the sun's shadow camera: the simpler bodies that throw the shadows (crowd.js)
   // Keep the triangles in the two finest bodies under a budget by drawing their rings in when men crowd round.
-  const BUD=()=>gfx==='high'?[650e3,700e3]:gfx==='medium'?[300e3,350e3]:[110e3,150e3];
-  function rings(types){ const b=BUD(),sum=[0,0]; for(const k in types) for(let i=0;i<2;i++) sum[i]+=types[k][i].count*types[k][i].geometry.attributes.position.count/3; [near,mid].forEach((r,i)=>{ const w=clamp(r.k*Math.sqrt(b[i]/Math.max(1,sum[i])),.3,1); r.k+=(w-r.k)*(w<r.k?.25:.03); }); }
+  const BUD=()=>gfx==='high'?[520e3,560e3]:gfx==='medium'?[240e3,260e3]:[75e3,75e3];
+  function rings(types){ const b=BUD(),sum=[0,0]; for(const k in types) for(let i=0;i<2;i++) sum[i]+=types[k][i].count*types[k][i].geometry.tri; [near,mid].forEach((r,i)=>{ const w=clamp(r.k*Math.sqrt(b[i]/Math.max(1,sum[i])),i?.22:.27,1); r.k+=(w-r.k)*(w<r.k?.25:.03); }); }
   // Draw everything once, hidden things included, so no shader is built in the middle of a fight.
   const done=new Set(),name=()=>[battle.terrain,battle.sky,gfx].join(); function show(f){ const off=[],cull=[],cnt=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight){ off.push(o); o.visible=true; } if(o.isMesh&&o.frustumCulled){ cull.push(o); o.frustumCulled=false; } if(o.isInstancedMesh&&!o.count){ cnt.push(o); o.count=1; } }); try{ return f(); } finally{ for(const o of off) o.visible=false; for(const o of cull) o.frustumCulled=true; for(const o of cnt) o.count=0; } }
   function warm(){ const k=name(); if(done.has(k)) return; done.add(k); show(draw); }

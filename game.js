@@ -10,7 +10,7 @@ function soldier(u,side,x,z,yaw,w){ const d=UNITS[u]; return {u,d,side,x,y:0,z,h
 function formation(u,n,cols,gap){ const d=UNITS[u],g=gap||(d.h>4?7:d.h>2.3?2.3:1.25),o=[]; for(let i=0;i<n;i++){ const r=i/cols|0,inRow=Math.min(cols,n-r*cols); o.push([((i%cols)-(inRow-1)/2)*g+rnd(-.18,.18),-r*g*1.15+rnd(-.2,.2)]); } return o; }
 function loadBattle(b){
   battle=b; setSky(b.sky); setLand(b); clearMarks(); men=[]; waves=[]; shots=[]; shells=[]; timers=[]; boss=null; time=0; slow=1; concuss=0; shake=0;
-  PERF.clear(); CROWD.clear();
+  PERF.clear(); types={};
   const q=SCALE(),L=LANE();
   for(const a of b.allies) for(const[fx,fz]of formation(a.u,Math.max(4,Math.round(a.n*q)),a.w)){ const s=soldier(a.u,0,fx,fz+(b.terrain==='hill'?-6:b.advance?2:6),0); s.st='hold'; men.push(s); }
   if(b.id==='cannae'||b.waves.some(w=>w.ring)) men.forEach((s,i)=>{ const a=i*2.4,r=Math.sqrt(i+18)*1.15; s.x=s.hx=Math.sin(a)*r; s.z=s.hz=Math.cos(a)*r; s.yaw=s.hd=a; });
@@ -20,8 +20,7 @@ function loadBattle(b){
     if(w.ring) for(let i=0;i<n;i++){ const a=i/n*6.283,d=w.d+rnd(-4,4); men.push(soldier(w.u,1,Math.sin(a)*d,Math.cos(a)*d,a+Math.PI,W)); }
     else { const a=(w.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a); for(const[fx,fz]of formation(w.u,n,w.w||20,w.gap)){ const d=w.d-fz,x=sa*d-ca*fx,z=ca*d+sa*fx; men.push(soldier(w.u,1,clamp(x,-L,L),z,a+Math.PI,W)); } } }
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t*.8-shift)<Math.abs(p.t-bd.t*.8-shift)?w:p,waves[0]); boss=soldier(bd.u,1,Math.sin(a)*bd.d,Math.cos(a)*bd.d,a+Math.PI,W); boss.boss=bd.name; men.push(boss); }
-  const cnt={}; for(const s of men) cnt[s.u]=(cnt[s.u]||0)+1;
-  CROWD.load(cnt); // crowd.js
+  HORDE.load(new Set([...men.map(s=>s.u),...b.waves.map(w=>w.u)])); // bodies for every kind of soldier who will come; more men may join at any time
   muster(); clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0}; for(const w of waves) if(w.t<=0) arrive(w);
 }
@@ -107,7 +106,7 @@ function stepMan(s,i,dt){
   const cr=s.st==='cower'?.95:s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2+(s.up>.1&&v>.3?.3:0); s.cr=lerp(s.cr,cr,1-Math.exp(-dt*9)); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,1-Math.exp(-dt*8));
   if(army[1].broke&&!s.side&&s.st!=='flee'){ s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
 }
-// crowdDraw, which puts the men on the screen, is in crowd.js.
+// crowdDraw, which puts everybody on the screen, is in horde.js.
 
 /* ---------- arrows, balls, cannon ---------- */
 const AR=new THREE.InstancedMesh(new THREE.CylinderGeometry(.014,.014,.85,4).rotateX(1.5708),new THREE.MeshStandardMaterial({color:0x6b5032}),700); AR.frustumCulled=false; scene.add(AR);

@@ -43,13 +43,13 @@ Object.assign(skyMat.uniforms,HZ); skyMat.fragmentShader=skyMat.fragmentShader.r
 
 // Ground colours for each sky: living grass, dry grass, how much is dry, bare earth tint.
 const PAL={dawn:[[.1,.105,.045],[.25,.195,.105],.62,[1,.95,.84],1.95,.9],noon:[[.1,.115,.04],[.27,.215,.11],.6,[.98,.9,.76],1.95,.8],dust:[[.12,.11,.05],[.27,.205,.105],.74,[1,.9,.72],2.05,.75],overcast:[[.07,.095,.032],[.17,.145,.07],.34,[.95,.95,.95],2.5,.65],rain:[[.06,.07,.033],[.115,.1,.06],.42,[1,.97,.93],2.3,.75],smoke:[[.085,.1,.036],[.21,.17,.09],.5,[1,.94,.84],2.0,.8],snow:[[.1,.105,.06],[.2,.17,.11],.6,[1,1,1],2.3,.8]};
-let EXPO=1.5;
+let EXPO=1.5,hazeD=0;
 function lookSky(k,s,D,b,hz){ if(s.rain) sunL.intensity*=.5; const d=sunL.userData.d,ex=s.ex||1,A=[0,0,0],S=[0,0,0],M=[0,0,0]; let wa=0,ws=0,n=0;
   for(let y=27;y<32;y++) for(let x=0;x<128;x++){ const i=(y*128+x)*4,e=Math.pow(2,b[i+3]-136),c=Math.cos((x/128-D.u)*6.28318),w=Math.max(0,c)**2,v=Math.max(0,-c)**2; for(let j=0;j<3;j++){ const q=b[i+j]*e; S[j]+=q*w; A[j]+=q*v; M[j]+=q; } ws+=w; wa+=v; n++; }
   const h=[hz.r,hz.g,hz.b].map(v=>v*ex*(k==='smoke'?.76:.92)),r=(Q,w,j)=>h[j]*clamp(Q[j]/w/(M[j]/n),.62,1.3); const set=(u,a)=>{ [u.value.x,u.value.y,u.value.z]=a; }; set(HZ.hzA,[0,1,2].map(j=>r(A,wa,j))); set(HZ.hzS,[0,1,2].map(j=>r(S,ws,j))); set(HZ.hzD,[d.x,d.y,d.z]);
   const g=new THREE.Color(s.sun).multiplyScalar(s.rain||k==='overcast'||k==='snow'?.08:clamp(1.15-d.y,.25,1)*.9); set(HZ.hzG,[g.r,g.g,g.b]);
   const p=PAL[k]||PAL.noon; gU.lush.value.fromArray(p[0]); gU.dryC.value.fromArray(p[1]); gU.dryK.value=p[2]; gU.earth.value.fromArray(p[3]);
-  EXPO=renderer.toneMappingExposure=p[4]; scene.fog.density*=p[5]||1; const l=pMat.uniforms; l.amb.value.copy(hz).lerp(mC.setScalar((hz.r+hz.g+hz.b)/3),.6).multiplyScalar(.55*ex); }
+  EXPO=renderer.toneMappingExposure=p[4]; scene.fog.density*=p[5]||1; hazeD=scene.fog.density; const l=pMat.uniforms; l.amb.value.copy(hz).lerp(mC.setScalar((hz.r+hz.g+hz.b)/3),.6).multiplyScalar(.55*ex); }
 
 /* ---------- what the battle leaves on the ground ---------- */
 // A map of the field that is painted on as the fight goes: r = blood, g = scorching, b = trampling, a = crater depth. The ground and the grass both read it.
@@ -74,9 +74,11 @@ function hang(x,y,z,c,s,n){ for(let i=0;i<n;i++) puff(x+rnd(-s,s)*.5,y+rnd(0,1),
 /* ---------- air over the field ---------- */
 // Feet wear the ground and raise dust; guns leave a bank of smoke. A few men are sampled each frame, never all of them.
 let trod=-1,trodI=0;
+const bank=()=>{ const c=DUST(),f=scene.fog.color,l=pMat.uniforms.light.value,m=(d,f,l)=>d*1.1+.45*f/Math.max(.05,l); return [Math.min(.98,m(c[0],f.r,l.r)),Math.min(.98,m(c[1],f.g,l.g)),Math.min(.98,m(c[2],f.b,l.b))]; }; // dust seen from afar has taken on the light of the sky behind it
 function battlefieldAir(dt){ if(!men.length) return; if(trod<0){ trod=0; for(const s of men) if(s.st!=='wait'&&s.st!=='gone') for(let i=0;i<2;i++) stain(s.x+rnd(-1,1),s.z+rnd(-1,1),rnd(1.4,3),0,0,.13,0); }
-  const Q=gfx==='high'?1:gfx==='medium'?.6:.3,wet=gU.wet.value>0||T.snow,n=Math.ceil(men.length*dt*.5); for(let i=0;i<n;i++){ const s=men[trodI=(trodI+1)%men.length]; if(s.st==='dead'||s.st==='gone'||s.st==='wait') continue; if(s.stride>.3){ stain(s.x+rnd(-.5,.5),s.z+rnd(-.5,.5),rnd(.8,1.9)*(s.d.h>2?1.6:1),0,0,.1,0);
-      if(!wet&&Math.random()<.3*Q) puff(s.x,s.y+.15,s.z,-Math.sin(s.yaw)*.5,rnd(.15,.5),-Math.cos(s.yaw)*.5,{c:DUST(),s:rnd(.7,1.5)*(s.d.h>2?1.7:1),gr:rnd(.5,.9),l:rnd(2.5,5),a:rnd(.1,.2),k:.9}); } }
+  const Q=gfx==='high'?1:gfx==='medium'?.6:.3,wet=gU.wet.value>0||T.snow,cx=camera.position.x,cz=camera.position.z,n=Math.min(26,Math.ceil(men.length*dt*.5)),thin=Math.min(1,900/men.length); for(let i=0;i<n;i++){ const s=men[trodI=(trodI+1)%men.length]; if(s.st==='dead'||s.st==='gone'||s.st==='wait') continue; if(s.stride>.3){ stain(s.x+rnd(-.5,.5),s.z+rnd(-.5,.5),rnd(.8,1.9)*(s.d.h>2?1.6:1),0,0,.1,0); if(wet) continue; const d=Math.hypot(s.x-cx,s.z-cz),big=s.d.h>2;
+      if(d<48){ if(Math.random()<.3*Q*Math.max(.35,thin)) puff(s.x,s.y+.15,s.z,-Math.sin(s.yaw)*.5,rnd(.15,.5),-Math.cos(s.yaw)*.5,{c:DUST(),s:rnd(.7,1.5)*(big?1.7:1),gr:rnd(.5,.9),l:rnd(2.5,5),a:rnd(.1,.2),k:.9}); }
+      else if(Math.random()<(big?.16:.075)*Q) puff(s.x+rnd(-3,3),s.y+rnd(.6,2.6),s.z+rnd(-3,3),rnd(-.1,.5),rnd(.1,.4),rnd(-.2,.2),{c:bank(),s:rnd(5,9)*(big?1.3:1),gr:rnd(.6,1.1),l:rnd(7,13),a:rnd(.13,.24)*(big?1.2:1),k:.25}); } } // a marching column raises a bank of dust that hangs over it
   const k=battle.sky; if(k==='smoke'||k==='dust'){ if(Math.random()<dt*4*Q){ const g=k==='smoke'&&men.filter(s=>s.shotAt>time-20),s=g&&g.length?pick(g):null,a=rnd(6.28),r=rnd(22,105),x=s?s.x+rnd(-6,6):Math.cos(a)*r,z=s?s.z+rnd(-6,6):Math.sin(a)*r; if(Math.hypot(x-camera.position.x,z-camera.position.z)>14) puff(x,H(x,z)+rnd(.6,2),z,rnd(.2,1),rnd(.04,.2),rnd(-.2,.2),{c:k==='dust'?DUST():[.42,.415,.4],s:rnd(4,8),gr:rnd(.3,.7),l:rnd(9,17),a:rnd(.1,.18),k:.08}); } } }
 
 // Puffs of smoke and dust: lit from the sun's side, brighter against the sun, torn at the edges, and hazed by distance.
@@ -90,7 +92,7 @@ pMat.fragmentShader=`varying vec4 c; varying vec3 hz; varying vec2 r; uniform ve
   #include <tonemapping_fragment>
   #include <encodings_fragment>
  }`; pMat.needsUpdate=true;
-function lookFrame(dt){ HZ.hzY.value=camera.position.y; pMat.uniforms.sV.value.copy(sunL.userData.d).transformDirection(camera.matrixWorldInverse); pMat.uniforms.fd.value=scene.fog.density; pMat.uniforms.light.value.copy(sunL.color).multiplyScalar(.25+sunL.intensity*.42); battlefieldAir(dt); paintScars(dt); }
+function lookFrame(dt){ HZ.hzY.value=camera.position.y; { const h=camera.position.y-H(camera.position.x,camera.position.z); scene.fog.density=hazeD*(1-.42*ease(12,45,h)); } /* from the air you look down through less of it */ pMat.uniforms.sV.value.copy(sunL.userData.d).transformDirection(camera.matrixWorldInverse); pMat.uniforms.fd.value=scene.fog.density; pMat.uniforms.light.value.copy(sunL.color).multiplyScalar(.25+sunL.intensity*.42); battlefieldAir(dt); paintScars(dt); }
 
 /* ---------- ground ---------- */
 Object.assign(gU,{tN:{value:NT},tS:{value:null},lush:{value:new THREE.Color()},dryC:{value:new THREE.Color()},dryK:{value:.5},earth:{value:new THREE.Color(1,1,1)},snowy:{value:0},hq:{value:1}});

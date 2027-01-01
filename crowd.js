@@ -1,74 +1,87 @@
 // The army as the graphics processor sees it.
 //
 // THE MAN RECORD. Sixteen 32-bit floats for each man, one after another, in the order of the list `men`. Whoever moves the men fills
-// these (now crowdDraw below; any other program may write straight into the same memory, see CROWD.use) and nothing else is needed:
+// these (now HORDE.draw in horde.js; any other program may write straight into the same memory, see CROWD.use). Nothing else is needed:
 //    0  x            4  yaw  (turn about the upright, radians)     8  phase of the walk (radians)   12  fear 0..1 (arms raised)
 //    1  y (feet)     5  pitch (falls forward)                      9  length of stride              13  pose row, or -1
-//    2  z            6  roll                                      10  blow 0..1                     14  kind of soldier: CROWD.kind(u)
-//    3  size         7  looks: seed (0..0.999) + dye (whole)      11  crouch 0..1                   15  0 = not drawn, 1 = drawn
+//    2  z            6  roll                                      10  blow 0..1                     14  kind of soldier: CROWD.id(name)
+//    3  size         7  looks: seed (0..0.999) + dye (whole)      11  crouch 0..1                   15  0 not drawn, 1 drawn, 2 lying down
 // A pose row is a line of bone matrices in RAG.tex: below 48 a body falling now, to 1024 a fallen one, then posed men, then the distant
 // poses of each kind. With row -1 the body is posed from 8..12 by the shader. A fallen body (row < 1024) stands at yaw, pitch, roll 0, size 1.
+// A standard carried in battle is a record of its own after the last man, with the numbers of the man who carries it.
 //
-// Every kind of soldier has up to LV bodies, finest first. Who is in view, which body he gets and who throws a shadow is decided
+// THE BODIES. Each kind has up to five, finest first: three detailed ones, then two light ones (horde.js). Who is in view, which body he
+// gets, who throws a shadow and who gets a dark patch under his feet instead is decided
 //   on WebGPU by a small compute program, which also writes the counts for indirect drawing: the processor never touches a list;
-//   on WebGL 2 by crowdDraw, which sends one number per man drawn. The records are then read from a picture.
+//   on WebGL 2 by CROWD.place, called for every man, which makes lists of numbers; the records are then read from a picture.
+// Between two light bodies, and between the last detailed one and the first light one, both are drawn for a few metres and dissolve into each other.
 const CROWD=(()=>{
-  const ST=16,LV=3,TW=1024,gpu=GPU.compute,T=TSL,MAXK=32,SUN=52; // SUN: half the side of the square the sun's shadow map covers
-  let cap=0,D=new Float32Array(ST),kinds=[],kindOf={},draws=[],total=0,seenN=0,count={},recT=null,menA=null,listA=null,argA=null,cull=null,recs=null,list=null,args0=null,mine=true;
-  const eye=T.uniform(new THREE.Vector3()),PL=Array.from({length:5},()=>new THREE.Vector4()),pl=T.uniformArray(PL,'vec4'),ring=T.uniform(new THREE.Vector4()),sunC=T.uniform(new THREE.Vector3()),sunX=T.uniform(new THREE.Vector3()),sunY=T.uniform(new THREE.Vector3()),nMen=T.uniform(0,'uint'),KA=Array.from({length:MAXK},()=>new THREE.Vector4()),KB=Array.from({length:MAXK},()=>new THREE.Vector4()),ka=T.uniformArray(KA,'vec4'),kb=T.uniformArray(KB,'vec4');
-  const base=T.uniform(0,'uint').onObjectUpdate(({object})=>object.userData.base||0),recTex={value:null};
-  // What a shader sees of one man, under the names the crowd's shader text uses.
-  function bind(){ let r; if(gpu){ const id=list.element(base.add(T.instanceIndex)).mul(4).toVar(); r=[0,1,2,3].map(k=>recs.element(id.add(k)).toVar()); } else { const id=T.int(T.attribute('aMan','float').add(.5)).toVar(),x=id.bitAnd(TW/4-1).mul(4).toVar(),y=id.shiftRight(8).toVar(); r=[0,1,2,3].map(k=>SL.uni(recTex,'sampler2D').t.load(T.ivec2(x.add(k),y)).toVar()); }
-    const c=T.cos(r[1].xyz).toVar(),s=T.sin(r[1].xyz).toVar(),k=r[0].w,[cy,cp,cr]=[c.x,c.y,c.z],[sy,sp,sr]=[s.x,s.y,s.z];
-    return {iA:r[2],iB:T.vec2(T.select(r[3].y.greaterThanEqual(0),r[3].y.add(10),r[3].x),r[1].w).toVar(),man:r,instanceMatrix:T.mat4(T.vec4(T.vec3(cy.mul(cr).add(sy.mul(sp).mul(sr)),cp.mul(sr),cy.mul(sp).mul(sr).sub(sy.mul(cr))).mul(k),0),T.vec4(T.vec3(sy.mul(sp).mul(cr).sub(cy.mul(sr)),cp.mul(cr),sy.mul(sr).add(cy.mul(sp).mul(cr))).mul(k),0),T.vec4(T.vec3(sy.mul(cp),sp.negate(),cy.mul(cp)).mul(k),0),T.vec4(r[0].xyz,1)).toVar()}; }
+  const ST=16,MAX=16896,LV=5,SLOTS=LV+1,MAXK=64,TW=1024,BAND=.06,SUN=47,gpu=GPU.compute,T=TSL; // SUN: how far from its middle the sun's shadow map is used
+  let D=new Float32Array(MAX*ST),kinds=[],ids={},draws=[],blob=null,total=0,nLast=0;
+  const V3=()=>new THREE.Vector3(),V4=()=>new THREE.Vector4(),eye=T.uniform(V3()),ring=T.uniform(V4()),sun=T.uniform(V3()),nMen=T.uniform(0,'uint'),PL=Array.from({length:5},V4),KA=Array.from({length:MAXK},V4),KB=Array.from({length:MAXK},V4);
+  const ka=T.uniformArray(KA,'vec4'),kb=T.uniformArray(KB,'vec4'),pl=T.uniformArray(PL,'vec4');
+  const each=(v,ty,f)=>T.uniform(v,ty).onObjectUpdate(({object})=>f(object)),uBase=each(0,'uint',o=>o.userData.base||0),uLv=each(0,'float',o=>o.userData.lv||0),uF=each(1,'float',o=>o.userData.f||1);
+
+  /* ---- where the numbers live ---- */
+  let menA,listA,argA,args0,cull,recs,list,recT; const recU={value:null},LIST=262144;
+  if(gpu){ menA=new THREE.StorageBufferAttribute(D,4); listA=new THREE.StorageBufferAttribute(new Uint32Array(LIST),1); args0=new Uint32Array((MAXK*SLOTS+1)*5); argA=new THREE.IndirectStorageBufferAttribute(new Uint32Array(args0.length),1); recs=T.storage(menA,'vec4',MAX*4).toReadOnly(); list=T.storage(listA,'uint',LIST).toReadOnly(); cull=program(); }
+  else { recT=recU.value=new THREE.DataTexture(D,TW,MAX*4/TW,THREE.RGBAFormat,THREE.FloatType); recT.needsUpdate=true; }
+
+  /* ---- what a shader sees of one man ---- */
+  function read(){ if(gpu){ const id=list.element(uBase.add(T.instanceIndex)).mul(4).toVar(); return [0,1,2,3].map(k=>recs.element(id.add(k)).toVar()); }
+    const id=T.int(T.attribute('aMan','float').add(.5)).toVar(),x=id.bitAnd(TW/4-1).mul(4).toVar(),y=id.shiftRight(8).toVar(); return [0,1,2,3].map(k=>SL.uni(recU,'sampler2D').t.load(T.ivec2(x.add(k),y)).toVar()); }
+  const kindF=(r,i)=>r[0].xyz.add(T.vec3(0,1,0)).distance(eye).div(i);
+  // For the detailed bodies: the names crowdMat's shader text uses.
+  function whole(){ const r=read(),c=T.cos(r[1].xyz).toVar(),s=T.sin(r[1].xyz).toVar(),k=r[0].w,[cy,cp,cr]=[c.x,c.y,c.z],[sy,sp,sr]=[s.x,s.y,s.z]; // yaw * pitch * roll, scaled
+    return {iA:r[2],iB:T.vec2(T.select(r[3].y.greaterThanEqual(0),r[3].y.add(10),r[3].x),r[1].w).toVar(),instanceMatrix:T.mat4(T.vec4(T.vec3(cy.mul(cr).add(sy.mul(sp).mul(sr)),cp.mul(sr),cy.mul(sp).mul(sr).sub(sy.mul(cr))).mul(k),0),T.vec4(T.vec3(sy.mul(sp).mul(cr).sub(cy.mul(sr)),cp.mul(cr),sy.mul(sr).add(cy.mul(sp).mul(cr))).mul(k),0),T.vec4(T.vec3(sy.mul(cp),sp.negate(),cy.mul(cp)).mul(k),0),T.vec4(r[0].xyz,1)).toVar()}; }
+  whole.placed=true; // the matrix above is put to use
+  // For the light bodies and standards. Fade: 1 whole, 0..1 coming in, below 0 going out.
+  function slight(){ const r=read(),d=kindF(r,uF).toVar(),a=d.div(ring.z).sub(1).div(BAND),b=d.div(ring.w).sub(1).div(BAND).toVar(),fade=T.select(uLv.lessThan(2.5),T.float(1),T.select(uLv.greaterThan(3.5),b.clamp(.03,1),T.select(b.greaterThan(0),b.negate(),a.clamp(.03,1)))); return {iA:T.vec4(r[0].xyz,r[1].x),iB:T.vec4(r[3].y,r[1].w,r[0].w,fade).toVar(),iC:r[1].yz}; }
+  // For the patch of shade: where, and how long it is (below 0: he lies down).
+  function patch(){ const r=read(),f=ka.element(T.uint(r[3].z.add(.5))).x.greaterThan(1.1); return {iP:T.vec4(r[0].xyz,T.select(r[3].w.greaterThan(1.5),T.select(f,T.float(-.7),T.float(-.35)),T.select(f,T.float(1.5),T.float(1)))).toVar()}; }
   // One man on his own, drawn with the same material: his numbers sit in the attributes iA and iB of his geometry.
-  const own=(n,ty,v)=>T.uniform(v,ty).onObjectUpdate(({object})=>{ v.fromArray(object.geometry.attributes[n].array); }),loneA=own('iA','vec4',new THREE.Vector4()),loneB=own('iB','vec2',new THREE.Vector2()),lone=()=>({iA:loneA,iB:loneB});
+  const own=(n,ty,v)=>T.uniform(v,ty).onObjectUpdate(({object})=>{ v.fromArray(object.geometry.attributes[n].array); }),loneA=own('iA','vec4',V4()),loneB=own('iB','vec2',new THREE.Vector2()),loneM=T.uniform(new THREE.Matrix4()).onObjectUpdate(({object},n)=>{ n.value.fromArray(object.instanceMatrix.array); }),lone=()=>({iA:loneA,iB:loneB,instanceMatrix:loneM});
 
-  function program(){ // who is drawn where
-    const counts=T.storage(argA,'uint',argA.count).toAtomic(),put=(k,b,i)=>{ const at=T.atomicAdd(counts.element(k.mul(5).add(1)),T.uint(1)).toVar(); return listRW.element(b.add(at)).assign(i); },listRW=T.storage(listA,'uint',listA.count),src=T.storage(menA,'vec4',cap).toReadOnly();
+  /* ---- who is drawn where: WebGPU ---- */
+  function program(){ const uBlob=T.uniform(0,'uint').onRenderUpdate(()=>total*SLOTS),counts=T.storage(argA,'uint',argA.count).toAtomic(),out=T.storage(listA,'uint',LIST),src=T.storage(menA,'vec4',MAX*4).toReadOnly(),put=(k,b,i)=>{ const at=T.atomicAdd(counts.element(k.mul(5).add(1)),T.uint(1)).toVar(); out.element(b.add(at)).assign(i); };
     return T.Fn(()=>{ const i=T.instanceIndex; T.If(i.greaterThanEqual(nMen),()=>{ T.Return(); }); const r3=src.element(i.mul(4).add(3)).toVar(); T.If(r3.w.lessThan(.5),()=>{ T.Return(); });
-      const r0=src.element(i.mul(4)).toVar(),u=T.uint(r3.z.add(.5)).toVar(),A=ka.element(u).toVar(),B=kb.element(u).toVar(),c=r0.xyz.add(T.vec3(0,A.y.mul(r0.w),0)).toVar(),rad=A.z.mul(r0.w).toVar(),d=T.distance(r0.xyz,eye).toVar(),lv=T.select(d.lessThan(ring.x.mul(A.x)),T.uint(0),T.select(d.lessThan(ring.y.mul(A.x)),T.uint(1),T.uint(2))).toVar(),k=u.mul(LV).add(lv).toVar(),seen=T.bool(true).toVar(),p=T.vec4(c,1).toVar();
+      const r0=src.element(i.mul(4)).toVar(),u=T.uint(r3.z.add(.5)).toVar(),A=ka.element(u).toVar(),B=kb.element(u).toVar(),c=r0.xyz.add(T.vec3(0,A.y.mul(r0.w),0)).toVar(),rad=A.z.mul(r0.w).toVar(),d=T.distance(r0.xyz.add(T.vec3(0,1,0)),eye).div(A.x).toVar(),k0=u.mul(SLOTS).toVar(),b0=T.uint(B.x).toVar(),n=T.uint(A.w).toVar(),last=T.uint(B.y).toVar(),seen=T.bool(true).toVar(),p=T.vec4(c,1).toVar();
       for(let j=0;j<5;j++) seen.assign(seen.and(T.dot(pl.element(j),p).greaterThan(rad.negate())));
-      const cp=T.uint(A.w),b0=T.uint(B.x); T.If(seen.and(d.lessThan(ring.z)),()=>{ put(k,b0.add(lv.mul(cp)),i); });
-      // the shadow is thrown by the next simpler body, and by men just out of sight as well
-      const q=c.sub(sunC).toVar(),l2=lv.add(1).min(LV-1).toVar(); T.If(ring.w.greaterThan(.5).and(T.abs(T.dot(q,sunX)).lessThan(rad.add(SUN))).and(T.abs(T.dot(q,sunY)).lessThan(rad.add(SUN))),()=>{ put(u.mul(LV).add(l2).add(kinds.length*LV),b0.add(total*LV).add(l2.mul(cp)),i); }); })().compute(cap); }
+      const lv=T.select(d.lessThan(ring.x),T.uint(0),T.select(d.lessThan(ring.y),T.uint(1),T.select(d.lessThan(ring.z),T.uint(2),T.select(d.lessThan(ring.w),T.uint(3),T.uint(4))))).min(last).toVar(),q=r0.xz.sub(sun.xy).abs().toVar(),shade=sun.z.greaterThan(.5).and(lv.lessThan(3)).and(q.x.lessThan(SUN)).and(q.y.lessThan(SUN)).toVar(); // true: he throws a real shadow
+      T.If(seen,()=>{ put(k0.add(lv),b0.add(lv.mul(n)),i);
+        T.If(last.equal(4).and(lv.equal(3).and(d.lessThan(ring.z.mul(1+BAND))).or(lv.equal(4).and(d.lessThan(ring.w.mul(1+BAND))))),()=>{ put(k0.add(lv).sub(1),b0.add(lv.sub(1).mul(n)),i); });
+        T.If(B.z.greaterThan(.5).and(shade.not()),()=>{ put(T.uint(MAXK*SLOTS),uBlob,i); }); });
+      T.If(B.z.greaterThan(.5).and(shade),()=>{ put(k0.add(LV),b0.add(n.mul(LV)),i); }); })().compute(MAX); }
 
-  function clear(){ for(const q of draws){ scene.remove(q.m); q.m.geometry.dispose(); } draws=[]; kinds=[]; kindOf={}; count={}; seenN=0; for(const a of[menA,listA,argA]) a?.dispose?.(); recT?.dispose(); cull?.dispose?.(); menA=listA=argA=recT=cull=null; types={}; }
-  // cnt: how many men of each kind there can be.
-  function load(cnt){ const keep=D,old=cap; clear(); kinds=Object.keys(cnt); total=0; for(const k of kinds) total+=cnt[k]; cap=Math.max(1,total); if(mine){ D=new Float32Array(gpu?cap*ST:Math.ceil(cap/(TW/4))*TW*4); D.set(keep.subarray(0,Math.min(keep.length,D.length,old*ST))); }
-    const nd=kinds.length*LV*2; if(gpu){ menA=new THREE.StorageBufferAttribute(D,4); listA=new THREE.StorageBufferAttribute(new Uint32Array(Math.max(1,total*LV*2)),1); args0=new Uint32Array(nd*5); argA=new THREE.IndirectStorageBufferAttribute(new Uint32Array(nd*5),1); recs=T.storage(menA,'vec4',cap*4).toReadOnly(); list=T.storage(listA,'uint',listA.count).toReadOnly(); }
-    else { recT=recTex.value=new THREE.DataTexture(D,TW,D.length/TW/4,THREE.RGBAFormat,THREE.FloatType); recT.needsUpdate=true; }
-    let b0=0; kinds.forEach((u,ui)=>{ kindOf[u]=ui; const d=UNITS[u],n=cnt[u],big=d.h>2; KA[ui].set(big?1.4:1,big?1.3:d.h>4?d.h/2:1,d.s?big?2.7:3.2:Math.max(3,d.h*1.5),n); KB[ui].set(b0,0,0,0);
-      const mk=(l,sh)=>{ const src=unitGeo(u,LV-1-l),g=gpu?new THREE.BufferGeometry():new THREE.InstancedBufferGeometry(),k=(sh?kinds.length*LV:0)+ui*LV+l; for(const a in src.attributes) g.setAttribute(a,src.attributes[a]); if(src.index) g.setIndex(src.index); const m=new THREE.Mesh(g,crowdMat),q={m,k,n:0,l,ui}; m.slBind=bind; m.frustumCulled=false; m.userData.base=(sh?total*LV:0)+b0+l*n; m.castShadow=!!sh; m.receiveShadow=!sh; if(sh) m.layers.set(1);
-        if(gpu){ args0[k*5]=src.index?src.index.count:src.attributes.position.count; g.setIndirect(argA,k*20); } else { q.a=new THREE.InstancedBufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aMan',q.a); m.visible=false; } scene.add(m); draws.push(q); return q; };
-      const a=[],s=[]; for(let l=0;l<LV;l++) a.push(mk(l,false)); for(let l=1;l<LV;l++) s.push(mk(l,true)); if(!gpu) a.forEach((q,l)=>{ const t=s[Math.min(l,LV-2)]; (t.from??=[]).push(q); }); types[u]=a.map(q=>({count:0,geometry:q.m.geometry,q})); b0+=n; });
-    if(gpu) cull=program(); }
-  // Takes the records from other memory (a Float32Array over it), for a simulation that writes them itself. n: how many men.
-  function use(view,n){ mine=false; D=view; if(menA) menA.array=view; nNow=n; }
-  let nNow=0; const pm=new THREE.Matrix4(),fr=new THREE.Frustum(),vx=new THREE.Vector3();
-  // R1, R2: where the finest and the middle body end. far: nobody is drawn beyond it.
-  function view(R1,R2,far=1e4){ camera.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem); [0,1,2,3,5].forEach((p,i)=>{ const q=fr.planes[p]; PL[i].set(q.normal.x,q.normal.y,q.normal.z,q.constant); }); // the far plane (4) is left out
-    eye.value.copy(camera.position); ring.value.set(R1,R2,far,renderer.shadowMap.enabled?1:0); const c=sunL.target.position,d=sunL.userData.d; sunC.value.copy(c); pm.lookAt(d,vx.set(0,0,0),THREE.Object3D.DEFAULT_UP); sunX.value.setFromMatrixColumn(pm,0); sunY.value.setFromMatrixColumn(pm,1); }
-  function send(n){ nNow=n; if(!cap) return; if(gpu){ nMen.value=Math.min(n,cap); menA.array=D; menA.clearUpdateRanges(); menA.addUpdateRange(0,Math.min(n,cap)*ST); menA.needsUpdate=true; argA.array.set(args0); argA.needsUpdate=true; renderer.compute(cull); }
-    else { const w=TW/4,rows=Math.ceil(Math.min(n,cap)/w); if(rows) GPU.texRows(recT,D.subarray(0,rows*TW*4),0,rows);
-      for(const q of draws){ if(q.from){ let n=0; for(const o of q.from){ q.a.array.set(o.a.array.subarray(0,o.n),n); n+=o.n; } q.n=n; } const g=q.m.geometry; q.m.visible=q.n>0; g.instanceCount=q.n; if(q.n){ q.a.clearUpdateRanges(); q.a.addUpdateRange(0,q.n); q.a.needsUpdate=true; } } } }
-  // Armies may grow in the middle of a battle.
-  function room(){ if(men.length<seenN){ seenN=0; count={}; } let grow=false; for(;seenN<men.length;seenN++){ const u=men[seenN].u; count[u]=(count[u]||0)+1; if(!(u in kindOf)||count[u]>KA[kindOf[u]].w) grow=true; } if(grow){ const c=count,n=seenN,w={}; for(const u of kinds) w[u]=KA[kindOf[u]].w; for(const u in c) if(!(c[u]<=w[u])) w[u]=Math.ceil(c[u]*1.5)+4; load(w); count=c; seenN=n; } }
-  return {ST,LV,gpu,load,clear,use,view,send,room,lone,bind,kind:u=>kindOf[u],get data(){ return D; },get draws(){ return draws; },get cap(){ return cap; },eye};
+  /* ---- who is drawn where: WebGL 2 ---- */
+  let sh=false,sx=0,sz=0,ex=0,ey=0,ez=0,R=[0,0,0,0]; const add=(q,i)=>{ if(q){ if(q.n>=q.list.length){ const b=new Float32Array(q.n*2); b.set(q.list); q.list=b; } q.list[q.n++]=i; } };
+  function place(i,k,hidden){ if(gpu) return; const K=kinds[k],o=i*ST,x=D[o],y=D[o+1],z=D[o+2],d=Math.sqrt((x-ex)**2+(y+1-ey)**2+(z-ez)**2)/K.f,lv=Math.min(K.last,d<R[0]?0:d<R[1]?1:d<R[2]?2:d<R[3]?3:4),shade=sh&&lv<3&&Math.abs(x-sx)<SUN&&Math.abs(z-sz)<SUN;
+    if(!hidden){ add(K.m[lv],i); if(K.last===4&&(lv===3&&d<R[2]*(1+BAND)||lv===4&&d<R[3]*(1+BAND))) add(K.m[lv-1],i); if(K.blob&&!shade) add(blob,i); } if(K.blob&&shade) add(K.m[LV],i); }
+
+  /* ---- kinds of soldier ---- */
+  function mesh(src,mat,bind,lv,k){ const g=gpu?new THREE.BufferGeometry():new THREE.InstancedBufferGeometry(); for(const a in src.attributes) g.setAttribute(a,src.attributes[a]); if(src.index) g.setIndex(src.index); const m=new THREE.Mesh(g,mat),q={m,k,lv,n:0,list:null}; m.slBind=bind; m.frustumCulled=false; m.userData.lv=lv; if(gpu){ args0[k*5]=src.index?src.index.count:src.attributes.position.count; g.setIndirect(argA,k*20); } else { q.list=new Float32Array(64); g.instanceCount=0; m.visible=false; } scene.add(m); draws.push(q); return q; }
+  // near: the detailed bodies, finest first. light: the light ones. caster: the body that throws his shadow (default: the plainest detailed one).
+  // n: how many to make room for (it grows by itself), f: how much further off than a man he is still drawn in detail, up and r: his middle and reach.
+  function kind(name,{n=32,near,light,lightMat,caster,f=1,up=1,r=3,blob:b=0}){ if(name in ids) return ids[name]; const i=ids[name]=kinds.length; if(i>=MAXK) throw Error('too many kinds of soldier'); const K={name,n,f,up,r,blob:b,m:[],got:0,last:near?light?4:2:0}; kinds.push(K);
+    if(near){ near.forEach((g,l)=>{ K.m[l]=mesh(g,crowdMat,whole,l,i*SLOTS+l); K.m[l].m.receiveShadow=true; }); if(light) light.forEach((g,l)=>{ K.m[l+3]=mesh(g,lightMat,slight,l+3,i*SLOTS+l+3); K.m[l+3].m.receiveShadow=true; }); const s=K.m[LV]=mesh(caster||near[2],crowdMat,whole,LV,i*SLOTS+LV); s.m.castShadow=true; s.m.layers.set(1); } // layer 1: only the sun's shadow camera looks at it
+    else { K.m[0]=mesh(light[0],lightMat,slight,0,i*SLOTS); K.m[0].m.receiveShadow=true; } for(const q of K.m) if(q) q.m.userData.f=f; lay(); return i; }
+  function blobs(g,mat){ blob=mesh(g,mat,patch,0,MAXK*SLOTS); blob.m.renderOrder=1; }
+  // Gives every list its place.
+  function lay(){ total=0; kinds.forEach((K,i)=>{ KA[i].set(K.f,K.up,K.r,K.n); KB[i].set(total*SLOTS,K.last,K.blob,0); K.m.forEach((q,l)=>{ if(q) q.m.userData.base=total*SLOTS+l*K.n; }); total+=K.n; }); if(blob) blob.m.userData.base=total*SLOTS; if(total*SLOTS+MAX>LIST) GPU.errors.push('the lists of men are full'); }
+  function clear(){ for(const q of draws){ scene.remove(q.m); q.m.geometry.dispose(); } draws=[]; kinds=[]; ids={}; blob=null; total=nLast=0; args0?.fill(0); D.fill(0); }
+
+  /* ---- every picture ---- */
+  const pm=new THREE.Matrix4(),fr=new THREE.Frustum();
+  // R1..R4: where each body gives way to the next plainer one.
+  function view(R1,R2,R3,R4){ R=[R1,R2,R3,R4]; fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem); [0,1,2,3,5].forEach((p,i)=>{ const q=fr.planes[p]; PL[i].set(q.normal.x,q.normal.y,q.normal.z,q.constant); }); // the far plane (4) is left out
+    eye.value.copy(camera.position); ({x:ex,y:ey,z:ez}=camera.position); ring.value.set(R1,R2,R3,R4); sh=renderer.shadowMap.enabled; sx=sunL.target.position.x; sz=sunL.target.position.z; sun.value.set(sx,sz,sh?1:0); for(const q of draws) q.n=0; }
+  const room=n=>{ if(n>MAX) GPU.errors.push('more men than there is room for'); return D; };
+  // Makes n records visible to the graphics processor and, on WebGPU, sorts them into their lists there.
+  const tally=new Uint32Array(MAXK); function send(n){ n=Math.min(n,MAX); tally.fill(0); for(let i=0,o=14;i<n;i++,o+=ST) if(D[o+1]>0) tally[D[o]]++; let grow=false; kinds.forEach((K,i)=>{ if(tally[i]>K.n){ K.n=Math.ceil(tally[i]*1.4); grow=true; } }); if(grow) lay();
+    if(gpu){ nMen.value=n; if(n){ menA.clearUpdateRanges(); menA.addUpdateRange(0,n*ST); menA.needsUpdate=true; } argA.array.set(args0); argA.needsUpdate=true; cull.count=Math.max(1,n); renderer.compute(cull); return; }
+    const rows=Math.ceil(n/(TW/4)); if(rows) GPU.texRows(recT,D.subarray(0,rows*TW*4),0,rows); nLast=n;
+    for(const q of draws){ const g=q.m.geometry; q.m.visible=q.n>0; g.instanceCount=q.n; if(!q.n) continue; let a=g.attributes.aMan; if(!a||a.array!==q.list){ a=new THREE.InstancedBufferAttribute(q.list,1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aMan',a); } a.clearUpdateRanges(); a.addUpdateRange(0,q.n); a.needsUpdate=true; } }
+  // Takes the records from other memory: a Float32Array of MAX*16 numbers over it. Call it again whenever that memory has moved.
+  function use(view){ if(view.length<MAX*ST) throw Error('room for '+MAX+' records is needed'); D=view; if(gpu) menA.array=view; else recT.image.data=view; }
+  return {ST,MAX,gpu,kind,blobs,clear,view,room,place,send,use,lone,id:n=>ids[n],get data(){ return D; },get draws(){ return draws; },get kinds(){ return kinds; },args:()=>argA&&renderer.getArrayBufferAsync(argA).then(b=>new Uint32Array(b))};
 })();
-
-// Fills the records from the list of men.
-const shown=[0,0,0];
-function crowdDraw(){
-  ANIM.begin(); CROWD.room(); const D=CROWD.data,gpu=CROWD.gpu,cx=camera.position.x,cz=camera.position.z,cy=camera.position.y; camera.getWorldDirection(tmpD); const R1=(gfx==='high'?11:gfx==='medium'?6:3.2)*PERF.near.k,R=(gfx==='high'?40:gfx==='medium'?25:13)*PERF.mid.k;
-  for(const k in types) for(const m of types[k]) m.count=m.q.n=0; shown.fill(0);
-  for(let i=0,o=0;i<men.length;i++,o+=16){ const s=men[i]; if(s.st==='gone'||s.st==='wait'){ D[o+15]=0; continue; } const ex=s.x-cx,ez=s.z-cz,ey=s.y-cy,d=Math.sqrt(ex*ex+ez*ez+ey*ey),behind=d>26&&(ex*tmpD.x+ey*tmpD.y+ez*tmpD.z)/d<.25;
-    // behind your back: on WebGPU those near enough still throw a shadow into view
-    if(behind&&(!gpu||d>75)){ D[o+15]=0; continue; }
-    const big=s.d.h>2,f=big?1.4:1,lv=d<R1*f?0:d<R*f?1:2; if(!behind){ const m=types[s.u][lv]; m.count++; shown[lv]++; if(!gpu) m.q.a.array[m.q.n++]=i; }
-    D[o+7]=s.seed*.999+(s.d.dye||0); D[o+14]=CROWD.kind(s.u); D[o+15]=1;
-    if(s.rag>=0){ D[o]=s.ax; D[o+1]=s.ay; D[o+2]=s.az; D[o+3]=1; D[o+4]=D[o+5]=D[o+6]=0; D[o+13]=s.rag; continue; }
-    const pr=ANIM.row(s,behind?999:d); let y=s.y; if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(big?2:1);
-    D[o]=s.x; D[o+1]=y; D[o+2]=s.z; D[o+3]=s.sc; D[o+4]=s.yaw; D[o+5]=s.pitch; D[o+6]=s.roll; D[o+13]=pr; if(pr>=0) continue;
-    if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; D[o+8]=p[0]; D[o+9]=p[1]*f; D[o+10]=p[2]*f; D[o+11]=p[3]*f; D[o+12]=p[4]*f; } else { D[o+8]=s.ph; D[o+9]=s.stride; D[o+10]=Math.sin(s.atk*Math.PI); D[o+11]=s.cr+.02*Math.sin(time*1.7+s.seed*9); D[o+12]=s.fear; } }
-  PERF.rings(types); ANIM.end(); CROWD.view(R1,R); CROWD.send(men.length); }

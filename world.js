@@ -90,7 +90,7 @@ function patch(m,depth){
           float mud=vSeed<0.?0.:smoothstep(.75,.0,vO.y+sN*.5-.18); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.095,.06)*(.7+.5*sF),mud*.72);`)
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; if(vM>11.5&&vM<13.5) roughnessFactor=cN.b; if(vM>13.5) roughnessFactor=.86; if(vM>9.5&&vM<10.5) roughnessFactor=.22; if(mS()>1.5&&mS()<2.5) roughnessFactor=clamp(roughnessFactor-.12*vTx.x+.3*vTx.y,.16,.95); roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=(mS()>1.5&&mS()<2.5)?.72*(1.-mud*.8):(mS()>3.5&&mS()<4.5)?.6*(1.-mud):0.;')
-        .replace('#include <normal_fragment_maps>',`{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec2 dh=vec2(dFdx(hgt),dFdy(hgt)); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dd=dot(sx,r1); vec3 gr=sign(dd)*(dh.x*r1+dh.y*r2); normal=normalize(abs(dd)*normal-gr*smoothstep(30.,4.,vViewPosition.z));
+        .replace('#include <normal_fragment_maps>',`{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec2 dh=vec2(dFdx(hgt),dFdy(hgt)); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dd=dot(sx,r1); vec3 gr=sign(dd)*(dh.x*r1+dh.y*r2); if(abs(dd)>1e-14) normal=normalize(abs(dd)*normal-gr*smoothstep(30.,4.,vViewPosition.z)); // a sliver of a triangle far away has no slope to work from
           if(vM>6.5&&vM<9.5||vM>11.5&&vM<13.5){ vec2 a0=dFdx(vTx),a1=dFdy(vTx); vec3 N=normal,p1=cross(sy,N),p0=cross(N,sx),T=p1*a0.x+p0*a1.x,B=p1*a0.y+p0*a1.y; float de=max(dot(T,T),dot(B,B)); vec2 m2=(cN.xy*2.-1.)*1.5; if(de>0.) normal=normalize((T*m2.x+B*m2.y)*(gl_FrontFacing?1.:-1.)*inversesqrt(de)+N); } }`);
     }
   }; return m;
@@ -189,7 +189,7 @@ const DUST=()=>{ const c=gU.dirt.value,k=rnd(.7,1.3); return [c.r*k,c.g*k,c.b*k]
 const mC=new THREE.Color();
 
 /* ---------- post ---------- */
-let composer=null,grade=null; // the passes themselves are in film.js
+let composer=null,bloom=null,grade=null; // the passes themselves are in film.js
 // A film-like curve (AgX): bright things fade towards white gently instead of turning neon.
 const FILM=`vec3 film(vec3 c){ c=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*max(c,vec3(1e-6)); c=clamp((log2(c)+12.47393)/16.5,0.,1.); vec3 a=c*c,b=a*a; c=15.5*b*a-40.14*b*c+31.96*b-6.868*a*c+.4298*a+.1191*c-.00232;
  c=pow(max(c,vec3(0.)),vec3(1.34)); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(l+(c-l)*1.34,vec3(0.)); return max(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.1519031,-.0980435,-.0990297,-.0989612,1.1510737)*c,vec3(0.)); }`;
@@ -200,8 +200,8 @@ const GRADE={uniforms:{tDiffuse:{value:null},tG:{value:null},tZ:{value:null,dept
  void main(){ vec2 c=u-.5; float r=dot(c,c); vec2 o=c*(.0012+shock*.03)*(.3+r*3.); vec3 k=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); if(shock>.02){ for(int i=1;i<5;i++) k+=texture2D(tDiffuse,u-c*shock*.05*float(i)).rgb; k/=5.; }
  if(ao>.5){ vec3 nb=texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb; k=max(k+clamp((k-nb*.25)*.3,-k*.15,k*.15),0.); } k+=texture2D(tG,u).rgb; if(ao>.5) k*=occ(); k=film(k*adm); float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,1.-shock*.6-hurt*.45); k*=mix(vec3(.985,1.,1.02),vec3(1.012,1.,.975),l); k*=1.-r*(.3+hurt*.9); k=mix(k,vec3(.3,.01,.01),hurt*smoothstep(.1,.6,r)*.85);
  k+=(fract(sin(dot(u*(1.+fract(t)),vec2(12.9898,78.233)))*43758.5453)-.5)*.02; gl_FragColor=vec4(k,1.); }`};
-function resize(){ const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,gfx==='high'?1.5:gfx==='medium'?1:COARSE?1.1:.8); renderer.setPixelRatio(pr); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); pMat.uniforms.h.value=h*pr*.9; composer?.dispose(); composer=grade=null;
-  if(gfx!=='low'){ const W=Math.floor(w*pr),Hh=Math.floor(h*pr); composer=new Film(W,Hh,gfx==='high'||GPU.webgpu?4:2); grade=composer.quad.material; grade.uniforms.px.value.set(1/W,1/Hh); grade.uniforms.tA.value=aoRT.texture; }
+function resize(){ const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,gfx==='high'?1.5:gfx==='medium'?1:COARSE?1.1:.8); renderer.setPixelRatio(pr); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); pMat.uniforms.h.value=h*pr*.9; composer?.dispose(); composer=bloom=grade=null;
+  if(gfx!=='low'){ const W=Math.floor(w*pr),Hh=Math.floor(h*pr); composer=new Film(W,Hh,gfx==='high'||GPU.webgpu?4:2); grade=composer.quad.material; bloom=BLOOM; grade.uniforms.px.value.set(1/W,1/Hh); grade.uniforms.tA.value=aoRT.texture; }
   GPU.setDirect(!composer,scene); renderer.toneMappingExposure=EXPO;
   const sm=gfx!=='low'; if(renderer.shadowMap.enabled!==sm){ renderer.shadowMap.enabled=sm; scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); } sunL.castShadow=sm; const ms=gfx==='high'?2048:1024; if(sunL.shadow.mapSize.x!==ms){ sunL.shadow.mapSize.set(ms,ms); } }
 
