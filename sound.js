@@ -381,7 +381,15 @@ const Snd = {
   // own: caused by the player, so the noise of the field may not swallow it.
   boom(d,p=1,x,z,clip='blast',own=false) {
     if (!this.muf) return;
-    const path=x===undefined ? null : this.from(x,z,1,this.reports,own||clip==='mortar'||d<30 ? 'blast' : 'field');
+    // Keep player hits and mortars on the priority route. A distant
+    // background salvo only needs one voice if its recording is loaded.
+    const field=this.voices.groups.field;
+    const sampledBurst=p<.5 && this.clips.effects && this.cues?.[clip];
+    const background=!own && clip!=='mortar' && d>=30;
+    // Keep small, expendable bursts out of the priority pool even if the field is full.
+    const fits=field.active.size+4<=field.limit; // recording, attack, low tone, rumble
+    const route=background && (sampledBurst || fits) ? 'field' : 'blast';
+    const path=x===undefined ? null : this.from(x,z,1,this.reports,route);
     if (x!==undefined && !path) return;
     const out=path?.n || this.reports, t=d/SOUND_SPEED, v=p/(1+d*.022);
     const shell=clip==='mortar';

@@ -1,19 +1,98 @@
 // What keeps the frame rate up without being seen: only the grass in view is drawn, men close by cast their
 // shadow from a simpler body, the finest bodies have a fixed budget, and shaders are prepared before a battle starts.
 const PERF=(()=>{
-  let tiles=[]; const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
-  // Grass wraps round the camera in a square of `box` metres. Cut it into squares that can be skipped or simplified.
+  const tiles=[], batches=[];
+  const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
+
+  // Keep the same tile culling and grass detail, but draw the visible blades
+  // together. Only a change in tile membership requires another upload.
+  function grassBatch(source,index){
+    const original=source.geometry.attributes;
+    const offsets=new THREE.InstancedBufferAttribute(new Float32Array(original.gO.array.length),4);
+    const geometry=new THREE.InstancedBufferGeometry();
+    for(const name in original) geometry.setAttribute(name,name==='gO'?offsets:original[name]);
+    if(index) geometry.setIndex(index);
+    geometry.instanceCount=0;
+    const mesh=new THREE.Mesh(geometry,source.material);
+    mesh.frustumCulled=false;
+    mesh.receiveShadow=source.receiveShadow;
+    mesh.visible=false;
+    source.parent.add(mesh);
+    const batch={mesh,offsets,count:0,dirty:false};
+    batches.push(batch);
+    return batch;
+  }
+
   function tile(mesh,sets,far){
-    const g=mesh.geometry,O=g.attributes.gO.array; for(const{box,n,use}of sets){ const bins=Array.from({length:n*n},()=>[]); for(let i=0;i<O.length;i+=4){ if(use&&!use(O[i+3])) continue; bins[Math.min(n-1,O[i+1]*n|0)*n+Math.min(n-1,O[i]*n|0)].push(O[i],O[i+1],O[i+2],O[i+3]); }
-      bins.forEach((b,q)=>{ if(!b.length) return; const gO=new THREE.InstancedBufferAttribute(new Float32Array(b),4),mk=ix=>{ const t=new THREE.InstancedBufferGeometry(); for(const a in g.attributes) t.setAttribute(a,a==='gO'?gO:g.attributes[a]); if(ix) t.setIndex(ix); t.instanceCount=b.length/4; return t; };
-        const m=new THREE.Mesh(mk(),mesh.material); m.frustumCulled=false; m.receiveShadow=mesh.receiveShadow; m.visible=false; mesh.parent.add(m); tiles.push({m,near:m.geometry,far:far?mk(far):m.geometry,box,s:box/n,x:(q%n+.5)*box/n,z:((q/n|0)+.5)*box/n}); }); }
-    mesh.parent.remove(mesh); }
+    const offsets=mesh.geometry.attributes.gO.array;
+    const detail=grassBatch(mesh), distant=far?grassBatch(mesh,far):detail;
+    for(const {box,n,use} of sets){
+      const bins=Array.from({length:n*n},()=>[]);
+      for(let i=0;i<offsets.length;i+=4){
+        if(use&&!use(offsets[i+3])) continue;
+        const col=Math.min(n-1,Math.floor(offsets[i]*n));
+        const row=Math.min(n-1,Math.floor(offsets[i+1]*n));
+        bins[row*n+col].push(offsets[i],offsets[i+1],offsets[i+2],offsets[i+3]);
+      }
+      const size=box/n;
+      bins.forEach((values,i)=>{
+        if(!values.length) return;
+        tiles.push({
+          values:new Float32Array(values),detail,distant,batch:null,box,size,
+          x:(i%n+.5)*size,z:(Math.floor(i/n)+.5)*size
+        });
+      });
+    }
+    mesh.parent.remove(mesh);
+  }
+
+  // A tile on the edge of the wrapping square can appear on both sides.
+  function visibleBatch(tile,c){
+    const {box,size}=tile, half=size/2, edge=box/2;
+    const x0=tile.x+box*Math.floor((c.x-tile.x)/box+.5);
+    const z0=tile.z+box*Math.floor((c.z-tile.z)/box+.5);
+    const wrapX=Math.abs(x0-c.x)>edge-half, wrapZ=Math.abs(z0-c.z)>edge-half;
+    let closest=Infinity;
+    ball.radius=half*1.42+1.2;
+    for(let i=0;i<=(wrapX?1:0);i++){
+      const x=i?x0+(x0>c.x?-box:box):x0;
+      for(let j=0;j<=(wrapZ?1:0);j++){
+        const z=j?z0+(z0>c.z?-box:box):z0;
+        const distance=Math.hypot(Math.max(0,Math.abs(x-c.x)-half),Math.max(0,Math.abs(z-c.z)-half));
+        if(distance>edge) continue;
+        ball.center.set(x,H(x,z)+.2,z);
+        if(fr.intersectsSphere(ball)) closest=Math.min(closest,distance);
+      }
+    }
+    if(closest===Infinity) return null;
+    return closest<9?tile.detail:tile.distant;
+  }
+
   function grass(){
-    const c=camera.position,high=c.y-H(c.x,c.z)>45; for(const t of tiles){ t.m.visible=false; if(high) continue; const B=t.box,h=t.s/2,x0=t.x+B*Math.floor((c.x-t.x)/B+.5),z0=t.z+B*Math.floor((c.z-t.z)/B+.5); let d=1e9;
-      // a square on the rim has blades on both sides of the wrap, so look at both places
-      const xs=Math.abs(x0-c.x)>B/2-h?[x0,x0+(x0>c.x?-B:B)]:[x0],zs=Math.abs(z0-c.z)>B/2-h?[z0,z0+(z0>c.z?-B:B)]:[z0];
-      for(const x of xs) for(const z of zs){ const e=Math.hypot(Math.max(0,Math.abs(x-c.x)-h),Math.max(0,Math.abs(z-c.z)-h)); if(e>B/2) continue; ball.center.set(x,H(x,z)+.2,z); ball.radius=h*1.42+1.2; if(fr.intersectsSphere(ball)) d=Math.min(d,e); }
-      if(d<1e9){ t.m.visible=true; t.m.geometry=d<9?t.near:t.far; } } }
+    const c=camera.position,high=c.y-H(c.x,c.z)>45;
+    for(const t of tiles){
+      const next=high?null:visibleBatch(t,c);
+      if(next===t.batch) continue;
+      if(t.batch) t.batch.dirty=true;
+      if(next) next.dirty=true;
+      t.batch=next;
+    }
+    for(const batch of batches){
+      if(batch.dirty){
+        let length=0;
+        for(const t of tiles){
+          if(t.batch!==batch) continue;
+          batch.offsets.array.set(t.values,length);
+          length+=t.values.length;
+        }
+        batch.count=length/4;
+        batch.mesh.geometry.instanceCount=batch.count;
+        if(length) GPU.updatePrefix(batch.offsets,batch.count);
+        batch.dirty=false;
+      }
+      batch.mesh.visible=batch.count>0;
+    }
+  }
   // LIGHT draws the layer 1 shadow proxies supplied by the crowd and tank.
   // A machine that falls behind first draws everybody a little simpler, and nobody is taken off the field. Only the next battle is fought with fewer men.
   // ease: share of the detail in use; room: share of the men the next battle may have; fought: seconds of battle measured so far.
@@ -99,17 +178,15 @@ const PERF=(()=>{
   }
 
   function frame(){
-    camera.updateMatrixWorld();
+    camera.updateWorldMatrix(true,false);
     pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     fr.setFromProjectionMatrix(pm,camera.coordinateSystem);
     grass();
   }
   function clearLand(){
-    for(const t of tiles){
-      t.near.dispose();
-      if(t.far!==t.near) t.far.dispose();
-    }
-    tiles=[];
+    // All batch geometries are children of land. setLand disposes them.
+    tiles.length=0;
+    batches.length=0;
   }
   return {
     tile,pace,fewer,rings,near,mid,warm,ready,clearLand,frame,

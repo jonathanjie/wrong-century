@@ -112,10 +112,16 @@ class Film {
     });
     go(G.sum, this.out);
   }
-  render() {
+  render(posesReady) {
     const r = renderer;
     r.setRenderTarget(this.rt);
-    r.render(scene, camera);
+    const autoUpdate = scene.matrixWorldAutoUpdate;
+    if (posesReady) scene.matrixWorldAutoUpdate = false;
+    try {
+      r.render(scene, camera);
+    } finally {
+      scene.matrixWorldAutoUpdate = autoUpdate;
+    }
     this.ao.render(r, this.rt);
     // Meter the scene in linear light, before bloom and the print curve.
     const u = GRADE.uniforms;
