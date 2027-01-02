@@ -15,7 +15,7 @@ const HEDGE=(()=>{
   const R={ cone:.42,draw:1.55,push:2.3,       // how far to the side a pike can be pointed; how near an enemy is when the pike is dropped; how fast men are pressed back
     leak:k=>1.3*(1-sm(.25,.75,k)),              // metres a second that a man gets in between the points, for a front this strong
     edge:k=>sm(.12,.5,k) };                    // share of the zone that is left
-  const sm=ease,PI=Math.PI; for(const u in FRONTS) UNITS[u].front=FRONTS[u];
+  const sm=ease,PI=Math.PI; for(const u in UNITS){ const f=FRONTS[UNITS[u].of||u]; if(f) UNITS[u].front=f; } // men of the same kind in other colours too
   let HG=[[],[]]; const list=()=>{ HG[0].length=HG[1].length=0; for(const g of GR) if(g.on&&g.d.front) HG[g.side].push(g); };
   const pike=s=>s.d.front?.k==='pike';
   // Does he keep his place and work his pike, rather than go for someone?

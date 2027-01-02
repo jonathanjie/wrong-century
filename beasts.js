@@ -19,7 +19,8 @@ const BEAST=(()=>{
     fear:w=>w.dmg<2?.04:w.dmg<3?.06:.16,
     slip:.07,                                               // share of its own side in its path that a driven elephant at a run does not miss
     wild:.27,nervy:.62,steady:.05,                         // nerve below which it bolts or shows fear; what a driver gives back each second
-    tyres:[15,27] };                                       // seconds it can run wild
+    crush:{go:[.34,.14],wild:[.5,.24]},                    // chance that a man squarely under it, or at its side, is killed at a full run; the rest are knocked aside
+    tyres:[15,27],bolts:2 };                                       // seconds it can run wild, and how many times before its driver gives up and takes it off the field
   // Where things are on the standing animal, and which bone carries them: ell = ellipsoid, cap = capsule, disc = flat ear, box.
   const Z=[
     {id:'brain',in:'flesh',b:17,k:'ell',c:[0,2.84,1.86],r:[.13,.12,.15]},
@@ -125,7 +126,7 @@ const BEAST=(()=>{
   function die(s,how,o){ const b=of(s); if(s.st==='dead') return false; b.how=how; b.m='down'; b.t=0; b.v0=b.v; b.side=b.side||(Math.random()<.5?-1:1); const was=s.st; kill(s,{p:o&&o.p,hy:2.2}); s.air=false; s.done=false; s.was=was; if(b.mine&&!(was==='hurt')) tell('beast'); panicOthers(s,.14); timers.push({t:how==='brain'?.5:.9,f:()=>spill(s,o||{})}); return true; }
   function panicOthers(s,n){ for(const q of herd) if(q!==s&&live(q)){ const d=Math.hypot(q.x-s.x,q.z-s.z); if(d<34) q.nv-=n*(1-d/40); } }
   function trumpet(s){ const d=Math.hypot(s.x-P.x,s.z-P.z); if(time-(of(s).cry||-9)<2.5) return; s.b.cry=time; wail(d,true,s.x,s.z); }
-  function bolt(s){ const b=of(s); if(s.st==='flee') return; s.st='flee'; b.m='wild'; b.wind=rnd(...B.tyres); b.ran=true; b.t=rnd(2.5,5); trumpet(s);
+  function bolt(s){ const b=of(s); if(s.st==='flee') return; s.st='flee'; b.m='wild'; b.wind=rnd(...B.tyres); b.ran=(b.ran||0)+1; b.t=rnd(2.5,5); trumpet(s);
     // mostly straight away from whatever hurt it
     const from=b.fx||b.fz?Math.atan2(b.fx,b.fz):s.yaw+PI; b.dir=from+rnd(-.55,.55); if(!s.ran&&s.side){ s.ran=1; stats.fled++; } if(b.mine&&s.side&&time-(b.mineT||-99)<12){ b.cause=true; tell('ramp'); } panicOthers(s,.18); }
 
@@ -140,7 +141,7 @@ const BEAST=(()=>{
     b.ear=lerp(b.ear,wild||b.m==='charge'?1:s.nv<B.nervy?.75:0,1-Math.exp(-dt*3)); const upW=wild?(b.wind>3?.75+.25*Math.sin(time*1.1+s.seed*20):0):b.m==='charge'?.45:s.nv<B.nervy?.35+.3*Math.sin(time*.8+s.seed*20):0; b.up=lerp(b.up,Math.max(0,upW)*(b.swing?.4:1),1-Math.exp(-dt*3.5)); b.head=lerp(b.head,wild?-.16:b.m==='charge'?-.02:s.nv<B.nervy?-.1:.03,1-Math.exp(-dt*3));
     b.swT=Math.max(0,(b.swT||0)-dt); b.swing=b.swT>0?Math.sin((1-b.swT/.9)*2*PI)*1.3:0; b.hy=lerp(b.hy,clamp(b.turn*.5,-.4,.4)+b.swing*.25,1-Math.exp(-dt*6));
     let want=0,dir=s.yaw; const wm=b.m;
-    if(wild){ b.wind-=dt; if(b.t<0){ b.t=rnd(2,4.5); b.dir+=own?rnd(-.3,.3):rnd(-1.25,1.25); } dir=b.dir; want=b.wind>0?B.panic*(.75+.25*clamp(b.wind/6,0,1)):B.tired; if(own&&b.wind<4&&s.nv>.6&&b.blood>.5){ s.st=s.side||!s.hold?'adv':'hold'; b.m='walk'; b.t=3; if(army[s.side].broke) s.st='flee'; } if(!own&&b.wind<0){ const e=Math.hypot(s.x,s.z); if(e>1&&b.t<1) b.dir=Math.atan2(s.x,s.z)+rnd(-.3,.3); } }
+    if(wild){ b.wind-=dt; if(b.t<0){ b.t=rnd(2,4.5); b.dir+=own?rnd(-.3,.3):rnd(-1.25,1.25); } dir=b.dir; want=b.wind>0?B.panic*(.75+.25*clamp(b.wind/6,0,1)):B.tired; if(own&&b.ran<B.bolts&&b.wind<4&&s.nv>.6&&b.blood>.5){ s.st=s.side||!s.hold?'adv':'hold'; b.m='walk'; b.t=3; if(army[s.side].broke) s.st='flee'; } if((!own||b.ran>=B.bolts)&&b.wind<0){ const e=Math.hypot(s.x,s.z); if(e>1&&b.t<1) b.dir=Math.atan2(s.x,s.z)+rnd(-.3,.3); } }
     else if(b.m==='lost'){ want=.9; if(b.t<-.01){ if(Math.random()<.6||s.nv<.5) { b.fx=b.fx||Math.sin(s.hd+PI); b.fz=b.fz||Math.cos(s.hd+PI); bolt(s); } else { b.t=rnd(4,8); b.dir=s.hd+PI+rnd(-.6,.6); } } dir=b.dir??s.yaw; }
     else { const r=mind(s,b,dt); want=r[0]; dir=r[1]; }
     if(army[s.side].broke&&!wild&&own){ b.fx=Math.sin(s.hd+PI); b.fz=Math.cos(s.hd+PI); b.mine=false; bolt(s); b.wind=4; }
@@ -160,7 +161,7 @@ const BEAST=(()=>{
   function tread(s,b,dt){ const S=Math.sin(s.yaw),C=Math.cos(s.yaw),v=b.v,wild=s.st==='flee'; if(v<.7&&!b.swT) { guard(s,b,dt,S,C); return; } const now=(b.look3=(b.look3||0)-dt)<0; if(now) b.look3=.16; const far=now?5+v*1.5:2.9,a0=gi(s.x-far),a1=gi(s.x+far),c0=gi(s.z-far),c1=gi(s.z+far); let bodies=0;
     for(let j=c0;j<=c1;j++) for(let i=a0;i<=a1;i++) for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(!q||q===s||q.d.beast||q.d.gun||!live(q)) continue; const ex=q.x-s.x,ez=q.z-s.z,f=ex*S+ez*C,w=ex*C-ez*S,aw=Math.abs(w),foe=q.side!==s.side||wild; if(f>-2.1&&f<3+.1*v&&aw<1.02+q.d.r*.7){
           if(q.tr>time){ shove(q,C*Math.sign(w||1)*.35,-S*Math.sign(w||1)*.35,1); continue; } if(!foe&&(v<3.4||Math.random()>B.slip)){ shove(q,C*Math.sign(w||.1)+S*.2,-S*Math.sign(w||.1)+C*.2,2.2); q.tr=time+.25; continue; }
-          q.tr=time+1.6; bodies++; const hard=clamp((v-1.2)/3.5,0,1); if(q.d.h<2){ if(Math.random()<hard*(aw<.75?.62:.3)*(q.dg>time?.45:1)){ const fl=Math.random()<.4; kill(q,{beast:1,v:fl?[S*v*.8+C*Math.sign(w)*rnd(1,4),rnd(2,5.5),C*v*.8-S*Math.sign(w)*rnd(1,4)]:[S*v*.5,rnd(.2,1),C*v*.5]}); felledBy(s,b,q); } else { shove(q,C*Math.sign(w||.1)+S*.35,-S*Math.sign(w||.1)+C*.35,rnd(3.5,6)*hard+1.5); q.flinch=1; q.nv-=.16*seen(q); } } else { if(Math.random()<hard*.3) hurt(q,2,{beast:1,v:[S*v*.6,2,C*v*.6]}); baulk(q,s.yaw+(w>0?1.2:-1.2)*-1+rnd(-.4,.4),rnd(2,3.5)); }
+          q.tr=time+1.6; bodies++; const hard=clamp((v-1.2)/3.5,0,1); if(q.d.h<2){ if(Math.random()<hard*B.crush[wild?'wild':'go'][aw<.75?0:1]*(q.dg>time?.45:1)){ const fl=Math.random()<.4; kill(q,{beast:1,v:fl?[S*v*.8+C*Math.sign(w)*rnd(1,4),rnd(2,5.5),C*v*.8-S*Math.sign(w)*rnd(1,4)]:[S*v*.5,rnd(.2,1),C*v*.5]}); felledBy(s,b,q); } else { shove(q,C*Math.sign(w||.1)+S*.35,-S*Math.sign(w||.1)+C*.35,rnd(3.5,6)*hard+1.5); q.flinch=1; q.nv-=.16*seen(q); } } else { if(Math.random()<hard*.3) hurt(q,2,{beast:1,v:[S*v*.6,2,C*v*.6]}); baulk(q,s.yaw+(w>0?1.2:-1.2)*-1+rnd(-.4,.4),rnd(2,3.5)); }
           ruin(q.g,wild||foe?.011:0); }
         else if(now&&f>0&&f<3+v*(wild?1.4:.9)&&aw<1.9&&(wild||foe)&&v>2){ if(!(q.dg>time)&&Math.random()<(wild?.14:.09)*(Math.cos(q.yaw-s.yaw)>.3?.3:1)){ /* he has to see it coming */ q.dg=time+.6; } if(q.dg>time){ const k=Math.sign(w||q.seed-.5); shove(q,C*k,-S*k,q.d.h>2?6:2.6); q.flinch=Math.max(q.flinch||0,.38); } if(Math.random()<.2) q.nv-=.03*seen(q); } }
     // it ploughs in, and the press slows it
