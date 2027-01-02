@@ -31,6 +31,8 @@ Three.js, no build step. Serve the folder and open it:
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `launcher.js` | The 40 mm launcher under the carbine: its shape, hands, clock, shells in flight and spent cases. Q goes through here for both kits |
 | `gunner.js` | The machine gunner's belt-fed gun and recoilless rifle: every moving part, the belt, both reloads step by step, and what he drops |
+| `sniper.js`, `sniper.css` | The sniper: rifle, scope, flight of the bullet, spotting scope, smoke, and how the enemy looks for him |
+| `company.js` | Officers, standard bearers and musicians: who they are, what they carry, and what their loss does to a company |
 | `heli.js` | The Apache you fly: its moving parts, how it leans, rotors, gun and sights that follow your aim, tubes and rails that empty |
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `abrams.js` | The tank you drive: loads its model when you choose it, and moves tracks, wheels, turret, guns and aerials |
@@ -49,6 +51,12 @@ Your fire hits whoever is in front of it, your own side included. Your men duck 
 On foot, C crouches and Z lies down. Lower is steadier, slower and harder to hit from afar, but a man who reaches you hurts you more. The machine gun is at its best lying still, with its legs down. You cannot run, jump or strike lying down: Space gets you up, and V gets you to your knees before the blow. Behind a wall you are as safe as you are low: what would have struck the part it hides, a ball, an arrow or a spear, stops there, and so do your own shots if you lie behind it.
 
 The gunner's reloads follow the real drills and run on a clock that remembers the last finished step. Firing, striking, running or lying down breaks them off; they go on from there when his hands are free. Rounds count only once the belt is in and the cover is shut. The rifle's back blast badly hurts men close behind him and frightens those further back, so he also gets up on one knee to fire it.
+
+The sniper carries five rounds in the rifle and forty more, and the crate beside your line gives ten at a time, at most once every 45 seconds. He has no launcher and no belt. What he has is choice. Companies hang on a few men. Shoot the officer and the ranks grow ragged and slow; drop the colours and the company wavers until somebody picks them up; silence the drum or the horn and the advance stops and starts; kill a gun's crew and the gun is quiet. Each loss also lowers how far the company's nerve can recover, so an army can be broken without killing most of it. For the louder kits the same losses count for about a tenth, so their battles last as long as they did.
+
+Nobody aims at the sniper until he is found. Each shot tells them a little: less with the suppressor, from further off, lying down, or from a new place. When the ring around the eye is full, their archers, guns and horse come for him. Smoke or a quiet move shakes them off. Bullets drop and drift: the scope shows the distance, the wind and the marks to hold by. Walls, banks and rocks stop his rounds and theirs alike.
+
+What is invented: a real company did not fall apart on a count of three named men, and the numbers in `KEY.W` are ours. What is behind it: the British return after [Bunker Hill](https://www.battlefields.org/learn/primary-sources/bunker-hill-acquaint-your-lordship-action-17th) lists 19 officers killed and 70 wounded, about one in twelve of all who fell, and a drummer among the dead; and at Fredericksburg men won the [Medal of Honor](https://www.battlefields.org/learn/articles/medals-honor-slaughter-pen-farm) for taking up colours whose bearers had been shot down one after another. We have not checked who was aimed at on purpose. Who carries a drum, a horn, a bugle or nothing is our choice by army, kept to peoples known to have used something of the kind; the shapes are simple. The plumes and sashes that mark officers are there so that you can tell them apart, not copied from regulations. The rifle is no particular make.
 
 ## How thousands of men fit
 

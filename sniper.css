@@ -10,6 +10,6 @@
 #touch #tb-can,#touch #tb-br{display:none}.snipe #touch #tb-can{display:grid}.lens.snipe:not(.glass) #touch #tb-br{display:grid}.lens.snipe #touch #tb-can{display:none}
 #touch #tb-can{right:254px;bottom:82px}#touch #tb-br{right:254px;bottom:82px}.snipe:not(.lens) #touch #t-up,.snipe:not(.lens) #touch #t-dn{display:none}.coarse #sn-hud{bottom:47px;left:54px;font-size:22px;gap:9px}.coarse #sn-eye{width:40px;height:40px}
 @media(max-height:480px) and (pointer:coarse){#touch #tb-can,#touch #tb-br{right:254px;bottom:182px}.snipe #touch #t-up{bottom:174px}.snipe #touch #t-dn{bottom:108px}}
-@media(orientation:portrait){.lens.snipe #touch [data-k=f]{display:none}}
+@media(orientation:portrait){#touch #tb-can,#touch #tb-br{bottom:90px}.lens.snipe #touch [data-k=f]{display:none}}
 @media(prefers-reduced-motion:reduce){#sn-eye.bad,#sn-q.on{animation:none}}
 .lens #pop{top:calc(50% + min(24vh,26vw));opacity:.85}
