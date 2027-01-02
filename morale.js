@@ -18,7 +18,8 @@ const MORALE=(()=>{
     horse:{stand:0,heal:1.35,scar:.8 ,rally:4,back:9} }; // horsemen ride off, breathe and come again: that is how they fought
   // Who is what. Kinds not named here are graded by their DISC. dash and ebb: nerve won in the first rush and lost once it has been spent.
   const KIND={hoplite:'elite',guard:'elite',immortal:'vet',legionary:'vet',phalangite:'vet',african:'vet',huscarl:'vet',russian:'vet',english:'vet',cannon:'vet',
-    norman:'line',narcher:'line',longbow:'line',french:'line',manatarms:'line',persian:'levy',parcher:'levy',cavalry:'horse',knight:'horse',cuirassier:'horse'};
+    norman:'line',narcher:'line',longbow:'line',french:'line',manatarms:'line',persian:'levy',parcher:'levy',cavalry:'horse',knight:'horse',cuirassier:'horse',
+    colonist:'line',fyrd:'levy',grenadier:'vet',genoese:'vet',byzantine:'line',crossbow:'line',imperial:'line'};
   const SPECIAL={celt:{...GRADE.line,rally:1,dash:.11,ebb:.08}}; // Polybius 2.33 and Livy 10.28: most to be feared in the first onset, soon spent by heat and weariness
   const EDGE=[.59,.37]; // the breaking point of a company: the first number less the second times its resistance. Green troops go with half their men still there, the best with a fifth
   // The state of each army that day: added to resistance, and the ceiling its men start with. Guesses at the size, not at the cause.
@@ -26,6 +27,9 @@ const MORALE=(()=>{
     cannae:{us:[-.03,.97],them:[.04,1]},     // many new men in the eight legions; Hannibal's had won twice
     hastings:{us:[0,.95]},                   // straight from Stamford Bridge and a march of 300 km
     agincourt:{us:[-.02,.95],them:[.05,.97]},// packed and knee-deep in mud; the English hungry and sick, but cornered under their king
+    constantinople:{us:[0,.95]},             // the fifty-third day of the siege; they had mended the gap every night
+    bunkerhill:{us:[0,.96]},                 // had dug all night, with little water and less powder
+    shiroyama:{us:[.05,1]},                  // had drunk a farewell the evening before
     borodino:{us:[.03,1]} };                 // before Moscow, after the icon of Smolensk was carried along the ranks
   // Steady pressures on a company, in points of nerve (1 = all of it).
   const PRESS={
@@ -56,6 +60,7 @@ const MORALE=(()=>{
   const ROUTED=.08;                          // off the ceiling of men who have run once
   // Who led, by battle. bound: how much the army hangs on its leaders. next: seconds until somebody takes over.
   //   u: how he looks. wave: which enemy line he is with (its second t, and bearing). at: front (in the line, on foot) or behind it. sub: leads a wing.
+  //   of: the kind of soldier he is with. x: about where along the line.
   //   run: he leaves when his army has this much left. as: falls as if he were the chief.
   const LEAD={
     thermopylae:{
@@ -64,7 +69,7 @@ const MORALE=(()=>{
       them:{bound:.6,next:18,men:[{n:'Hyperanthes',u:'psatrap',at:'behind',hp:6,sub:1,wave:0}]}},       // brother of Xerxes, killed in the fight for Leonidas (7.224). The king himself watched from a throne
     heraclea:{
       us:{bound:.6,next:16,men:[{n:'Publius Valerius Laevinus',u:'consul',at:'behind',hp:8}]},          // the consul in command; survived. No other Roman officer there is known by name
-      them:{bound:1,next:22,men:[{n:'Megacles',u:'pcommander',at:'behind',hp:9,sub:1,wave:0,as:1}]}},   // wore the king's cloak and was killed in it; both armies thought it was Pyrrhus until he rode along the line bareheaded (Plutarch, Pyrrhus 17)
+      them:{bound:1,next:22,men:[{n:'Megacles',u:'pyrrhus',at:'behind',hp:9,sub:1,wave:0,as:1}]}},   // wore the king's cloak and was killed in it; both armies thought it was Pyrrhus until he rode along the line bareheaded (Plutarch, Pyrrhus 17)
     cannae:{
       us:{bound:.65,next:18,men:[{n:'Lucius Aemilius Paullus',u:'consul',at:'behind',hp:8},             // consul; came from the wing to the centre and died there
         {n:'Gaius Terentius Varro',u:'consul',at:'behind',hp:8,sub:1,a:180,run:.42},                     // consul; got away with a few horsemen to Venusia
@@ -85,17 +90,40 @@ const MORALE=(()=>{
         {n:'Nikolai Raevsky',u:'rgeneral',at:'behind',hp:7,sub:1,row:1}]},                              // his corps held the great redoubt
       them:{bound:.7,next:14,men:[{n:'Eugène de Beauharnais',u:'fgeneral',at:'behind',hp:7,sub:1,wave:0}, // led the attacks on the great redoubt
         {n:'Auguste de Caulaincourt',u:'fgeneral',at:'behind',hp:7,sub:1,wave:78}]}},                   // took the cuirassiers into it and was killed inside
+    constantinople:{
+      us:{bound:.9,next:26,men:[{n:'Giovanni Giustiniani',u:'giustiniani',at:'front',hp:7,of:'genoese'}, // held the gap with his Genoese; badly wounded near the end and carried away, and the line gave way when it saw him go. Died within days
+        {n:'Constantine XI',u:'basileus',at:'front',hp:6,sub:1,of:'byzantine'}]},                     // last emperor; fell in the breach, nobody saw exactly where
+      them:{bound:.6,next:16,men:[{n:'Ishak Pasha',u:'pasha',at:'behind',hp:8,sub:1,wave:42,of:'anatolian'}]}}, // had the Anatolian troops
+    bunkerhill:{
+      us:{bound:.7,next:18,men:[{n:'William Prescott',u:'prescott',at:'behind',hp:6,of:'colonist',x:0},  // walked the wall of the fort he had dug; left it among the last
+        {n:'John Stark',u:'stark',at:'behind',hp:6,sub:1,of:'colonist',x:135}]},                        // his New Hampshire men held the fence down to the beach
+      them:{bound:.6,next:14,men:[{n:'Robert Pigot',u:'pigot',at:'behind',hp:7,sub:1,wave:6}]}},        // led the left, against the fort
+    fredericksburg:{
+      us:{bound:.5,next:12,men:[{n:'Winfield Scott Hancock',u:'hancock',at:'behind',hp:8,of:'union'},   // rode along the line under the wall; a ball went through his coat
+        {n:'Thomas Meagher',u:'meagher',at:'behind',hp:6,sub:1,of:'irish'}]},                          // lame that day; led the Irish Brigade out of the town on foot
+      them:{bound:.5,next:10,men:[{n:'Thomas Cobb',u:'cobb',at:'behind',hp:6,sub:1,wave:0,of:'confed'}]}}, // had the sunken road; mortally wounded there. Kershaw took over at once
+    shiroyama:{
+      us:{bound:.6,next:12,men:[{n:'Saigo Takamori',u:'saigo',at:'behind',hp:7,of:'satsuma'},           // shot in the hip on the way down; the rest went on without him
+        {n:'Kirino Toshiaki',u:'kirino',at:'front',hp:6,sub:1,of:'satsuma'}]},                         // fought to the last and fell there
+      them:{bound:.7,next:14,men:[]}},                                                                // Yamagata alone; who led each brigade on the hill we could not settle
     any:{us:{bound:.7,next:20,men:[]},them:{bound:.8,next:22,men:[]}} };                                // battles without an entry: an officer leads, under a standard
 
   /* ---------- how the leaders look ---------- */
   // The crescent on the Thespian's shield is the one on the coins of Thespiae. The lambda was Sparta's.
-  { const on=(k,o)=>{ const b=UNITS[k]; if(!b) return null; return {...b,...o,boss:1,disc:.95,dye:0,s:{...b.s,...o.s}}; },add=(k,b,o)=>{ if(!UNITS[k]){ const d=on(b,o); if(d) UNITS[k]=d; } },foot={def:.72,atk:.7};
+  { const on=(k,o)=>{ const b=UNITS[k]; if(!b) return null; const {alt:_,...c}=b; return {...c,...o,boss:1,disc:.95,dye:0,s:{...b.s,...o.s}}; },add=(k,b,o)=>{ if(!UNITS[k]){ const d=on(b,o); if(d) UNITS[k]=d; } },foot={def:.72,atk:.7};
     add('leonidas','hoplite',{n:'Spartan king',...foot,s:{crest:0xf2eee2}}); add('hopcaptain','hoplite',{n:'Thespian captain',...foot,s:{kit:'thespian',crest:0x23201e,skirt:0xe4dcc6,cape:0x3a4a63,sc:0x2b2b2e}});
     add('psatrap','immortal',{n:'Persian prince',...foot,s:{body:0x5a2a72,sleeve:0xd7a82f,skirt:0x5a2a72,cape:0x5a2a72}});
     add('consul','pcommander',{n:'Roman consul',horse:0x8a7a68,cloth:0x8f1f1c,s:{skirt:0xe9e2d0,cape:0x9c1f1a,crest:0x9c1f1a,flag:0x9c1f1a}}); add('pcaptain','pcommander',{n:'Carthaginian general',horse:0x3a2a20,cloth:0x5d2c83,s:{skirt:0xf0e8d6,cape:0x3a2450,crest:0x1c1a1a}});
     add('harold','huscarl',{n:'King of the English',...foot,s:{hc:0xe0b63c,cape:0x9c1f1a,sc:0x9c1f1a}}); add('thegn','huscarl',{n:'English earl',...foot,s:{hc:0xc9a24a,cape:0x2e5c3c}});
     add('normlord','knight',{n:'Norman lord',horse:0xb9ad9a,s:{flag:0xe9e2d0,cape:0x2f5f9a}});
     add('constable','manatarms',{n:'French commander',...foot,s:{hc:0xd8c27a,cape:0x2746a0}}); add('york','english',{n:'English duke',...foot,s:{hc:0xd8c27a,cape:0xc22f2b}});
+    add('giustiniani','genoese',{n:'Genoese captain',...foot,s:{hc:0xe0b63c,cape:0x9c1f1a,skirt:0xe9e2d0}}); add('basileus','byzantine',{n:'Emperor of the Romans',...foot,s:{hc:0xe0b63c,cape:0x5c1f4e,body:0x5c1f4e,sleeve:0x5c1f4e,skirt:0x5c1f4e,sc:0x5c1f4e}});
+    add('pasha','sipahi',{n:'Ottoman pasha',s:{cape:0x2f5f4a,flag:0x8a2a22}});
+    const blade={rng:undefined,atk:.7,def:.6},walk={horse:undefined,cloth:undefined,h:1.9,r:.42,spd:3.3,reach:1.72}; // officers on foot with a sword
+    add('prescott','colonist',{n:'Colonial colonel',...blade,s:{body:0xcfc4a4,sleeve:0xcfc4a4,skirt:0xcfc4a4,sl:.42,weapon:'sword',gun:'sabre'}}); add('stark','colonist',{n:'New Hampshire colonel',...blade,s:{body:0x3f5138,sleeve:0x3f5138,skirt:0x3f5138,sl:.36,weapon:'sword',gun:'sabre'}}); // Prescott is said to have worn a loose linen coat; Stark's green is a guess
+    add('pigot','howe',{n:'British brigadier'});
+    const U={body:0x1f2a44,sleeve:0x1f2a44,skirt:0x1f2a44,legs:0x6f8ba6,hc:0x1c2030,flag:undefined}; add('hancock','longstreet',{n:'Union general',horse:0x3a2a1e,cloth:0x25304a,s:U}); add('meagher','longstreet',{n:'Irish Brigade general',...walk,...foot,s:{...U,sash:0x2f6b3f}}); add('cobb','longstreet',{n:'Confederate brigadier',...walk,...foot,s:{}});
+    add('saigo','satsuma',{n:'Saigo Takamori',...foot,s:{body:0x6a6048,fleck:0,sash:0xe4e0d2}}); add('kirino','satsuma',{n:'Satsuma captain',...foot,s:{body:0x23262e,fleck:0}});
     add('rgeneral','fcommander',{n:'Russian general',horse:0x4a2f1c,cloth:0x2f5a3c,s:{body:0x2b5038,sleeve:0x2b5038,cape:0x2b5038,flag:0x2e5c3c}}); add('fgeneral','fcommander',{n:'French general',horse:0x5a3a22,cloth:0x24407f,s:{body:0x24407f,sleeve:0x24407f,cape:0x24407f,flag:0xa1282c}}); }
 
   /* ---------- small helpers ---------- */
@@ -119,14 +147,14 @@ const MORALE=(()=>{
     if(!LD.some(l=>!l.side&&!l.sub)) heir(0,0,0,1); }
   function enrol(s,m,side,g){ const l={s,n:m.n,side,sub:!!m.sub,m,g,home:g,up:true,front:m.at==='front',dx:0,back:0,stay:0,seen:new Map()}; s.lead=l; s.boss=m.n; if(g) s.bg=g; LD.push(l); stand(l); return l; }
   // Finds the company he belongs to and puts him there.
-  function raise(m,side){ const C=GR.filter(g=>g.side===side&&(side||!g.ride)); let best=null,bc=1e9; for(const g of C){ let c=Math.abs(g.x)*.5+Math.hypot(g.x,g.z)*.1; if(side){ if(!g.w||g.w.late) continue; c+=Math.abs(g.w.t-m.wave)*50; } else { const back=Math.cos(g.hd)<-.3,wide=Math.sin(g.hd); if(m.a===180?!back:back) c+=500; if(m.a===90&&wide<.3) c+=300; if(!m.a&&Math.abs(wide)>.5) c+=300; if(m.side) c-=m.side*g.x*1.2; if(m.row) c+=g.res?-40:0; else if(g.res) c+=200; } if(LD.some(l=>l.home===g)) c+=60; if(c<bc){ bc=c; best=g; } }
-    if(!best) return; const u=UNITS[m.u]?m.u:UNITS.pcommander?'pcommander':best.u,s=soldier(u,side,best.x,best.z,best.hd,best.w); s.hp=m.hp; s.disc=.95; s.st=side?'stand':'hold'; s.far=true; const l=enrol(s,m,side,best); men.push(s); put(l);
-    if(!s.d.horse){ const a=soldier(best.u,side,s.x,s.z,best.hd,best.w); a.std=1; a.hp+=1; a.disc=Math.min(1.05,a.disc*1.3); a.st=s.st; a.far=true; a.aide=l; l.aide=a; men.push(a); post(a,slot); a.x=a.hx=slot.x; a.z=a.hz=slot.z; a.y=H(a.x,a.z); } }
+  function raise(m,side){ const C=GR.filter(g=>g.side===side&&(side||!g.ride)); let best=null,bc=1e9; for(const g of C){ let c=Math.abs(g.x)*.5+Math.hypot(g.x,g.z)*.1; if(m.of&&g.u!==m.of) c+=900; if(m.x!==undefined) c+=Math.abs(g.x-m.x)-Math.abs(g.x)*.5; if(side){ if(!g.w||g.w.late) continue; c+=Math.abs(g.w.t-m.wave)*50; } else { const back=Math.cos(g.hd)<-.3,wide=Math.sin(g.hd); if(m.a===180?!back:back) c+=500; if(m.a===90&&wide<.3) c+=300; if(!m.a&&Math.abs(wide)>.5) c+=300; if(m.side) c-=m.side*g.x*1.2; if(m.row) c+=g.res?-40:0; else if(g.res) c+=200; } if(LD.some(l=>l.home===g)) c+=60; if(c<bc){ bc=c; best=g; } }
+    if(!best) return; const u=UNITS[m.u]?m.u:UNITS.pcommander?'pcommander':best.u,s=soldier(u,side,best.x,best.z,best.hd,best.w,1); s.hp=m.hp; s.disc=.95; s.st=side?'stand':'hold'; s.far=true; const l=enrol(s,m,side,best); men.push(s); put(l);
+    if(!s.d.horse){ const a=soldier(best.u,side,s.x,s.z,best.hd,best.w,1); a.std=1; a.hp+=1; a.disc=Math.min(1.05,a.disc*1.3); a.st=s.st; a.far=true; a.aide=l; l.aide=a; men.push(a); post(a,slot); a.x=a.hx=slot.x; a.z=a.hz=slot.z; a.y=H(a.x,a.z); } }
   // His place with a company: at the outer end of the front rank, out of your line of fire, or behind the middle of it.
   function stand(l){ const g=l.g; if(!g) return; const horse=l.s.d.h>2; if(l.front){ const s=Math.sign(g.x*Math.cos(g.hd)-g.z*Math.sin(g.hd))||1; l.dx=s*(g.hw+.7); l.back=1.1; } else { l.dx=Math.min(g.hw*.35,6)*(l.s.seed<.5?1:-1); l.back=g.dep+(horse?6:3.2); } }
   function put(l){ const s=l.s; if(post(s,slot)){ s.x=s.hx=slot.x; s.z=s.hz=slot.z; s.y=H(s.x,s.z); } }
   // Where a leader, or the man who carries his standard, wants to be. False if he has nowhere to go and fights where he is.
-  function post(s,o){ const l=s.lead||s.aide; if(!l) return false; const g=l.g; if(s.aide&&fit(l.s)){ const q=l.s,S=Math.sin(q.yaw),C=Math.cos(q.yaw); o.x=q.x-S*1.5+C*.7; o.z=q.z-C*1.5-S*.7; return true; } if(!l.up||!g||!g.on) return false; const S=Math.sin(g.hd),C=Math.cos(g.hd),L=LANE()-1; stand(l); o.x=clamp(g.x+C*l.dx-S*l.back,-L,L); o.z=g.z-S*l.dx-C*l.back; return true; }
+  function post(s,o){ const l=s.lead||s.aide; if(!l) return false; const g=l.g; if(s.aide&&fit(l.s)){ const q=l.s,S=Math.sin(q.yaw),C=Math.cos(q.yaw); o.x=q.x-S*1.5+C*.7; o.z=q.z-C*1.5-S*.7; return true; } if(!l.up||!g||!g.on) return false; const S=Math.sin(g.hd),C=Math.cos(g.hd); stand(l); o.z=g.z-S*l.dx-C*l.back; const L=span(o.z,g)-1; o.x=clamp(g.x+C*l.dx-S*l.back,-L,L); return true; }
   const fights=s=>s.d.h>2?5:3; // how near an enemy must be before he leaves his place to deal with him
   // Now and then he goes to a company that is giving way, stays a while, and goes home.
   function attend(l){ const s=l.s,g=l.g; l.stay-=.25; if(g&&g.on&&(l.stay>0||g===l.home&&l.hold>0)) { l.hold-=.25; return; } let b=null,bc=0; for(const c of HOT[l.side]){ if(c===g||c.ride&&!s.d.horse) continue; const d=Math.hypot(c.x-s.x,c.z-s.z); if(d>(s.d.horse?95:45)||time-(l.seen.get(c)??-99)<32||LD.some(q=>q!==l&&q.up&&q.g===c)) continue; const need=c.wav-d/260-(c.near<3&&c.wav>.9?.4:0); if(need>bc+.28){ bc=need; b=c; } }
@@ -167,7 +195,7 @@ const MORALE=(()=>{
     // losses in the last seconds; and whether it could hit back
     const lost=Math.max(0,g.m0-g.left)/g.n; g.m0=g.left; g.bleed=ebb(g.bleed,dt,PRESS.lossT)+lost; p+=Math.min(PRESS.lossMax,g.bleed*PRESS.loss); if(g.bleed>.02&&near>14&&!(g.d.rng&&near<g.d.rng.d)&&g.v<1) p+=PRESS.idle*Math.min(1,g.bleed*10);
     if(con) g.fought+=dt; g.tire=clamp(g.tire+(con&&!(g.rest>0)?dt/PRESS.tireT:-dt/PRESS.restT),0,1); p+=g.tire*PRESS.tired;
-    if(near<30&&q){ p-=clamp((H(g.x,g.z)-H(q.x,q.z))/Math.max(6,near+4)*5,-1,1)*PRESS.hill; if(!g.v&&OB.size){ let w=0; for(const k of[-.5,0,.5]) if(OB.get(oKey(g.x+fx*1.6+fz*k*g.hw,g.z+fz*1.6-fx*k*g.hw))) w++; p-=w/3*PRESS.wall; }
+    if(near<30&&q){ p-=clamp((H(g.x,g.z)-H(q.x,q.z))/Math.max(6,near+4)*5,-1,1)*PRESS.hill; if(Math.abs(g.v)<.1){ let w=0; for(const k of[-.5,0,.5]){ const x=g.x+fx*1.6+fz*k*g.hw,z=g.z+fz*1.6-fx*k*g.hw; if(OB.get(oKey(x,z))||COV.top(x,z)>H(g.x,g.z)+.55) w++; } p-=w/3*PRESS.wall; }
       p+=clamp((them/Math.max(1,us)-1.5)/2,0,1)*PRESS.odds; if(!beside&&!behind) p+=PRESS.bare; }
     for(const b of beasts) if(b.side!==g.side){ const d=boxGap(g,b.x,b.z); if(d<PRESS.beastR){ p+=PRESS.beast*(1-d/PRESS.beastR)*(1.4-g.disc); break; } }
     p-=((beside&1)+(beside>>1))*PRESS.beside+behind*PRESS.behind;
@@ -182,6 +210,7 @@ const MORALE=(()=>{
   /* ---------- a company runs ---------- */
   function routed(g){ const x=g.x,z=g.z,S=SHOCK.rout; g.wav=0; for(const s of g.all) if(live(s)) lower(s,ROUTED*g.kind.scar);
     for(const o of HOT[g.side]){ const d=Math.hypot(o.x-x,o.z-z); if(d>=S.r) continue; const k=(1-d/S.r)*(sees(o.x,o.z,x,z)?1:SHOCK.unseen)/(1+.4*o.saw),line=Math.cos(o.hd-g.hd)>.5&&boxGap(o,x,z)<g.hw+9?S.line:1,rank=clamp(1+(g.disc-o.disc)*S.better,.6,1.5); o.saw++; jolt(o,S.n*k*line*rank*(1.25-o.disc)); for(const s of o.all) s.nv-=S.men*k*rank*(1.2-s.disc); }
+    for(const s of men) if(s.gc&&s.side===g.side&&live(s)){ const d=Math.hypot(s.x-x,s.z-z); if(d<S.r) s.nv-=S.men*(1-d/S.r)*(1.2-s.disc); } // gunners see it too
     for(const o of HOT[1-g.side]){ const d=Math.hypot(o.x-x,o.z-z); if(d<SHOCK.cheer.r) o.heart=Math.min(.1,o.heart+SHOCK.cheer.n*(1-d/SHOCK.cheer.r)*(sees(o.x,o.z,x,z)?1:SHOCK.unseen)); } }
   // May it come back, and where would it gather?
   const again=g=>g.routs<=g.kind.rally, backIn=g=>g.kind.back;
