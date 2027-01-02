@@ -265,7 +265,14 @@ const LIGHT=(()=>{
   const gunScene=new THREE.Scene(), gunDirection=new THREE.Vector3(), changed=[];
   function drawShadow(i,root) {
     const light=L[i];
-    light.pass.updateShadow({renderer,scene:root,camera});
+    // Only depth is sampled. Skip depth keys and sorting for these passes.
+    const sorted=renderer.sortObjects;
+    renderer.sortObjects=false;
+    try {
+      light.pass.updateShadow({renderer,scene:root,camera});
+    } finally {
+      renderer.sortObjects=sorted;
+    }
     light.fresh=false;
     LGU['lgM'+i].value.copy(light.shadow.matrix);
   }
@@ -315,7 +322,7 @@ const LIGHT=(()=>{
       vertexShader:'attribute vec4 aC; attribute vec2 aS; uniform mat4 m; uniform float k; varying vec2 a; void main(){ vec4 p=m*vec4(position,1.); gl_Position=vec4(p.xy*2.-1.,0.,1.); gl_PointSize=max(1.,aS.x*k); a=vec2(aC.r>1.||aS.x<.25?0.:aC.a,p.z); if(a.x<=0.) gl_Position=vec4(9.); }',
       fragmentShader:'varying vec2 a; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); if(d>1.) discard; float o=a.x*(1.-d)*(1.-d); gl_FragColor=vec4(o,o*a.y,0.,1.); }'}); const p=smokePoints=new THREE.Points(pg,sM); p.frustumCulled=false; sS.add(p); }
     smokePoints.setActive(points.geometry.instanceCount);
-    sM.uniforms.k.value=256/(2*L[1].half); const o=renderer.getRenderTarget(),c=renderer.getClearAlpha(); renderer.getClearColor(mC); renderer.setClearColor(0,0); renderer.setRenderTarget(sRT); renderer.clear(); renderer.render(sS,camera); renderer.setRenderTarget(o); renderer.setClearColor(mC,c); }
+    sM.uniforms.k.value=256/(2*L[1].half); const o=renderer.getRenderTarget(),c=renderer.getClearAlpha(); renderer.getClearColor(mC); renderer.setClearColor(0,0); renderer.setRenderTarget(sRT); renderer.render(sS,camera); renderer.setRenderTarget(o); renderer.setClearColor(mC,c); }
 
   /* ---------- lights that last a moment ---------- */
   // Muzzle flashes, blasts and fires wait in one list; the four that matter most to your eyes are lit.
@@ -333,7 +340,14 @@ const LIGHT=(()=>{
   let first=true,dtL=.016;
 
   /* ---------- every picture ---------- */
-  function frame(){ if(!ready) return; fr++; if(!q||!L) return; shadows(); if(stage<2) smoke(); }
+  function frame(){
+    if(!ready) return false;
+    fr++;
+    if(!q||!L) return false;
+    shadows();
+    if(stage<2) smoke();
+    return true; // shadows committed the world transforms for the colour pass
+  }
   const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };

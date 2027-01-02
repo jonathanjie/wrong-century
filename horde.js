@@ -195,7 +195,7 @@ const HORDE=(()=>{
   // Four inward-facing planes for the early visibility check, relative to the camera.
   const PL=new Float32Array(16);
   function planes(){
-    camera.updateMatrixWorld();
+    camera.updateWorldMatrix(true,false);
     const e=camera.projectionMatrix.elements,w=camera.matrixWorld.elements;
     function put(offset,x,y,z){
       const scale=1/Math.hypot(x,y,z);
