@@ -102,10 +102,10 @@ const crowdDepth=patch(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepth
 let _mm; function machineMat(){ return _mm||(_mm=patch(new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.9}))); }
 
 /* ---------- sky and light ---------- */
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sat:{value:1},map:{value:null},us:{value:0},az:{value:0},ex:{value:1},hor:{value:new THREE.Color()},sun:{value:new THREE.Color()},dir:{value:V(0,1,0)}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sat:{value:1},map:{value:null},us:{value:0},ep:{value:new THREE.Vector2()},az:{value:0},ex:{value:1},hor:{value:new THREE.Color()},sun:{value:new THREE.Color()},dir:{value:V(0,1,0)}},
   vertexShader:'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-  fragmentShader:`varying vec3 d; uniform sampler2D map; uniform vec3 hor,sun,dir; uniform float us,az,ex,sat;
-  void main(){ vec3 v=normalize(d); float a=atan(v.x,v.z); vec2 uv=vec2(us+(az-a)/6.28318,1.-acos(clamp(v.y,-1.,1.))/3.14159*1.7778); vec3 c=textureGrad(map,uv,vec2(.0003,0.),vec2(0.,.0006)).rgb; c=c*c*.35+c*.85; c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,sat),0.); c=mix(hor,c,smoothstep(-.005,.1,v.y)); float s=max(dot(v,dir),0.); c=c*ex+sun*(pow(s,10.)*.12+pow(s,220.)*.5);
+  fragmentShader:`varying vec3 d; uniform sampler2D map; uniform vec3 hor,sun,dir; uniform float us,az,ex,sat; uniform vec2 ep;
+  void main(){ vec3 v=normalize(d); float a=atan(v.x,v.z); float e=asin(clamp(v.y,-1.,1.)); if(ep.x>0.&&e>0.) e=e<ep.y?e*ep.x/ep.y:ep.x+(e-ep.y)*(1.5708-ep.x)/(1.5708-ep.y); vec2 uv=vec2(us+(az-a)/6.28318,1.-(.5-e/3.14159)*1.7778); vec3 c=textureGrad(map,uv,vec2(.0003,0.),vec2(0.,.0006)).rgb; c=c*c*.35+c*.85; c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,sat),0.); c=mix(hor,c,smoothstep(-.005,.1,v.y)); float s=max(dot(v,dir),0.); c=c*ex+sun*(pow(s,10.)*.12+pow(s,220.)*.5);
    gl_FragColor=vec4(c,1.);
    #include <encodings_fragment>
   }`});
@@ -114,7 +114,7 @@ const sunL=new THREE.DirectionalLight(0xffffff,1); scene.add(sunL,sunL.target); 
 const pmrem=new THREE.PMREMGenerator(renderer); let envRT;
 function setSky(k){
   const s={...SKIES[k],...(battle.sky===k&&battle.light)},pic=s.pic||k,D=SKYDATA[pic],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
-  u.map.value=getT('sky_'+pic+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.disc??1); u.ex.value=s.ex||1; u.sat.value=s.sat??1;
+  u.map.value=getT('sky_'+pic+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.ep.value.set(D.el>30&&(s.disc??1)>0?D.el/57.2958:0,s.el); /* the sun in the photo goes to where this battle has it */ u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.disc??1); u.ex.value=s.ex||1; u.sat.value=s.sat??1;
   const d=V(Math.sin(s.az)*Math.cos(s.el),Math.sin(s.el),Math.cos(s.az)*Math.cos(s.el)); u.dir.value.copy(d); sunL.userData.d=d;
   scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si;
   // light everything with the photographed sky itself

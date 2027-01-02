@@ -10,7 +10,7 @@
 /* ---------- numbers the shaders read ---------- */
 // The haze: colour away from the sun, towards the sun, the glow round the sun, where the sun stands, the camera's height, and the mist that lies in hollows (amount, 1/thickness).
 const HZ={hzA:{value:new THREE.Vector3(1,1,1)},hzS:{value:new THREE.Vector3(1,1,1)},hzG:{value:new THREE.Vector3()},hzD:{value:new THREE.Vector3(0,1,0)},hzY:{value:0},hzM:{value:new THREE.Vector2(0,.3)}};
-const LGU={lgA:{value:null},lgG:{value:null},lgO:{value:new THREE.Vector4(0,0,1,0)},lgC0:{value:new THREE.Color()},lgCx:{value:new THREE.Color()},lgCy:{value:new THREE.Color()},lgCz:{value:new THREE.Color()},
+const LGU={lgA:{value:null},lgG:{value:null},lgO:{value:new THREE.Vector4(0,0,1,0)},lgY:{value:new THREE.Vector4(0,0,0,0)},lgC0:{value:new THREE.Color()},lgCx:{value:new THREE.Color()},lgCy:{value:new THREE.Color()},lgCz:{value:new THREE.Color()},
   lgS0:{value:null},lgS1:{value:null},lgS2:{value:null},lgF:{value:null},lgM0:{value:new THREE.Matrix4()},lgM1:{value:new THREE.Matrix4()},lgM2:{value:new THREE.Matrix4()},
   lgT:{value:new THREE.Vector4(.02,.08,1,0)}, // pushed off the surface near and wide, smoke shade on, gun shadow on
   lgL:{value:Array.from({length:4},()=>new THREE.Vector4())},lgLc:{value:Array.from({length:4},()=>new THREE.Vector3())},lgK:{value:0}};
@@ -23,7 +23,9 @@ vec3 hazeC(vec3 v){ vec2 a=normalize(v.xz+1e-5),b=normalize(hzD.xz+1e-5); return
 float hazeL(float cy,float y,float k){ y*=k; return exp(-clamp(cy,-6.,90.)*k)*(abs(y)<.01?1.:(1.-exp(-y))/y); }
 float hazeF(vec3 v,float cy,float dens){ float d=length(v),q=d*dens; return 1.-exp(-(q*.2+q*q*.6)*min(hazeL(cy,v.y,.026),1.6)-hzM.x*d*min(hazeL(cy,v.y,hzM.y),3.)); }`;
 
-const LG_PROBE=`uniform sampler2D lgA; uniform vec4 lgO;
+const LG_PROBE=`uniform sampler2D lgA; uniform vec4 lgO,lgY;
+// shadows of clouds wander over the field: lgY = where they are, how dark, how much sky they take
+float lgCloud(vec2 p){ p=p*.019+lgY.xy; p+=.7*sin(p.yx*1.3+vec2(.7,2.1)); float n=sin(p.x*1.7+sin(p.y*.9))*.5+sin(p.y*2.1+p.x*.7)*.34+sin(p.x*4.3-p.y*3.1)*.16; return 1.-lgY.z*smoothstep(lgY.w-.3,lgY.w+.3,n); }
 vec4 lgCell(vec2 g,float l,float r){ return textureLod(lgA,vec2((l*96.+g.x)/384.,(r*96.+g.y)/192.),0.); }
 // s: sky seen, side it is seen from, sun; b: light thrown back, height over the ground
 void lgProbe(vec3 w,out vec4 s,out vec4 b){ vec2 g=clamp((w.xz-lgO.xy)*lgO.z*96.,.5,95.5); vec4 b0=lgCell(g,0.,1.);
@@ -52,7 +54,7 @@ float lgSun(vec3 P,vec3 N,float far){ float d=distance(P,cameraPosition),s=far; 
 const LG_LAMPS=`uniform vec4 lgL[4]; uniform vec3 lgLc[4]; uniform float lgK;
 vec3 lgLamps(vec3 P,vec3 N,float soft){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ if(float(i)>=lgK) break; vec3 d=lgL[i].xyz-P; float r=dot(d,d),q=r/(lgL[i].w*lgL[i].w); if(q<1.){ q=1.-q*q; c+=lgLc[i]*(q*q/(1.+r*.12))*max(0.,(dot(N,d)*inversesqrt(r+.01)+soft)/(1.+soft)); } } return c; }`;
 
-const LG_LIT=`uniform vec3 lgC0,lgCx,lgCy,lgCz; varying vec4 vLs; varying vec4 vLb; float lgCl=0.,lgSk=0.,lgSh=1.,lgV=1.; vec3 lgW;
+const LG_LIT=`uniform vec3 lgC0,lgCx,lgCy,lgCz; varying vec4 vLs; varying vec4 vLb; varying float vCl; float lgCl=0.,lgSk=0.,lgSh=1.,lgV=1.; vec3 lgW;
 ${LG_LAMPS}
 #ifdef LG_GROUND
 uniform sampler2D lgG; uniform vec4 lgO;
@@ -61,13 +63,13 @@ uniform sampler2D lgG; uniform vec4 lgO;
 ${LG_SUN}
 #endif
 // light from the whole sky and from the ground around, on a surface facing N
-vec3 lgAmb(vec3 N,vec4 s,vec4 b){ float side=dot(N.xz,s.yz); return max(lgC0+lgCx*N.x+lgCy*N.y+lgCz*N.z,vec3(0.))*clamp(s.x+side,.03,1.)+b.rgb*(.5-.5*N.y+max(0.,-side)*1.2); }
+vec3 lgAmb(vec3 N,vec4 s,vec4 b){ float side=dot(N.xz,s.yz); return max(lgC0+lgCx*N.x+lgCy*N.y+lgCz*N.z,vec3(0.))*clamp(s.x+side,.1,1.)+b.rgb*(.5-.5*N.y+max(0.,-side)*1.2); }
 // what a shiny thing sees in direction R: the sky picture where the sky is open, the lit ground below and the cliff beside
 vec3 lgSee(vec3 sky,vec3 R,vec4 s,vec4 b){ float v=clamp(s.x+dot(R.xz,s.yz),.05,1.),u=smoothstep(-.12,.1,R.y); return mix(b.rgb,sky*v+b.rgb*(1.-v)*.6,u); }`;
 
 Object.assign(THREE.ShaderChunk,{
-  fog_pars_vertex:`#ifdef USE_FOG\n varying vec3 vHz;\n varying vec4 vLs; varying vec4 vLb;\n${LG_PROBE}\n#endif`,
-  fog_vertex:'#ifdef USE_FOG\n vHz=mvPosition.xyz*mat3(viewMatrix); lgProbe(cameraPosition+vHz,vLs,vLb);\n#endif',
+  fog_pars_vertex:`#ifdef USE_FOG\n varying vec3 vHz;\n varying vec4 vLs; varying vec4 vLb; varying float vCl;\n${LG_PROBE}\n#endif`,
+  fog_vertex:'#ifdef USE_FOG\n vHz=mvPosition.xyz*mat3(viewMatrix); lgProbe(cameraPosition+vHz,vLs,vLb); vCl=lgCloud(cameraPosition.xz+vHz.xz);\n#endif',
   fog_pars_fragment:`#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; varying vec3 vHz;\n${HAZE}\n${LG_LIT}\n#endif`,
   fog_fragment:`#ifdef USE_FOG
  { vec3 hc=hazeC(normalize(vHz));
@@ -87,13 +89,14 @@ Object.assign(THREE.ShaderChunk,{
  { vec4 g=texture2D(lgG,(lgW.xz-lgO.xy)*lgO.z); lgS.w=g.r; lgS.x=min(lgS.x,g.g*1.1); }
  #endif
  #ifdef LG_MAN
- lgAo=mix(.5,1.,smoothstep(-.1,1.5,vLb.w)); // comrades stand close: little sky reaches a man's legs
+ lgAo=mix(.34,1.,smoothstep(-.1,1.5,vLb.w)); // comrades stand close: little sky reaches a man's legs
  #endif
  #if LGQ>0
  lgSh=lgSun(lgW,lgN,lgS.w);
  #else
  lgSh=lgS.w;
  #endif
+ lgSh*=vCl;
 #endif`).replace('getDirectionalLightInfo( directionalLight, geometry, directLight );',`getDirectionalLightInfo( directionalLight, geometry, directLight );
 		#ifdef USE_FOG
 		directLight.color *= lgSh;
@@ -144,7 +147,7 @@ const LIGHT=(()=>{
     // does the sun get to (x,y,z)? the edge of a hill is a little soft; leaves let some through
     const hl=Math.hypot(D.x,D.z)||1e-3,dx=D.x/hl,dz=D.z/hl,tn=D.y/hl; const sun=(x,y,z)=>{ let v=1,l=1.6,leaf=1; for(let n=0;n<22&&v>0;n++){ const X=x+dx*l,Z=z+dz*l,Y=y+tn*l; if(Y>tall) break; const k=(Y-(l<14?flat(X,Z):at(hA,X,Z)))/(.35+l*.03)+.5; if(k<v) v=k; if(at(cA,X,Z)>Y&&l>2.2) leaf*=.72; l*=1.24; } return Math.max(0,v)*Math.max(.12,leaf); };
     // colour of the ground, about as the ground shader paints it, and the light it sends back
-    const g=s.ground,rock=s.rock; for(let j=0;j<NG;j++) for(let i=0;i<NG;i++){ const o=j*NG+i,x=x0+(i+.5)*c,z=z0+(j+.5)*c,y=hA[o],nx=-(hA[o+(i<NG-1?1:0)]-hA[o-(i?1:0)])/(2*c),nz=-(hA[o+(j<NG-1?NG:0)]-hA[o-(j?NG:0)])/(2*c),l=1/Math.hypot(nx,1,nz),v=sA[o]=sun(x,y+.15,z),e=v*Math.max(0,(nx*D.x+D.y+nz*D.z)*l),q=!snow&&l<.76||pass&&x<-28?rock:g,w=cA[o]>y+1?.45:1; for(let k=0;k<3;k++) rA[o*3+k]=q[k]*(s.sun[k]*e+s.up[k]*w); }
+    const g=s.ground,rock=s.rock; for(let j=0;j<NG;j++) for(let i=0;i<NG;i++){ const o=j*NG+i,x=x0+(i+.5)*c,z=z0+(j+.5)*c,y=hA[o],nx=-(hA[o+(i<NG-1?1:0)]-hA[o-(i?1:0)])/(2*c),nz=-(hA[o+(j<NG-1?NG:0)]-hA[o-(j?NG:0)])/(2*c),l=1/Math.hypot(nx,1,nz),v=sA[o]=sun(x,y+.15,z),e=v*Math.max(0,(nx*D.x+D.y+nz*D.z)*l),q=!snow&&l<.76||pass&&x>28?rock:g,w=cA[o]>y+1?.45:1; for(let k=0;k<3;k++) rA[o*3+k]=q[k]*(s.sun[k]*e+s.up[k]*w); }
     const P=new Float32Array(NP*NP*4*2*4),h2=THREE.DataUtils.toHalfFloat,pc=SZ/NP,W=NP*4,sk=new Float32Array(NP*NP); const px=(l,r,i,j)=>((r*NP+j)*W+l*NP+i)*4,dist=[2,4.2,8,14,24,40,64,100],dir=Array.from({length:AZ},(_,a)=>[Math.cos(a/AZ*6.28318),Math.sin(a/AZ*6.28318)]),mx=new Float32Array(4),mo=new Int32Array(4),my=new Float32Array(4);
     for(let j=0;j<NP;j++) for(let i=0;i<NP;i++){ const x=x0+(i+.5)*pc,z=z0+(j+.5)*pc,y=flat(x,z),A=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],B=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],wB=[0,0,0,0];
       for(let a=0;a<AZ;a++){ const[ca,sa]=dir[a]; mx.fill(0); mo.fill(-1); my.fill(0); for(const d of dist){ const X=x+ca*d,Z=z+sa*d,o=clampI((Z-z0)/c|0,NG-1)*NG+clampI((X-x0)/c|0,NG-1),q=hA[o],t=cA[o]; if(q-y<.4&&t<y) continue; /* open ground costs nothing */ for(let l=0;l<4;l++){ const m=(q-y-LY[l])/d; if(m>mx[l]){ mx[l]=m; mo[l]=o; } if(t>-90){ const m2=(t-y-LY[l])/d; if(m2>my[l]) my[l]=m2; } } }
@@ -161,7 +164,7 @@ const LIGHT=(()=>{
   function sky(k,s,D,b){ const E=[0,1,2,3,4].map(()=>[0,0,0]),N=[[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]; let most=0,n=0; for(let y=0;y<32;y++) for(let x=0;x<128;x+=2){ const i=(y*128+x)*4; most+=b[i+1]*Math.pow(2,b[i+3]-136); n++; } most=most/n*5;
     for(let y=0;y<32;y++){ const th=(y+.5)/64*Math.PI,st=Math.sin(th),ct=Math.cos(th); for(let x=0;x<128;x+=2){ const i=(y*128+x)*4,e=Math.pow(2,b[i+3]-136),a=s.az+(D.u-(x+1)/128)*6.28318,v=[Math.sin(a)*st,ct,Math.cos(a)*st]; for(let k=0;k<5;k++){ const w=(v[0]*N[k][0]+v[1]*N[k][1]+v[2]*N[k][2])*st; if(w>0) for(let j=0;j<3;j++) E[k][j]+=Math.min(most,b[i+j]*e)*w*.001534; } } }
     const mean=(E[0][0]*.3+E[0][1]*.59+E[0][2]*.11),K=s.amb/mean,t=new THREE.Color(s.cool??0xffffff),c=[t.r,t.g,t.b]; for(const e of E) for(let j=0;j<3;j++) e[j]*=K*c[j]; const C=(u,f)=>u.value.setRGB(...[0,1,2].map(f)); C(LGU.lgC0,j=>(E[1][j]+E[2][j]+E[3][j]+E[4][j])/4); C(LGU.lgCx,j=>(E[1][j]-E[2][j])/2); C(LGU.lgCz,j=>(E[3][j]-E[4][j])/2); C(LGU.lgCy,j=>E[0][j]-(E[1][j]+E[2][j]+E[3][j]+E[4][j])/4);
-    const q=new THREE.Color(s.sun).multiplyScalar(s.si),d=Math.sin(s.el),p=PAL[k]||PAL.noon,g=[0,1,2].map(j=>s.snow?.72:lerp(p[0][j],p[1][j],p[2])*1.05*(s.rain?.7:1)),r=gU.rockT.value; S={sun:[q.r,q.g,q.b],up:E[0],ground:g,rock:[.3*r.r,.26*r.g,.21*r.b]}; S.glow=[0,1,2].map(j=>g[j]*(S.sun[j]*d+S.up[j])); return {K,most:most*K,tint:c}; }
+    const q=new THREE.Color(s.sun).multiplyScalar(s.si),d=Math.sin(s.el),p=PAL[k]||PAL.noon,g=[0,1,2].map(j=>s.snow?.72:lerp(p[0][j],p[1][j],p[2])*1.05*(s.rain?.7:1)),r=gU.rockT.value; S={sun:[q.r,q.g,q.b],up:E[0],ground:g,rock:[.3*r.r,.26*r.g,.21*r.b]}; LGU.lgY.value.set(1.3,.4,s.cl?.[0]??0,s.cl?.[1]??0); S.glow=[0,1,2].map(j=>g[j]*(S.sun[j]*d+S.up[j])); return {K,most:most*K,tint:c}; }
 
   /* ---------- the sun's shadows ---------- */
   const mk=(half,dist,far)=>{ const l=new THREE.DirectionalLight(); l.castShadow=true; Object.assign(l.shadow.camera,{left:-half,right:half,top:half,bottom:-half,near:4,far}); l.shadow.camera.updateProjectionMatrix(); l.dist=dist; l.half=half; return l; };
@@ -207,7 +210,7 @@ const LIGHT=(()=>{
 
   /* ---------- every picture ---------- */
   function frame(){ if(!ready) return; fr++; if(!q||!L) return; place(); if(stage<2) smoke(); }
-  const step=dt=>{ dtL=dt; lampsFrame(dt); };
+  const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };
   const api={land,sky,shade,level,shadows,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh||(L[1].due=true); },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();

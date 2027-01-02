@@ -137,30 +137,31 @@ const BATTLES = [
 // The hour and the weather. A battle may change any of these for itself: light:{el:.4,fog:.01}.
 //   az, el = where the sun stands (radians; az 0 is straight ahead of you, el is its height), sun, si = its colour and strength, disc = how much of it shows,
 //   amb, cool = strength and tint of the light from the whole sky, ex, sat = brightness and colour of the sky picture (pic: use another sky's picture),
-//   fog = haze per metre, mist = [what lies low in hollows, 1/its depth], hzk, hzt, hzh = haze brightness, tint and how far up the sky it climbs, glow = how it lights up round the sun,
+//   cl = shadows of clouds on the land: how dark, how seldom (-1 all cloud, 1 none),
+  //   fog = haze per metre, mist = [what lies low in hollows, 1/its depth], hzk, hzt, hzh = haze brightness, tint and how far up the sky it climbs, glow = how it lights up round the sun,
 //   expo, con, col = film: exposure, contrast, colour; shc, hic = tint of its shadows and of its bright parts.
 const SKIES = {
   // Early morning. The sun has just cleared the sea and shines along the pass through the dust of two armies.
-  dawn:{n:'Dawn',sun:0xffc48a,si:3.3,amb:.44,cool:0xe4ecff,az:.66,el:.25,ex:1.15,sat:1.05,fog:.0042,mist:[.0022,.3],hzt:0xfff0dc,hzh:.1,glow:1.15,expo:.78,con:1.14,shc:0xf2f6ff,hic:0xfffaf0,tint:0xd8ccb0,grass:0xd9cf9a},
+  dawn:{n:'Dawn',cl:[.4,.35],sun:0xffc48a,si:3.3,amb:.44,cool:0xe4ecff,az:-.66,el:.25,ex:1.15,sat:1.05,fog:.0042,mist:[.0022,.3],hzt:0xfff0dc,hzh:.1,glow:1.15,expo:.78,con:1.14,shc:0xf2f6ff,hic:0xfffaf0,tint:0xd8ccb0,grass:0xd9cf9a},
   // Midday in summer, clear after the night, with fair-weather cloud.
-  noon:{n:'Clear noon',sun:0xfff0da,si:3.7,amb:.54,az:2.15,el:.84,ex:1.5,sat:1,fog:.0026,hzk:.8,hzh:.09,glow:.5,expo:.72,con:1.16,tint:0xe6e2b8,grass:0xd6d79c},
+  noon:{n:'Clear noon',cl:[.72,.15],sun:0xffe9c8,si:3.9,amb:.46,az:.82,el:.46,ex:1.5,sat:1,fog:.0026,hzk:.84,hzh:.09,glow:.85,expo:.72,con:1.16,tint:0xe6e2b8,grass:0xd6d79c},
   // August in Apulia: a hard white sun, and the wind that blew dust in the Romans' faces.
-  dust:{n:'Dust wind',pic:'noon',sun:0xfff4e2,si:3.9,amb:.56,cool:0xfff6ea,az:-.85,el:.84,ex:1.75,sat:.42,fog:.0042,mist:[.0045,.16],hzk:.92,hzt:0xffeccd,hzh:.17,glow:.45,expo:.6,con:1.2,col:.9,tint:0xe0d09c,grass:0xe0cd8c},
+  dust:{n:'Dust wind',pic:'noon',cl:[.55,.3],sun:0xfff4e2,si:4.1,amb:.46,cool:0xfff6ea,az:.42,el:.56,ex:1.75,sat:.42,fog:.0046,mist:[.0045,.16],hzk:.92,hzt:0xffeccd,hzh:.17,glow:.8,expo:.6,con:1.2,col:.9,tint:0xe0d09c,grass:0xe0cd8c},
   // October, grey, with a pale sun low in the south behind thin cloud.
-  overcast:{n:'Overcast',sun:0xfff2dc,si:1.3,disc:.06,amb:.86,cool:0xf1f5ff,az:.9,el:.5,ex:1.15,fog:.0042,mist:[.0012,.3],hzk:.85,glow:.14,expo:.92,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
+  overcast:{n:'Overcast',cl:[.88,-.1],sun:0xffcf94,si:3,disc:.5,amb:.5,cool:0xf1f5ff,az:-.74,el:.24,ex:.85,fog:.0042,mist:[.002,.25],hzk:.85,glow:.7,expo:.86,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
   // The morning after a night of rain, and more of it falling.
-  rain:{n:'Rain',sun:0xe6ecf2,si:.6,disc:0,amb:1.05,cool:0xeef4ff,az:.5,el:.55,ex:1.2,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.06,expo:1,con:1.12,col:.88,tint:0xb5b49a,grass:0xa9ab84,rain:1},
+  rain:{n:'Rain',sun:0xe6ecf2,si:1.3,disc:0,amb:.78,cool:0xeef4ff,az:.22,el:.34,ex:1,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.35,expo:1,con:1.12,col:.88,tint:0xb5b49a,grass:0xa9ab84,rain:1},
   // September, six in the morning: a low clear sun that soon has to come through powder smoke.
-  smoke:{n:'Gun smoke',sun:0xffcf98,si:2.9,amb:.48,cool:0xf2f0ff,az:-.72,el:.25,ex:1.15,sat:.72,fog:.0048,mist:[.0035,.2],hzk:.86,hzt:0xfff2e0,hzh:.13,glow:1,expo:.8,con:1.13,tint:0xd6d6ae,grass:0xc9c795},
+  smoke:{n:'Gun smoke',cl:[.5,.2],sun:0xffcf98,si:2.9,amb:.48,cool:0xf2f0ff,az:-.72,el:.25,ex:1.15,sat:.72,fog:.0048,mist:[.0035,.2],hzk:.86,hzt:0xfff2e0,hzh:.13,glow:1,expo:.8,con:1.13,tint:0xd6d6ae,grass:0xc9c795},
   snow:{n:'Snow',sun:0xffe6c8,si:1.9,amb:.6,cool:0xe2ecff,az:.8,el:.34,ex:1.35,fog:.0052,mist:[.002,.3],hzk:.95,glow:.35,expo:.84,con:1.14,snow:1},
   // June, three in the afternoon, and hot: hard light from the west over dry hay, smoke of the burning town.
-  june:{n:'Hot afternoon',sun:0xfff0d4,si:3.7,amb:.5,az:-1.35,el:.75,ex:1.15,sat:1,fog:.003,mist:[.0012,.2],hzk:.82,hzh:.1,glow:.6,expo:.7,con:1.18,hic:0xfffaf0,tint:0xe6dca8,grass:0xdcd190},
+  june:{n:'Hot afternoon',cl:[.6,.3],sun:0xffe2b4,si:3.7,amb:.5,az:-.95,el:.44,ex:1.15,sat:1,fog:.003,mist:[.0012,.2],hzk:.82,hzh:.1,glow:.8,expo:.7,con:1.18,hic:0xfffaf0,tint:0xe6dca8,grass:0xdcd190},
   // A December afternoon: a cold low sun rakes the field and the breath of ten thousand men and their powder hangs over it.
-  winter:{n:'Cold low sun',sun:0xffc07c,si:3,amb:.42,cool:0xdde6ff,az:.62,el:.2,ex:.95,sat:.95,fog:.0042,mist:[.003,.24],hzk:.86,hzh:.11,glow:1,expo:.84,con:1.17,shc:0xeef3ff,hic:0xfffaf0,tint:0xcfc4a0,grass:0xc4b88c,smoky:1},
+  winter:{n:'Cold low sun',cl:[.45,.35],sun:0xffc07c,si:3,amb:.42,cool:0xdde6ff,az:.62,el:.2,ex:.95,sat:.95,fog:.0042,mist:[.003,.24],hzk:.86,hzh:.11,glow:1,expo:.84,con:1.17,shc:0xeef3ff,hic:0xfffaf0,tint:0xcfc4a0,grass:0xc4b88c,smoky:1},
   // The last half hour before sunrise: blue light, a pale glow in the east, fires.
-  predawn:{n:'Before sunrise',sun:0xffb48c,si:.75,disc:0,amb:.4,cool:0xbfd0ff,az:-.9,el:.2,ex:.55,sat:1.05,fog:.0046,mist:[.003,.2],hzk:.8,hzh:.13,glow:.3,expo:1.05,con:1.2,shc:0xdfe8ff,hic:0xfff6ec,tint:0xb9b8a8,grass:0xa8a888,smoky:1},
+  predawn:{n:'Before sunrise',sun:0xff9e62,si:1.5,disc:0,amb:.36,cool:0xd6e0ff,az:-.5,el:.16,ex:.55,sat:1.05,fog:.0046,mist:[.003,.2],hzk:.8,hzh:.13,glow:.5,expo:1.05,con:1.2,shc:0xf0f4ff,hic:0xfff6ec,tint:0xb9b8a8,grass:0xa8a888,smoky:1},
   // Mist in a green valley as the sun comes over the hill.
-  mist:{n:'Misty sunrise',sun:0xffcf96,si:2.9,amb:.44,cool:0xe6eeff,az:-.38,el:.2,ex:.8,sat:1,fog:.0046,mist:[.0055,.2],hzk:.9,hzt:0xfff3e2,hzh:.13,glow:1.05,expo:.84,con:1.17,tint:0xc4cba2,grass:0xb4c08a}
+  mist:{n:'Misty sunrise',cl:[.35,.4],sun:0xffcf96,si:2.9,amb:.44,cool:0xe6eeff,az:-.38,el:.2,ex:.8,sat:1,fog:.0046,mist:[.0055,.2],hzk:.9,hzt:0xfff3e2,hzh:.13,glow:1.05,expo:.84,con:1.17,tint:0xc4cba2,grass:0xb4c08a}
 };
 const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort',breeds:'Hilltop fort above a harbour',maryes:'Stone wall and sunken road',landwall:'City walls with a breach',valley:'Wooded valley by a bay'};
 // Armies the player never fights for
