@@ -48,7 +48,7 @@ const BATTLES = [
   win:['Hannibal reconsiders','Military academies now teach Cannae as the classic example of surrounding the wrong man. Rome named a month after you. Nobody can pronounce it.'],
   lose:['The ring closes','Hannibal got his masterpiece, with one extra helmet in the trophy pile that no scholar has ever been able to explain.'] },
 { id:'hastings', name:'Hastings', year:'1066', place:'Senlac Hill, England', side:'the English', foe:'the Normans',
-  terrain:'hill', sky:'overcast',
+  terrain:'hill', sky:'overcast', even:{gunner:.9,low:{gunner:1.1}},
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',
   goal:'Keep the shield wall on the hill alive.',
   allies:[{u:'huscarl',n:1260,c:6,w:34,d:-6},{u:'huscarl',n:600,c:4,w:32,d:-26,res:1}],
