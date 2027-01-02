@@ -734,7 +734,7 @@ window.makeSL = (THREE, TSL) => {
     vec3: () => new THREE.Vector3(),
     vec4: () => new THREE.Vector4(),
   };
-  function uni(o, ty) {
+  function uni(o, ty, shared = false) {
     let u = UN.get(o);
     if (u) return u;
     const many = /^(\w+)\[(\d+)\]$/.exec(ty);
@@ -759,6 +759,7 @@ window.makeSL = (THREE, TSL) => {
         const w = k === 'float' ? 1 : +k[3],
           V = Array.from({ length: n }, () => (w > 1 ? MK[k]() : 0));
         u = TSL.uniformArray(V, k);
+        if (shared) u.setGroup(TSL.renderGroup);
         const up = u.update;
         u.update = function (f) {
           const q = o.value;
@@ -801,6 +802,7 @@ window.makeSL = (THREE, TSL) => {
       });
     } else if (/^mat/.test(ty)) u = TSL.uniform(o.value).onRenderUpdate(() => o.value);
     else u = TSL.uniform(+o.value, ty).onRenderUpdate(() => +o.value);
+    if (shared && u.isUniformNode) u.setGroup(TSL.renderGroup);
     UN.set(o, u);
     return u;
   }

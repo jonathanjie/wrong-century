@@ -335,8 +335,12 @@ function envOf(b, ast, uniforms, stage, extra) {
     else if (ast.varying[n]) v = varying(ast, n);
     else if (ast.uniform[n]) {
       const o = n === 'toneMappingExposure' ? expo : uniforms[n];
-      if (o) v = SL.uni(o, ast.uniform[n]);
-      else if (MATU[n]) v = SL.uni(ref(m, MATU[n], ast.uniform[n]), ast.uniform[n]);
+      if (o) {
+        // The same light and haze values reach every mesh in this pass.
+        // Keep material and instance inputs in their own object bindings.
+        const shared = (typeof LGU !== 'undefined' && o === LGU[n]) || (typeof HZ !== 'undefined' && o === HZ[n]);
+        v = SL.uni(o, ast.uniform[n], shared);
+      } else if (MATU[n]) v = SL.uni(ref(m, MATU[n], ast.uniform[n]), ast.uniform[n]);
       else throw Error('shader text: uniform ' + n + ' has no value');
     } else if (MATU[n] && MATU[n] in m) v = SL.uni(ref(m, MATU[n], MATT[n]), MATT[n] || 'float');
     else v = common(b, n);

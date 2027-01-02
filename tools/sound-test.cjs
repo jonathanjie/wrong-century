@@ -81,6 +81,49 @@ for (const small of [true,false]) {
   assert.equal(voices.count,0);
 }
 
+// The recording, attack, low tone and long tail must fit in one pool.
+// Exercise the boundary where three slots are free and the fourth is taken.
+for (const free of [0,1,2,3,4,5]) {
+  const voices=new BattleVoices(false);
+  const field=voices.groups.field;
+  while (field.active.size<field.limit-free) field.active.set({}, {});
+  const mixer=Object.create(Snd);
+  mixer.muf={};
+  mixer.voices=voices;
+  let route;
+  mixer.from=(x,z,volume,output,group)=>{
+    route=group;
+    return null; // stop before building audio nodes
+  };
+  mixer.boom(100,1,0,100);
+  assert.equal(route,free<4?'blast':'field',free+' free field slots');
+  mixer.boom(100,1,0,100,'mortar');
+  assert.equal(route,'blast');
+}
+
+game.rnd=(a,b)=>(a+b)/2;
+// A distant blast sounds whole or as its recording alone. It may borrow free
+// blast slots, but never the room or the running tails of the player's own.
+function distant(fieldFree,blastFree,own=false) {
+  const voices=new BattleVoices(false);
+  const fill=(group,free)=>{ while (group.active.size<group.limit-free) group.active.set({}, {}); };
+  fill(voices.groups.field,fieldFree);
+  fill(voices.groups.blast,blastFree);
+  const layers=[], mixer=Object.create(Snd);
+  let pool;
+  Object.assign(mixer,{muf:{},voices,
+    from:(x,z,volume,output,group)=>{ pool=group; return {n:{}}; },
+    play:()=>layers.push('recording'), noise:()=>layers.push('noise'), tone:()=>layers.push('tone')});
+  mixer.boom(100,1,0,100,'blast',own);
+  return pool+' '+layers.length;
+}
+assert.equal(distant(4,0),'field 4');
+assert.equal(distant(3,8),'blast 4');
+assert.equal(distant(3,7),'field 1');
+assert.equal(distant(1,0),'field 1');
+assert.equal(distant(18,24,true),'blast 4');
+assert.equal(distant(0,0,true),'blast 4');
+
 // Reject malformed emitter positions before allocating any audio nodes.
 game.P={x:0,z:0,yaw:0};
 Snd.muf={};

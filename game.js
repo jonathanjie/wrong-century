@@ -298,7 +298,7 @@ function draw(){
   if(GPU.lost) return;
   renderer.updateFrame();
   PERF.frame();
-  LIGHT.frame();
+  const posesReady=LIGHT.frame();
   if(!composer){
     renderer.render(scene,camera);
     return;
@@ -310,7 +310,7 @@ function draw(){
   const f=Math.tan(camera.fov*Math.PI/360);
   u.pj.value.set(f*camera.aspect,f);
   u.tZ.value=composer.readBuffer.depthTexture;
-  composer.render();
+  composer.render(posesReady);
 }
 function update(dt){
   U.t.value+=dt; muzzle.intensity*=Math.exp(-dt*40); concuss=Math.max(0,concuss-dt*.55);

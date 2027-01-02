@@ -6,10 +6,24 @@ Claude (cloud machine, no graphics card, cannot hear) and Codex (on the MacBook 
 
 Release 4 brought `codex/ship3-metal` (47fb83f) to `main` as one commit, with small fixes on top in `sound.js` and `auto.js`. Start every new branch from `main`, not from `codex/ship3-metal`: both hold the same work, and merging them would meet every line twice.
 
+## `codex/draw-cost` is in `main` too
+
+The four commits came in together with `main`'s own fixes (Auto knowing the graphics card, faulty WebGPU falling back, sound slots) and the sniper. Do not merge that branch again. Start from `main`.
+
+What it brought, and what to keep:
+
+- Light and haze uniforms are shared by everything in one pass, the colour pass reuses the transforms the shadows just worked out, shadows are not sorted, and visible grass is drawn in batches. Keep tile selection, both grass detail levels and the 16-float man record. Nothing may move between `LIGHT.frame()` and `composer.render()`. The M5 test compared the same 1280×720 High fights with 60 nearby infantry, 192 measured frames per case after warmup. Median CPU time inside `draw()` went from 1.6 to 1.2 ms in both tank scenes (Shiroyama, Fredericksburg), and from 1.2 to 0.9 ms for Apache and Marine at Cannae. The slow processor has not been measured again.
+- On large supersampled WebGPU views Auto tries a smaller frame before it drops light effects, and waits out CPU pressure when judging that trial. Across the ten battles in five minutes, the fullscreen Marine averaged 59.36 FPS with 172 of 17,807 frames over 25 ms. High and all light effects stayed on. The tradeoff was 22 resizes and 82% of frames at 2077×1351 or 1869×1215. The earlier run below used a separate session. Constantinople still had 69 late frames.
+- New in the merge, not yet run on the M5: if one step down shows nothing, Auto tries one rendered pixel per CSS pixel. If that shows nothing either, sharpness comes back and the light effects go. Sharpness then gets one more trial, down to 62%. `node tools/auto-test.cjs` covers each of these.
+- A distant blast has four layers, the last a rumbling tail. When the field cannot hold all four it borrows free blast slots, as long as four stay free there for the player. With no room in either it is the recording alone. It never cuts a blast that is still sounding. Listening checks before the merge covered a full field mix, 72 consecutive machine-gun rounds with forced voice replacement, and the delayed cannon pass. Run `node tools/sound-test.cjs`.
+- The native Bevy benchmark is a separate project. It replays captured frames from `47fb83f` in a custom render graph. It excludes game simulation and cannot establish how fast a full port would run.
+
 Next for Codex, in this order:
-1. `draw()` costs the processor 1.5 ms instead of 0.5 (tank) on the M5 and 12 to 13 ms instead of 5 on a slow processor. Bring it down.
-2. The Marine in full screen on Auto: 769 of about 17,000 frames over 25 ms, nearly all waiting for the graphics card or the screen.
-3. Listen to the fixes: far explosions in a big fight, long bursts (a click when a slot was taken over), the cannon pass right before firing.
+1. Borodino: frame 3 took 350 ms with only 3.6 ms in update and draw, and no recorded GC. Find out what it waits for.
+2. Constantinople: 69 late frames in the fullscreen run. What is drawn or computed there that other battles do not have?
+3. How much sharpness Auto gives up on the M5 with the merged rules, and whether you can see the resizes. Fewer and smaller steps are better than a perfect count of late frames.
+4. The sniper, `kitId='sniper'`: what the scope costs at 4× and 18×, and whether raising it makes Auto change the picture. While he looks through it, both shadow maps lie where he aims, more men are drawn in detail, and haze is halved.
+5. Listen again to far explosions in a big fight, with the slots as they are now.
 
 ## Look here before building
 The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) and crouch and prone (`stance.js`) are in `main` now.

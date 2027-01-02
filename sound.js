@@ -378,17 +378,29 @@ const Snd = {
     if (!this.play('incoming',s.v*rnd(.75,1.05),rate,delay,s.n))
       this.tone(s.t,lead,1640*rate,720*rate,s.v*.23,'sine',s.n);
   },
+  // Which slots a blast takes. Near ones and the player's own always have theirs.
+  // A distant one is a recording, an attack, a low tone and a rumbling tail: if
+  // the field cannot hold all four, it borrows free blast slots, but it leaves
+  // room there for a blast of the player's and never cuts one short.
+  room(d,clip,own) {
+    if (own || clip==='mortar' || d<30) return 'blast';
+    const {field,blast}=this.voices.groups, free=g=>g.limit-g.active.size;
+    return free(field)<4 && free(blast)>=8 ? 'blast' : 'field';
+  },
   // own: caused by the player, so the noise of the field may not swallow it.
   boom(d,p=1,x,z,clip='blast',own=false) {
     if (!this.muf) return;
-    const path=x===undefined ? null : this.from(x,z,1,this.reports,own||clip==='mortar'||d<30 ? 'blast' : 'field');
+    const room=this.room(d,clip,own), {field}=this.voices.groups;
+    const tight=room==='field' && field.limit-field.active.size<4;
+    const path=x===undefined ? null : this.from(x,z,1,this.reports,room);
     if (x!==undefined && !path) return;
     const out=path?.n || this.reports, t=d/SOUND_SPEED, v=p/(1+d*.022);
     const shell=clip==='mortar';
     const rate=rnd(.9,1.06)/Math.sqrt(p+.12);
     const sample=this.play(clip,v*(shell ? 1.08 : .88),rate,t,out);
-    // Far away, the small bursts of a salvo need no body of their own.
-    if (sample && p<.5 && d>=30) return;
+    // Far away, the small bursts of a salvo need no body of their own. With no
+    // room for every layer anywhere, the whole recording beats a cut-off stack.
+    if (sample && d>=30 && (p<.5 || tight)) return;
     this.noise(t,.17,6000,390,v*(sample ? .16 : .85),'lowpass',.7,out);
     this.tone(t,.59*p+.15,shell ? 119 : 81,31,v*.62,'sine',out);
     this.noise(t+.07,1.65*p+.2,380,50,v*.65,'lowpass',.7,out);
