@@ -60,8 +60,8 @@ A new kind of ground needs nothing here: when `H()` and `height()` disagree, `co
 
 `run.js` loads the game's own files into node with an empty page around them (`page.js`) and lets a plain player fight on the core at twenty steps a second, as fast as the machine goes:
 a battle of several minutes takes a few seconds. Each line says who won, after how many seconds, how many you felled, how many of your own you hit, what each army lost, your health, and the work it took.
-`idle` after the quality leaves the player standing still; `rules=js` fights by the JavaScript rules; `bodies=1` works out the falling bodies as well. No sound or picture code runs, so it says nothing about either.
-Without a seed every run has its own chances. Judge a battle by several runs, never by one.
+`idle` after the quality leaves the player standing still; `rules=js` fights by the JavaScript rules, `rules=rust` by the module even while it stands aside (see below), and the line says which fought; `bodies=1` works out the falling bodies as well. No sound or picture code runs, so it says nothing about either.
+With a seed each battle is played in a process of its own, so that the ones before it cannot change its chances. Without one every run has its own. Judge a battle by several runs, never by one.
 
 How far to trust it: with the same chances the first twenty seconds are the same, shot for shot, as in a browser; after that the two drift apart as two browser runs do. Over 14 battles of Thermopylae here and 10 in a browser
 (JavaScript rules, bodies falling), the marine won 11 and 7, ran out of time in 3 and 3, and hit about as many of his own. The tank's figures at four battles agree too. Two things are needed for that and easy to break: `page.js` and `run.js`
@@ -77,6 +77,7 @@ It needs no headers. Where a page forbids such workers, the same calls are made 
 
 ## Looking into it
 
+* While `morale.js`, `beasts.js`, `hedge.js` or `stance.js` is in the page, the module stands aside and the JavaScript rules fight, because it does not have their rules yet (`ahead` in `core.js`). `?core=1` turns it on even so, for porting.
 * `?core=0` fights with the JavaScript rules and the JavaScript package, `?worker=0` keeps the bodies on the page.
 * `cargo build --features trace` makes `trace(1)` note the line of every random draw. The JavaScript rules and these, given the same numbers by `random()`, do the same things in the same order,
   so the first draw that differs shows where they part.

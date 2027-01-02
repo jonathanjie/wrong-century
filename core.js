@@ -6,7 +6,9 @@
 //
 // Until the module has arrived, and on a browser that cannot run it, the same rules in ranks.js, army.js and game.js do the work.
 const CORE=(()=>{
-  const C={on:false,off:/[?&]core=0/.test(location.search),X:null,col:{},kinds:[]}; // ?core=0 fights with the JavaScript rules, to compare
+  // Rules the module does not have yet. While one of these files is in the page the JavaScript rules fight, or its rules would be skipped without a word. Take a name out once it is ported and check/lock.js agrees.
+  const ahead=[()=>MORALE,()=>BEAST,()=>HEDGE,()=>STANCE].some(f=>{ try{ return !!f(); }catch{ return false; } }),ask=location.search;
+  const C={on:false,off:/[?&]core=0/.test(ask)||ahead&&!/[?&]core=1/.test(ask),ahead,X:null,col:{},kinds:[]}; // ?core=0 fights with the JavaScript rules, to compare; ?core=1 with the module even so
   let X=null,mem=null,buf=null,L={},ready=false,D=null,W=null,WI={},Co=null,KO=null,WD=null,ev=null,GV=[],horses=[],RO=[],layT=0;
   const ST=[],STI={},EV={},SCARE={},LAND={},box={}; // box: each column behind one unchanging object, so that the accessors survive the memory growing
 
