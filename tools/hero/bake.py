@@ -4,13 +4,14 @@ import bpy,numpy as np
 SRC=os.environ['HERO_SRC'] # where the downloads are
 from view import *; from ray import Tree
 from solid import merge
-BUD=dict(shirt=9000,pants=8000,glove=7500,m4=99999,helmet=3000)
+WHOLE={'front','back','cummer','belt','shoulder'} # they lie behind open webbing: a face missing there is a hole to look through
+BUD=dict(back=1100,front=1100,cummer=700,shirt=9000,pants=8000,glove=7500,m4=99999,helmet=3000)
 def visible(parts,res=(700,1100)):
     "how often each triangle is seen: from all round, and from where the title camera goes"
     V=np.concatenate([q['V'] for q in parts]); o=0;Ts=[]
     for q in parts: Ts.append(q['T']+o);o+=len(q['V'])
     T=np.concatenate(Ts); al=np.zeros(len(T)); fr=np.zeros(len(T)); W,H=res; c=np.array([0,.92,.05]); Z0=np.zeros((len(V),1))
-    for a in np.linspace(0,2*np.pi,20,endpoint=False):
+    for a in np.linspace(0,2*np.pi,28,endpoint=False):
         for e in(-.12,.22,.6):
             d=np.array([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)]); _,_,I,_=raster(V,T,Z0,c+d*4.2,c,27,W*2,H*2); n=np.bincount(I[I>=0],minlength=len(T)); al+=n
             if np.cos(a-.35)>.55 and e<.5: fr+=n
@@ -29,7 +30,8 @@ def stage_lo():
     d=pickle.load(open(f'man_{KIT}.pkl','rb')); ps=d['parts']; t0=time.time(); al,fr=visible(ps); print('seen',time.time()-t0,(al>0).mean(),(fr>0).mean()); o=0; out=[]; tot=0
     for q in ps:
         n=len(q['T']); a,f=al[o:o+n],fr[o:o+n]; o+=n; T=q['T']; seen=np.zeros(len(q['V']),bool); seen[T[a>0].ravel()]=1
-        for _ in range(1): m=seen[T].any(1);
+        for _ in range(3): m=seen[T].any(1); seen[T[m].ravel()]=1 # and a margin round what is seen
+        if q['name'] in WHOLE: m[:]=True
         ar=np.linalg.norm(np.cross(q['V'][T[:,1]]-q['V'][T[:,0]],q['V'][T[:,2]]-q['V'][T[:,0]]),axis=1); m&=ar>1e-12
         if m.sum()<4: continue
         q=dict(q); q['hV'],q['hT'],q['hU'],q['hE']=q['V'],q['T'],q.get('uv'),q.get('E'); keep=m.sum(); big=np.linalg.norm(np.ptp(q['V'],axis=0)); area=ar[m].sum()/2; fs=(f[m]>0).mean()
