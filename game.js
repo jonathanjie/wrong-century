@@ -221,7 +221,7 @@ function stepBattle(dt){ time+=dt; buildGrid(); stepRanks(dt); stepMen(dt); for(
     }
      if(k&&st!=='flee'&&st!=='wait'){ if(s.w&&s.w.done) lv++; up++; } }
     for(const k of[0,1]){ army[k].mor=clamp(v[k]/army[k].n,0,1); army[k].live=c[k]; } if(mode==='play') Snd.field(near,army[1].broke,horse); for(const w of waves) if(w.done) all+=w.n;
-    const nw=waves.find(w=>!w.done&&!w.late); if(nw&&(time>=nw.t||time>20&&lv<all*.3)) arrive(nw); const fresh=waves.find(w=>!w.done&&w.late); if(fresh&&time>=fresh.t&&time-crest>(LANE()<60?8:5)&&up<held*.72){ crest=time; arrive(fresh); } }
+    const nw=waves.find(w=>!w.done&&!w.late); if(nw&&(time>=nw.t||time>20&&lv<all*.3&&!battle.steady)) arrive(nw); const fresh=waves.find(w=>!w.done&&w.late); if(fresh&&time>=fresh.t&&time-crest>(LANE()<60?8:5)&&up<held*.72){ crest=time; arrive(fresh); } }
   if(mode==='play'){ const B0=battle.nerve||BREAK,e=clamp((army[1].mor-B0[1])/(1-B0[1]),0,1),a=clamp((army[0].mor-B0[0])/(1-B0[0]),0,1); army[1].bar=e; army[0].bar=a; if(!army[0].charge&&e<.42&&a>.15){ army[0].charge=true; HUD.note('up'); Snd.horn(165); for(const s of men) if(!s.side&&live(s)) s.nv=1; }
     if(!army[1].broke&&!army[0].broke){ if(e<=0) { army[1].broke=true; for(const w of waves) if(!w.done)w.done=true; end(true); } else if(a<=0){ army[0].broke=true; end(false,OWN.why()); } }
   }

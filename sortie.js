@@ -24,7 +24,7 @@ const SORTIE=(()=>{
   function points(){ const G=goals(),main=G.find(g=>g.main),o=G.filter(g=>!g.main); return (main.done?50:10)+(o.length?25*o.filter(g=>g.done).length/o.length:25)+(C.loud?0:C.found?0:15)+(C.loud?25:10)*Math.min(1,left()/C.full/.5); }
   const grades=m=>store.get('grade',{})[m.of]||{}, bestOf=m=>Object.values(grades(m)).sort()[0]||'';
   function result(win){ if(!M) return null; const p=win?points():0,g=win?MARK.find(q=>p>=q[0])[1]:'',all=store.get('grade',{}),mine=all[M.of]||(all[M.of]={}),old=mine[kitId]; if(g&&(!old||g<old)){ mine[kitId]=g; store.set('grade',all); }
-    const t=Math.round(time),L=left(); return {g,rows:[['Grade',g?g+(old?old>g?' (was '+old+')':old<g?' (best '+old+')':'':''):'None'],...goals().map(q=>[q.n,q.done?'Done':'Not done']),[kitId==='gunner'?'Belt left':'Rounds left',L+' of '+C.full],['Seen by them',C.found?'Yes':'Never'],['Longest shot that told',C.best?Math.round(C.best)+' m':'None'],['Your line still standing',Math.round(army[0].live/army[0].n*100)+'%'],['Time',(t/60|0)+':'+String(t%60).padStart(2,'0')]]}; }
+    const t=Math.round(time),L=left(); return {g,rows:[['Grade',g?g+(old?old>g?' (was '+old+')':old<g?' (best '+old+')':'':''):'None'],...goals().map(q=>[q.n,q.done?'Done':'Not done']),[kitId==='gunner'?'Belt left':'Rounds left',L+' of '+C.full],['Seen by them',C.found?'Yes':'Never'],['Longest shot that told',C.best?Math.round(C.best)+' m':'None'],FIELD.row()||['Your line still standing',Math.round(army[0].live/army[0].n*100)+'%'],['Time',(t/60|0)+':'+String(t%60).padStart(2,'0')]]}; }
 
   /* ---------- for the menu ---------- */
   const say=m=>loadOf(m).say;
