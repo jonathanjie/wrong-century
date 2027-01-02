@@ -28,6 +28,7 @@ Three.js, no build step. Serve the folder and open it:
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `launcher.js` | The 40 mm launcher under the carbine: its shape, hands, clock, shells in flight and spent cases. Q goes through here for both kits |
 | `gunner.js` | The machine gunner's belt-fed gun and recoilless rifle: every moving part, the belt, both reloads step by step, and what he drops |
+| `heli.js` | The Apache you fly: its moving parts, how it leans, rotors, gun and sights that follow your aim, tubes and rails that empty |
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
@@ -71,6 +72,7 @@ The map shows each company as a block, brighter while it is strong. Single dots 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
 
 The two men on the title screen have a folder of their own, `tools/hero/`. Put the npm packages `makehuman-data` and `ara3d-data` and the unpacked `M4A1` model in one folder, then run `HERO_SRC=<folder> tools/hero/make.sh marine` and the same with `gunner`. It needs `gcc` as well, for the small rasteriser and ray caster. Each run poses the body, closes the hands on the weapon, drapes the clothes as cloth, builds the kit around him, throws away what no camera sees and paints his sheets. Faces and build are in `face.py`, stances in `pose.py`, kit in `gear.py` and `gun.py`, colours and wear in `bake.py`.
+The Apache needs no originals, only a work folder and a C compiler. Do both levels, `hi` and `lo`: `python3 tools/apache.py model hi work`, `python3 tools/apache_paint.py hi work`, the same with `lo`, then `python3 tools/apache.py pack work`. `python3 tools/apache.py look hi work out 25,5,15` renders a quick clay picture.
 
 ## Where the assets come from
 
@@ -83,11 +85,12 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | Stone, brick, board, plaster, thatch and roof tile textures (`t_*`), and the skies `sky_june`, `sky_winter`, `sky_predawn`, `sky_mist` (`skies2.js`) | Made by `tools/lands.py` from CC0 files at [Poly Haven](https://polyhaven.com): japanese_stone_wall, castle_brick_07, stacked_stone_wall, red_brick_03, weathered_plank_siding, weathered_planks, clay_roof_tiles_02, grey_roof_tiles, white_plaster_rough_01, thatch_roof_angled; kloofendal_43d_clear_puresky, quarry_04_puresky, rosendal_park_sunset_puresky, qwantani_dawn_puresky. Everything built from them in `lands.js`, and the bare winter tree, is drawn by code |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
 | The two men on the title screen (`hero_*`) | Bodies, faces, skin, eyes, brows, lashes, boots and the cut of the clothes from MakeHuman through the same two packages; the carbine is the M4 below. Folds, camouflage, helmet, headset, carrier, pouches, launcher, sight and machine gun are our own, made by `tools/hero/`. No real unit, brand or person is shown. |
+| AH-64 Apache (`apache.js`, `apache_*.webp`, `apache_*.jpg`) | Modelled and painted from nothing by `tools/apache.py` and `tools/apache_paint.py`; no outside model or picture. The stencils on it are not real text. |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. To rebuild it, put the `.bvh` files named in `tools/motion.py` in one folder and run `python3 -I tools/motion.py <folder> assets/motion.js`.
 
-Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; Apache and jet in `units.js`.
+Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; the jet in `units.js`.
 
 The film tone curve is the published polynomial fit of AgX, a colour transform by Troy Sobotka.

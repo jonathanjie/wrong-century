@@ -194,7 +194,6 @@ function unitGeo(k,q){
   return geoCache[id]=b.done();
 }
 const CAMO=0x6e7350;
-function marineGeo(mg){ const b=new Build(2); man(b,{camo:1,legs:CAMO,body:CAMO,vest:0x555b3e,sleeve:CAMO,boots:0x6b5740,gloves:0x2a2822,clean:1,helm:'mich',hc:0x5c6244,pack:0x474c35,belt:0x3a3f2b,weapon:mg?'mg':'rifle'}); for(const d of[1,-1]) b.sph(.066,0x33362a,d*.157,.53,.075,{part:d>0?1:2,s:[1,1.15,.75],m:3}); return b.done(); }
 function tankModel(){
   const g=new THREE.Group(),m=machineMat(),T=0x85744e,D=0x6c5d40,K=0x24221f,put=(b,k,c,mm=0)=>b.add(modelGeo('t_'+k),c,0,0,0,{m:mm});
   let b=new Build(2); put(b,'hull',T,1); put(b,'wheel',D,1); put(b,'track',K,3); const hull=new THREE.Mesh(b.done(),m);
@@ -203,26 +202,6 @@ function tankModel(){
   const tur=new THREE.Mesh(b.done(),m); tur.position.set(0,1.72,-.2);
   b=new Build(2); put(b,'gun',T,1); const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,.4,.2); tur.add(gun); g.add(hull,tur);
   g.traverse(o=>o.castShadow=true); return {g,hull,tur,gun};
-}
-// Skin stretched over cross-sections [z, centre height, half width, half height], nose to tail.
-function loft(b,S,col,o={},x=0){ const N=28,P=[],I=[]; for(const[z,y,w,h]of S) for(let i=0;i<=N;i++){ const a=i/N*6.2832,c=Math.cos(a),q=Math.sin(a),e=.72; P.push(x+w*Math.sign(c)*Math.abs(c)**e,y+h*Math.sign(q)*Math.abs(q)**e,z); }
-  for(let j=0;j<S.length-1;j++) for(let i=0;i<N;i++){ const a=j*(N+1)+i,d=a+N+1; I.push(a,a+1,d,a+1,d+1,d); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); b.add(g,col,0,0,0,{m:1,...o}); }
-function apacheModel(){
-  const g=new THREE.Group(),m=machineMat(),T=0x4d5340,D=0x434938,K=0x1f2322,C=0x3c5560;
-  let b=new Build();
-  loft(b,[[4.15,-.1,.02,.02],[4.05,-.1,.24,.24],[3.5,-.08,.4,.42],[2.6,-.05,.5,.58],[1.4,.02,.56,.7],[0,.1,.58,.8],[-1.4,.2,.56,.75],[-2.4,.25,.44,.55],[-4,.3,.28,.36],[-7.2,.42,.17,.24],[-7.9,.5,.05,.12]],T);
-  loft(b,[[3.3,.3,.02,.02],[3.05,.42,.3,.2],[2.4,.62,.4,.36],[1.75,.75,.43,.45],[1.5,1.0,.43,.42],[.9,1.15,.44,.42],[.3,1.1,.4,.4],[.1,1.0,.3,.3]],C,{m:2});
-  for(const[z,y,h]of[[2.4,.63,.38],[1.66,.84,.47],[.95,1.15,.45],[.3,1.1,.43]]) loft(b,[[z+.03,y,.44,h],[z-.03,y,.44,h]],K); for(const s of[1,-1]) b.bone([s*.34,.66,3],[s*.38,1.5,.3],.025,.025,K);
-  loft(b,[[.6,1.0,.1,.2],[.3,1.05,.42,.45],[-.6,1.1,.5,.5],[-1.6,1,.42,.42],[-2.9,.7,.15,.2]],D); for(const s of[1,-1]){ loft(b,[[.5,.62,.02,.02],[.45,.62,.3,.3],[.1,.62,.38,.38],[-1,.62,.37,.36],[-1.9,.62,.26,.26],[-2,.62,.02,.02]],D,{},s*.82); b.cyl(.2,.2,.06,K,s*.82,.62,.47,{rx:1.5708}); b.cyl(.2,.2,.1,K,s*.82,.62,-1.96,{rx:1.5708}); loft(b,[[2.9,-.5,.02,.05],[2.7,-.5,.16,.2],[.4,-.5,.2,.24],[-.4,-.45,.03,.05]],D,{},s*.58); }
-  b.sph(.2,K,0,-.05,4.15,{s:[1.5,.9,1]}); b.sph(.17,K,0,.28,3.75); b.box(.13,2,.95,T,0,1.25,-7.65,{rx:-.35}); b.box(2.9,.07,.7,T,0,.42,-7.6);
-  b.box(4.9,.13,.95,T,0,-.1,.1); b.cyl(.35,.35,.35,D,0,2.28,-.4);
-  for(const s of[1,-1]){ b.cyl(.27,.27,1.5,D,s*1.5,-.5,.2,{rx:1.5708,seg:9}); b.cyl(.22,.22,.04,K,s*1.5,-.5,.97,{rx:1.5708,seg:9}); for(const[x,y]of[[2.2,-.35],[2.5,-.35],[2.2,-.68],[2.5,-.68]]) b.cyl(.08,.08,1.5,K,s*x,y,.2,{rx:1.5708,seg:6}); b.cyl(.06,.06,.9,D,s*.75,-1,1.6,{rz:s*.4}); b.cyl(.28,.28,.2,K,s*.95,-1.4,1.6,{rz:1.5708,seg:10}); }
-  b.cyl(.1,.14,.7,K,0,1.6,-.4); b.sph(.24,K,0,-.15,3.9); const body=new THREE.Mesh(b.done(),m);
-  b=new Build(); for(let i=0;i<4;i++) b.box(.3,.04,6.6,K,Math.sin(i*1.5708)*3.4,0,Math.cos(i*1.5708)*3.4,{ry:i*1.5708}); b.cyl(.3,.3,.16,K,0,0,0); const rot=new THREE.Mesh(b.done(),m); rot.position.set(0,1.98,-.4);
-  b=new Build(); for(let i=0;i<2;i++) b.box(.04,2.3,.2,K,0,0,0,{rx:i*1.5708}); const tail=new THREE.Mesh(b.done(),m); tail.position.set(.22,1.6,-7.7);
-  b=new Build(); b.box(.3,.35,.5,K,0,0,0); b.cyl(.05,.05,1.5,K,0,-.05,.9,{rx:1.5708}); const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,-.95,2.2);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(6.7,32),new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.13,side:2,depthWrite:false})); disc.rotation.x=-1.5708; disc.position.copy(rot.position);
-  body.add(rot,tail,gun,disc); g.add(body); body.traverse(o=>o.castShadow=o!==disc); return {g,body,rot,tail,gun};
 }
 function jetGeo(){ const b=new Build(),c=0x7d868a; b.cyl(.7,.5,11,c,0,0,0,{rx:1.5708,seg:8}); b.sph(.7,c,0,0,5.5,{s:[1,1,1.7]}); b.sph(.55,0x33505c,0,.6,3.6,{s:[1,.8,1.8]}); b.box(16,.25,2.4,c,0,-.2,.2); for(const s of[1,-1]){ b.cyl(.85,.75,3,0x6a7276,s*1.5,1.2,-2.6,{rx:1.5708,seg:10}); b.box(.2,2.3,1.7,c,s*2.5,.9,-5.5); } b.box(5.2,.2,1.6,c,0,0,-5.5); return b.done(); }
 function gunMG(b){ const K=0x1b1e20,K2=0x2a2d2f,Z={rx:1.5708,m:3},M={rx:1.5708,m:2}; b.box(.058,.09,.46,K,0,0,.02,{m:3}); b.box(.05,.02,.4,K2,0,.055,.04,{m:3}); b.bone([0,-.005,-.2],[0,-.035,-.5],.034,.048,K,{m:3}); b.cyl(.012,.014,.56,K2,0,.018,.55,{...M}); b.cyl(.02,.02,.09,K,0,.018,.85,M); b.cyl(.011,.011,.4,K2,0,-.022,.44,M); b.cyl(.03,.03,.2,K,0,-.01,.34,Z);
