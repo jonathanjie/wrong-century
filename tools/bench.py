@@ -98,10 +98,11 @@ def main():
         print("Drawing with:", gpu)
         if re.search("swiftshader|llvmpipe", gpu, re.I):
             print("WARNING: this is software drawing, so the numbers below say nothing about a real GPU")
-        scenes = [(0, "marine", "look", "Thermopylae, crowd"), (0, "marine", "fight", "Thermopylae, blasts"), (5, "marine", "fight", "Borodino, blasts"), (2, "apache", "fight", "Cannae, Apache")]
-        if "SCENES" in os.environ:
-            scenes = [(int(b), k, w, f"battle {b}, {k} {w}") for b, k, w in (s.split(":") for s in os.environ["SCENES"].split())]
-        for battle, kit, what, name in scenes:
+        for battle, kit, what, name in [("thermopylae", "marine", "look", "Thermopylae, crowd"), ("thermopylae", "marine", "fight", "Thermopylae, blasts"), ("borodino", "marine", "fight", "Borodino, blasts"), ("cannae", "apache", "fight", "Cannae, Apache"),
+                                          ("constantinople", "marine", "fight", "Constantinople, blasts"), ("bunkerhill", "marine", "fight", "Bunker Hill, blasts"), ("fredericksburg", "marine", "fight", "Fredericksburg, blasts"), ("shiroyama", "tank", "fight", "Shiroyama, tank")]:
+            battle = page.evaluate("id=>BATTLES.findIndex(b=>(b.id||b.name)===id)", battle)
+            if battle < 0:
+                continue
             for q in os.environ.get("QUALITY", "high medium low").split():
                 r = page.evaluate(SCENE, [battle, kit, q, SECONDS, what])
                 with open(os.path.join(OUT, f"{name.replace(', ', '-').lower()}-{q}.jpg"), "wb") as f:
