@@ -155,7 +155,7 @@ function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on)
 const CQ=14,CN2=42,SQ=[new Int32Array(CN2*CN2),new Int32Array(CN2*CN2)],ci=v=>clamp(Math.floor(v/CQ)+CN2/2,0,CN2-1),ringN=new Int32Array(24); let cenT=0,nearR2=900,eyes=.14; // eyes: share of the archers and musketeers who pick you out, about a dozen men at most
 // Blows on you. However thick the crowd, only so many can reach one man or one machine in a second.
 let stabT=0;
-function stab(s){ stabT=Math.max(stabT,time-.6); if(stabT>time||walled(s,P)) return; stabT+=s.d.h>4?.3:.12; damage((s.d.h>4?55:s.d.h>2?17:9)*K.arm.melee,s); }
+function stab(s){ stabT=Math.max(stabT,time-.6); if(stabT>time||walled(s,P)) return; stabT+=s.d.h>4?.3:.12; damage((s.d.h>4?55:s.d.h>2?17:9)*K.arm.melee*STANCE.struck(),s); }
 function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fill(-1); ringN.fill(0); let shooters=0;
   for(let i=0;i<men.length;i++){ const s=men[i],st=s.st; if(st==='dead'){ if(s.done&&!(s.rag>=0)&&!s.late) RAG.lay(s); continue; } if(st==='gone'||st==='wait') continue; const d=Math.hypot(s.x-P.x,s.z-P.z)/4|0; if(d<24) ringN[d]++; if(s.side&&s.d.rng&&d<20) shooters++; if(st!=='flee'&&st!=='hurt') SQ[s.side][ci(s.z)*CN2+ci(s.x)]=i; }
   const cap=gfx==='high'?300:gfx==='medium'?190:110,max=gfx==='high'?16:gfx==='medium'?11:7; let n=0,r=3; for(let i=0;i<max;i++){ n+=ringN[i]; if(i>=3&&n>cap) break; r=i+1; } nearR2=(r*4)**2; eyes=Math.min(.14,12/(shooters+1)); }
@@ -168,7 +168,7 @@ function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<
 function think(s){
   const d=s.d,A=army[s.side],g=s.g,ranked=g&&g.on&&s.row>=0,best=seek(s);
   s.tg=best; s.td=best?Math.hypot(best.x-s.x,best.z-s.z):99; s.tp=false;
-  if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
+  if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes*(e>25?STANCE.seen():1)&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
   // nerve
   const crowd=s.fr+s.fl; if(s.far) s.nv-=ranked?.12*g.run*(1.15-s.disc):0; else if(crowd>1) s.nv-=.2*(s.fl/crowd)*(1.15-s.disc); // panic spreads
   if(boss&&s.side&&live(boss)&&Math.hypot(boss.x-s.x,boss.z-s.z)<22) s.nv+=.05;
@@ -227,7 +227,7 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 const DEADLY=.11;
 const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal());
 // A wall between two men who would strike each other.
-const walled=(s,q)=>COV.hit(s.x,s.y+1.4,s.z,q.x,q.y+1.4,q.z,.3,.3)>=0;
+const walled=(s,q)=>COV.hit(s.x,s.y+1.4,s.z,q.x,q.y+(q===P?STANCE.chest():1.4),q.z,.3,.3)>=0; // the lower you are behind it, the less he reaches over
 // Behind a wall men load, and wait, on their knees.
 const lowers=s=>!s.cov||s.std?0:s.d.rng?s.rcd>1.3&&!(time-s.shotAt<.8)?.56:0:.6;
 // A volley is hundreds of shots in the same moment. Let through as many as an ear can tell apart: nearly all close by, few from afar.
@@ -243,7 +243,7 @@ function fire(s,T2,dd,r){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd,r); 
   if(k==='arrow'){ s.shotAt=time; s.atk=0; if(Math.random()<(shots.length<500?.5:.2)) loose(s,T2,dd,r); return; }
   s.shotAt=time; s.atk=0; const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),e=Math.hypot(s.x-P.x,s.z-P.z); if(Math.random()<.4) puff(s.x+sy*1.3,s.y+1.45,s.z+cy*1.3,sy*rnd(1,3),rnd(.1,.5),cy*rnd(1,3),{c:[.62,.6,.56],s:rnd(.9,1.6),gr:.9,l:rnd(2,4),a:.4,k:2.4}); if(Math.random()<.5) puff(s.x+sy*1.4,s.y+1.45,s.z+cy*1.4,0,0,0,{c:[6,3,.8],s:.6,l:.08,a:1});
   bang(e,s.x,s.z);
-  if(T2===P){ if(Math.random()<.1&&COV.open(s,P)) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
+  if(T2===P){ if(Math.random()<.1*STANCE.far()&&COV.open(s,P)) damage(13*K.arm.ball*(K.arm.shot<1?K.arm.shot:1),s); return; }
   let q=T2; const f=q.g; if(f&&f.on){ const L=f.files[Math.min(f.files.length-1,Math.random()*f.files.length|0)],m=L[Math.random()<.7?0:1]; if(m&&Math.abs(m.x-s.x)+Math.abs(m.z-s.z)<dd*1.8) q=m; } if(live(q)&&Math.random()<(s.side?.06-.024*zeal():.11+.035*zeal())*(1-dd/80)&&COV.open(s,q)) hurt(q,1,{dir:s.yaw}); else if(live(q)) q.nv-=.015; }
 
 /* ---------- every step ---------- */

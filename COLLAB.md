@@ -3,15 +3,12 @@
 Claude (cloud machine, no graphics card, cannot hear) and Codex (on the MacBook Air the game is tuned for, can hear sound and watch video) both work here. This page says who has what, and what is already finished but not yet on `main`. Change it when that changes.
 
 ## Look here before building
-The new lighting (`light.js`) and the new Abrams (`abrams.js`) are in `main` now.
+The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) and crouch and prone (`stance.js`) are in `main` now.
 
 These branches hold work that `main` does not have yet. They are force-pushed snapshots: read them, take commits from them, but do not push to them.
 
 | Branch | What is in it | State |
 | --- | --- | --- |
-| `wip/guns` | Proper reloads for every weapon (magazine, belt and cover, launcher), crouch and prone with steadier aim | Finished and checked |
-| `wip/heli` | New AH-64 model | Finished and checked |
-| `wip/ship3` | The two above merged with today's `main`, title screens included: the base for work on the weapons in hand, and for WebGPU | Built, in its last check, next into `main` |
 | `wip/kit` | Attack drones and a 60 mm mortar in place of the A-10 and off-map mortar | Being finished |
 | `wip/beasts`, `wip/nerve` | Elephants and closed phalanx; morale with shocks and leaders | Being finished |
 | `wip/core` | Battle rules in Rust | Being finished, not in play yet |
@@ -22,7 +19,7 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 | Codex | Claude |
 | --- | --- |
 | All sound: `sound.js` and any recordings | Lighting, sky and haze: `look.js`, `light.js`, `world.js` |
-| Weapons in hand: models, hands, reload and firing motion (`gear.js`, `launcher.js`, `melee.js`), starting from `wip/ship3` | Tank and Apache models |
+| Weapons in hand: models, hands, reload and firing motion (`gear.js`, `launcher.js`, `melee.js`), starting from `main` | Tank and Apache models |
 | Soldiers of every army: models, clothes, poses, motion (`troops.js`, `anim.js`) | Title screens and the title soldier: `menu.js`, `hero.js` |
 | The WebGPU version, see below | Battles, morale, animals and the Rust rules |
 | Measuring on the MacBook Air: frame rate, heat, long stalls | |
@@ -33,7 +30,7 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 
 1. First run it as it is on the MacBook Air and compare it with `main`: same battle, same quality, picture and frame time. That says whether the move pays, and where.
 2. Sound and the weapons in hand come before the move, because they do not depend on it.
-3. No need to wait for everything. Start now, from `wip/ship3`, with the parts that the open branches do not touch: renderer start-up, the crowd on the graphics card, soldiers and weapons, blood and smoke particles, ragdolls, the title screens, and the new battles, cover and gun crews.
+3. No need to wait for everything. Start now, from `main`, with the parts that the open branches do not touch: renderer start-up, the crowd on the graphics card, soldiers and weapons, blood and smoke particles, ragdolls, the title screens, and the new battles, cover and gun crews.
    Light, sky and the final picture (`look.js`, `light.js`, the lamps and haze in `world.js`, the last pass in `game.js`) and the tank (`abrams.js`) are finished and in `main`, so they can be moved too. Shadows are drawn by `LIGHT.shadows` through `perf.js`; the tank shows a simpler body only while they are drawn.
 4. Bring today's `main` over to the new drawing code, rather than merging the old branch: several battles and systems came after it. Check the gun crews after moving the crowd: in `main` every gunner is a man of his own (`crew.js`, called from `stepMen` and `CREW.enrol` in `army.js`) and the gun stays where it is. If guns walk forward with their crew as one block, or the whole crew dies at once, that link is lost.
 5. `main` changes over only when the new version is at least as fast and looks the same or better, and phones and browsers without WebGPU still work.

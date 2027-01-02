@@ -194,7 +194,6 @@ function unitGeo(k,q){
   return geoCache[id]=b.done();
 }
 const CAMO=0x6e7350;
-function marineGeo(mg){ const b=new Build(2); man(b,{camo:1,legs:CAMO,body:CAMO,vest:0x555b3e,sleeve:CAMO,boots:0x6b5740,gloves:0x2a2822,clean:1,helm:'mich',hc:0x5c6244,pack:0x474c35,belt:0x3a3f2b,weapon:mg?'mg':'rifle'}); for(const d of[1,-1]) b.sph(.066,0x33362a,d*.157,.53,.075,{part:d>0?1:2,s:[1,1.15,.75],m:3}); return b.done(); }
 function tankModel(){
   const g=new THREE.Group(),m=machineMat(),T=0x85744e,D=0x6c5d40,K=0x24221f,put=(b,k,c,mm=0)=>b.add(modelGeo('t_'+k),c,0,0,0,{m:mm});
   let b=new Build(2); put(b,'hull',T,1); put(b,'wheel',D,1); put(b,'track',K,3); const hull=new THREE.Mesh(b.done(),m);
@@ -204,58 +203,13 @@ function tankModel(){
   b=new Build(2); put(b,'gun',T,1); const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,.4,.2); tur.add(gun); g.add(hull,tur);
   g.traverse(o=>o.castShadow=true); return {g,hull,tur,gun};
 }
-// Skin stretched over cross-sections [z, centre height, half width, half height], nose to tail.
-function loft(b,S,col,o={},x=0){ const N=28,P=[],I=[]; for(const[z,y,w,h]of S) for(let i=0;i<=N;i++){ const a=i/N*6.2832,c=Math.cos(a),q=Math.sin(a),e=.72; P.push(x+w*Math.sign(c)*Math.abs(c)**e,y+h*Math.sign(q)*Math.abs(q)**e,z); }
-  for(let j=0;j<S.length-1;j++) for(let i=0;i<N;i++){ const a=j*(N+1)+i,d=a+N+1; I.push(a,a+1,d,a+1,d+1,d); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); b.add(g,col,0,0,0,{m:1,...o}); }
-function apacheModel(){
-  const g=new THREE.Group(),m=machineMat(),T=0x4d5340,D=0x434938,K=0x1f2322,C=0x3c5560;
-  let b=new Build();
-  loft(b,[[4.15,-.1,.02,.02],[4.05,-.1,.24,.24],[3.5,-.08,.4,.42],[2.6,-.05,.5,.58],[1.4,.02,.56,.7],[0,.1,.58,.8],[-1.4,.2,.56,.75],[-2.4,.25,.44,.55],[-4,.3,.28,.36],[-7.2,.42,.17,.24],[-7.9,.5,.05,.12]],T);
-  loft(b,[[3.3,.3,.02,.02],[3.05,.42,.3,.2],[2.4,.62,.4,.36],[1.75,.75,.43,.45],[1.5,1.0,.43,.42],[.9,1.15,.44,.42],[.3,1.1,.4,.4],[.1,1.0,.3,.3]],C,{m:2});
-  for(const[z,y,h]of[[2.4,.63,.38],[1.66,.84,.47],[.95,1.15,.45],[.3,1.1,.43]]) loft(b,[[z+.03,y,.44,h],[z-.03,y,.44,h]],K); for(const s of[1,-1]) b.bone([s*.34,.66,3],[s*.38,1.5,.3],.025,.025,K);
-  loft(b,[[.6,1.0,.1,.2],[.3,1.05,.42,.45],[-.6,1.1,.5,.5],[-1.6,1,.42,.42],[-2.9,.7,.15,.2]],D); for(const s of[1,-1]){ loft(b,[[.5,.62,.02,.02],[.45,.62,.3,.3],[.1,.62,.38,.38],[-1,.62,.37,.36],[-1.9,.62,.26,.26],[-2,.62,.02,.02]],D,{},s*.82); b.cyl(.2,.2,.06,K,s*.82,.62,.47,{rx:1.5708}); b.cyl(.2,.2,.1,K,s*.82,.62,-1.96,{rx:1.5708}); loft(b,[[2.9,-.5,.02,.05],[2.7,-.5,.16,.2],[.4,-.5,.2,.24],[-.4,-.45,.03,.05]],D,{},s*.58); }
-  b.sph(.2,K,0,-.05,4.15,{s:[1.5,.9,1]}); b.sph(.17,K,0,.28,3.75); b.box(.13,2,.95,T,0,1.25,-7.65,{rx:-.35}); b.box(2.9,.07,.7,T,0,.42,-7.6);
-  b.box(4.9,.13,.95,T,0,-.1,.1); b.cyl(.35,.35,.35,D,0,2.28,-.4);
-  for(const s of[1,-1]){ b.cyl(.27,.27,1.5,D,s*1.5,-.5,.2,{rx:1.5708,seg:9}); b.cyl(.22,.22,.04,K,s*1.5,-.5,.97,{rx:1.5708,seg:9}); for(const[x,y]of[[2.2,-.35],[2.5,-.35],[2.2,-.68],[2.5,-.68]]) b.cyl(.08,.08,1.5,K,s*x,y,.2,{rx:1.5708,seg:6}); b.cyl(.06,.06,.9,D,s*.75,-1,1.6,{rz:s*.4}); b.cyl(.28,.28,.2,K,s*.95,-1.4,1.6,{rz:1.5708,seg:10}); }
-  b.cyl(.1,.14,.7,K,0,1.6,-.4); b.sph(.24,K,0,-.15,3.9); const body=new THREE.Mesh(b.done(),m);
-  b=new Build(); for(let i=0;i<4;i++) b.box(.3,.04,6.6,K,Math.sin(i*1.5708)*3.4,0,Math.cos(i*1.5708)*3.4,{ry:i*1.5708}); b.cyl(.3,.3,.16,K,0,0,0); const rot=new THREE.Mesh(b.done(),m); rot.position.set(0,1.98,-.4);
-  b=new Build(); for(let i=0;i<2;i++) b.box(.04,2.3,.2,K,0,0,0,{rx:i*1.5708}); const tail=new THREE.Mesh(b.done(),m); tail.position.set(.22,1.6,-7.7);
-  b=new Build(); b.box(.3,.35,.5,K,0,0,0); b.cyl(.05,.05,1.5,K,0,-.05,.9,{rx:1.5708}); const gun=new THREE.Mesh(b.done(),m); gun.position.set(0,-.95,2.2);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(6.7,32),new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.13,side:2,depthWrite:false})); disc.rotation.x=-1.5708; disc.position.copy(rot.position);
-  body.add(rot,tail,gun,disc); g.add(body); body.traverse(o=>o.castShadow=o!==disc); return {g,body,rot,tail,gun};
-}
 function jetGeo(){ const b=new Build(),c=0x7d868a; b.cyl(.7,.5,11,c,0,0,0,{rx:1.5708,seg:8}); b.sph(.7,c,0,0,5.5,{s:[1,1,1.7]}); b.sph(.55,0x33505c,0,.6,3.6,{s:[1,.8,1.8]}); b.box(16,.25,2.4,c,0,-.2,.2); for(const s of[1,-1]){ b.cyl(.85,.75,3,0x6a7276,s*1.5,1.2,-2.6,{rx:1.5708,seg:10}); b.box(.2,2.3,1.7,c,s*2.5,.9,-5.5); } b.box(5.2,.2,1.6,c,0,0,-5.5); return b.done(); }
 function gunMG(b){ const K=0x1b1e20,K2=0x2a2d2f,Z={rx:1.5708,m:3},M={rx:1.5708,m:2}; b.box(.058,.09,.46,K,0,0,.02,{m:3}); b.box(.05,.02,.4,K2,0,.055,.04,{m:3}); b.bone([0,-.005,-.2],[0,-.035,-.5],.034,.048,K,{m:3}); b.cyl(.012,.014,.56,K2,0,.018,.55,{...M}); b.cyl(.02,.02,.09,K,0,.018,.85,M); b.cyl(.011,.011,.4,K2,0,-.022,.44,M); b.cyl(.03,.03,.2,K,0,-.01,.34,Z);
     b.bone([0,-.05,-.12],[0,-.15,-.16],.018,.02,K,{m:3}); b.box(.004,.045,.006,K,0,.06,.78,{m:3}); b.box(.03,.01,.01,K2,0,.1,-.08,{m:3}); b.box(.006,.05,.01,K2,.014,.085,-.08,{m:3}); b.box(.006,.05,.01,K2,-.014,.085,-.08,{m:3});
     b.box(.11,.11,.14,0x474c35,.09,-.085,.08,{m:3}); for(let i=0;i<8;i++){ b.cyl(.006,.006,.055,BRONZE,.036+i*.006,.035-i*.011,.08,M); } for(const s of[1,-1]) b.bone([s*.015,-.02,.66],[s*.03,-.03,.44],.007,.006,K2,{m:2}); b.bone([.02,.07,.16],[.05,.11,.24],.008,.008,K,{m:3}); }
-// The machine gun as its owner sees it: pressed and machined shapes with rounded edges. Side outlines are [forward, up].
-function viewMG(b){ const K=0x1a1c1e,K2=0x292c2f,P=0x1d1e1c,Z={rx:1.5708,m:3},M={rx:1.5708,m:2};
-  const cut=(pts,w,col,x=0,e=.004,m=3)=>{ const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1]))),g=new THREE.ExtrudeGeometry(s,{depth:w-2*e,bevelEnabled:true,bevelThickness:e,bevelSize:e*.8,bevelOffset:-e*.8,bevelSegments:3,curveSegments:8}); g.translate(0,0,-(w-2*e)/2); g.rotateY(-1.5708); b.add(g,col,x,0,0,{m}); };
-  const rivet=(x,y,z,r=.0035)=>b.cyl(r,r,.003,K2,x,y,z,{rz:1.5708,m:2,raw:10});
-  cut([[-.21,-.04],[.25,-.04],[.25,.022],[-.19,.022],[-.21,.005]],.054,K); // receiver
-  cut([[-.15,.022],[.235,.022],[.245,.036],[.22,.05],[.02,.056],[-.12,.05],[-.15,.036]],.05,K2,0,.007); // feed cover
-  for(let i=0;i<12;i++) cut([[-.1+i*.0155,.053],[-.0915+i*.0155,.053],[-.0925+i*.0155,.062],[-.099+i*.0155,.062]],.022,K,0,.0012); // rail on the cover
-  cut([[.1,-.012],[.22,-.012],[.22,-.004],[.1,-.004]],.063,K2,0,.002); cut([[-.16,-.03],[.06,-.03],[.06,-.024],[-.16,-.024]],.059,K2,0,.002); // ribs pressed in the sides
-  for(const s of[1,-1]){ for(const q of[[-.19,-.015],[-.1,-.012],[.0,.008],[.08,-.03],[.16,-.028],[.235,.008]]) rivet(s*.0275,q[1],q[0]); } b.cyl(.006,.006,.066,K2,0,.03,.232,{rz:1.5708,m:2,raw:14});
-  b.cyl(.0075,.0075,.034,K2,-.04,-.016,.05,{rz:1.5708,m:2,raw:14}); b.sph(.0095,K,-.058,-.016,.05,{m:3}); // cocking handle
-  cut([[-.2,.006],[-.25,.004],[-.33,.0],[-.47,-.008],[-.475,-.022],[-.47,-.13],[-.455,-.135],[-.4,-.088],[-.29,-.046],[-.2,-.036]],.042,P,0,.012); cut([[-.478,-.006],[-.468,-.004],[-.464,-.136],[-.476,-.138]],.046,0x131312,0,.004); // stock and butt pad
-  cut([[-.13,-.036],[-.075,-.036],[-.082,-.06],[-.105,-.15],[-.15,-.15],[-.155,-.14],[-.135,-.075]],.03,P,0,.009); cut([[-.085,-.04],[-.01,-.04],[-.012,-.066],[-.03,-.074],[-.07,-.072],[-.076,-.066],[-.034,-.066],[-.02,-.06],[-.02,-.045],[-.085,-.045]],.014,K,0,.002); // grip and guard
-  // barrel, gas tube and its rings
-  b.cyl(.0125,.0155,.5,K2,0,.018,.5,{...M,raw:28}); b.cyl(.019,.019,.05,K,0,.018,.27,{...Z,raw:28}); b.cyl(.0115,.0115,.4,K,0,-.02,.44,{...M,raw:24}); for(const z of[.3,.46,.6]) b.cyl(.0165,.0165,.014,K2,0,-.02,z,{...M,raw:24}); cut([[.6,-.03],[.66,-.03],[.66,.034],[.645,.04],[.615,.04],[.6,.034]],.03,K,0,.005);
-  b.cyl(.0145,.0145,.012,K,0,.018,.755,{...Z,raw:24}); b.cyl(.0165,.0135,.1,K,0,.018,.815,{...Z,raw:24}); for(let i=0;i<5;i++){ const a=i/5*6.283; b.box(.0042,.0018,.07,0x08090a,Math.sin(a)*.0158,.018+Math.cos(a)*.0158,.822,{rz:-a,m:3}); } b.cyl(.0085,.0085,.006,0x050505,0,.018,.866,{...Z,raw:18});
-  // ribbed heat shield under the left hand
-  cut([[.255,-.012],[.255,-.044],[.275,-.05],[.43,-.046],[.44,-.034],[.44,-.012]],.046,P,0,.008); for(let i=0;i<9;i++) cut([[.275+i*.017,-.046],[.283+i*.017,-.046],[.283+i*.017,-.014],[.275+i*.017,-.014]],.0485,0x151614,0,.002);
-  // carrying handle, folded to the side, and legs folded back
-  b.bone([.012,.03,.3],[.045,.062,.33],.0045,.0045,K2,{m:2}); b.bone([.045,.062,.3],[.045,.062,.4],.0105,.0105,P,{m:3}); for(const s of[1,-1]){ b.bone([s*.012,-.032,.64],[s*.03,-.052,.4],.0058,.0048,K2,{m:2}); b.bone([s*.03,-.052,.4],[s*.031,-.054,.37],.009,.007,K,{m:3}); }
-  // sights
-  cut([[.765,.03],[.795,.03],[.785,.052],[.775,.052]],.012,K,0,.002); b.cyl(.0016,.0016,.032,K2,0,.066,.78,{m:2,raw:10}); for(const s of[1,-1]) b.box(.0025,.03,.014,K,s*.0095,.066,.78,{m:3}); cut([[-.1,.05],[-.055,.05],[-.06,.06],[-.1,.064]],.032,K,0,.002); for(const s of[1,-1]) cut([[-.085,.06],[-.072,.06],[-.074,.105],[-.083,.105]],.0045,K2,s*.0125,.001); b.box(.03,.0035,.007,K2,0,.083,-.078,{m:3}); b.cyl(.0045,.0045,.008,K2,.021,.092,-.078,{rz:1.5708,m:2,raw:14});
-  // linked belt coming up over the lip from a cloth bag
-  b.bagAt=b.a.length/3; const lip=[[.03,.03],[.044,.031],[.057,.027],[.067,.018],[.073,.007],[.076,-.006],[.078,-.02]]; lip.forEach(([x,y])=>{ b.cyl(.0057,.006,.05,BRONZE,x,y,.085,{...M,raw:14}); b.cyl(.0036,.0055,.012,BRONZE,x,y,.116,{...M,raw:14}); b.cyl(.001,.0036,.017,0x8f5a35,x,y,.1305,{...M,raw:12}); for(const z of[.07,.096]) b.cyl(.0068,.0068,.008,K,x,y,z,{...M,raw:14}); });
-  cut([[.025,-.03],[.145,-.03],[.15,-.045],[.15,-.13],[.135,-.155],[.04,-.155],[.022,-.13],[.02,-.045]],.085,0x4b4a36,.082,.016,0); cut([[.03,-.024],[.14,-.024],[.145,-.05],[.025,-.05]],.092,0x424230,.082,.01,0); cut([[.075,-.05],[.095,-.05],[.095,-.085],[.075,-.085]],.01,0x2c2c22,.127,.002,0); cut([[.03,-.02],[.14,-.02],[.14,-.034],[.03,-.034]],.02,K,.036,.003); }
-// First person: the same arms and hands the soldier model uses, cut out and moved to the gun.
+// First person: the same arms and hands the soldier model uses, cut out and moved to the gun. The machine gun itself is in gunner.js.
 function viewArms(mg){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:CAMO,gloves:0x24221d},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
   // swing the forearms down out of the eye line, pivoting at each wrist
   const W=[[-.06,-.055,-.17],[.035,-.06,.1]]; for(let i=0;i<b.p.length;i+=3){ const w=W[b.side[i/3]],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
-  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const side=[...b.side]; if(mg){ viewMG(b); for(let i=b.bagAt;i<b.a.length/3;i++) side[i]=2; }
-  else { const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
+  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const side=[...b.side]; if(!mg){ const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
   const g=b.done(); g.userData.side=side; return g; }
