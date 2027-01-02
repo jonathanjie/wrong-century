@@ -156,7 +156,7 @@ const KITS = {
   gunner:{n:'Machine gunner',s:'On foot, slower, far louder.',mult:2.4,hp:130,arm:{melee:.85,shot:.9,ball:1},eye:1.7,
     p:{n:'M240 machine gun',rpm:800,mag:200,res:600,dmg:2.2,spread:.014,pen:5,rel:6.7}, q:{n:'Carl Gustaf rocket',max:7,cd:4.84}, f:{n:'Mortar barrage',cd:34}},
   tank:{n:'M1 Abrams',s:'Seventy tons. They have spears.',mult:1.3,hp:100,arm:{melee:.012,shot:.02,ball:.2},
-    p:{n:'.50 cal',rpm:560,mag:150,res:Infinity,dmg:4,spread:.01,pen:5,rel:3}, q:{n:'120 mm shell',max:Infinity,cd:2.6}, f:{n:'Canister shot',cd:11}},
+    p:{n:'.50 cal',rpm:560,mag:150,res:Infinity,dmg:4,spread:.01,pen:10,rel:3}, q:{n:'120 mm shell',max:Infinity,cd:2.6}, f:{n:'Canister shot',cd:11}},
   apache:{n:'AH-64 Apache',s:'Frankly unfair. Recommended.',mult:1,hp:100,arm:{melee:0,shot:.16,ball:.7},
     p:{n:'30 mm chain gun',rpm:600,mag:120,res:Infinity,dmg:4,spread:.012,pen:1,rel:3.2,boom:2.1}, q:{n:'Hydra rockets',max:Infinity,cd:2.2}, f:{n:'Hellfire salvo',cd:20}}
 };
