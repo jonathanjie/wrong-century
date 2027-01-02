@@ -97,6 +97,9 @@ Object.assign(THREE.ShaderChunk,{
  lgSh=lgS.w;
  #endif
  lgSh*=vCl;
+ #ifdef LG_GROUND
+ lgSh*=smoothstep(.0,.14,dot(normalize(vNn),hzD)); // earth that turns from the sun is dark, however rough
+ #endif
 #endif`).replace('getDirectionalLightInfo( directionalLight, geometry, directLight );',`getDirectionalLightInfo( directionalLight, geometry, directLight );
 		#ifdef USE_FOG
 		directLight.color *= lgSh;

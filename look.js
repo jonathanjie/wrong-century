@@ -37,7 +37,7 @@ function lookSky(k,s,D,b,hz){ const d=sunL.userData.d,ex=s.ex||1,A=[0,0,0],S=[0,
   const h=[hz.r,hz.g,hz.b].map(v=>v*ex*(s.hzk??.92)),r=(Q,w,j)=>h[j]*clamp(Q[j]/w/(M[j]/n),.62,1.3); const set=(u,a)=>{ [u.value.x,u.value.y,u.value.z]=a; }; const ht=new THREE.Color(s.hzt??0xffffff); h[0]*=ht.r; h[1]*=ht.g; h[2]*=ht.b; set(HZ.hzA,[0,1,2].map(j=>r(A,wa,j))); set(HZ.hzS,[0,1,2].map(j=>r(S,ws,j))); set(HZ.hzD,[d.x,d.y,d.z]);
   const g=new THREE.Color(s.sun).multiplyScalar(s.glow??.8); set(HZ.hzG,[g.r,g.g,g.b]); HZ.hzM.value.set(...(s.mist||[0,.3])); skyMat.uniforms.hzH.value=s.hzh??.12;
   const p=PAL[k]||PAL.noon; gU.lush.value.fromArray(p[0]); gU.dryC.value.fromArray(p[1]); gU.dryK.value=p[2]; gU.earth.value.fromArray(p[3]);
-  EXPO=renderer.toneMappingExposure=s.expo; FILMS={con:s.con??1.1,sat:s.col??.92,cool:new THREE.Color(s.shc??0xffffff),warm:new THREE.Color(s.hic??0xffffff)}; hazeD=scene.fog.density; const l=pMat.uniforms; { const w=LIGHT.now; l.amb.value.setRGB(w.up[0]*.75+w.glow[0]*.3,w.up[1]*.75+w.glow[1]*.3,w.up[2]*.75+w.glow[2]*.3); } }
+  EXPO=renderer.toneMappingExposure=s.expo; FILMS={con:s.con??1.1,sat:s.col??.92,cool:new THREE.Color(s.shc??0xffffff),warm:new THREE.Color(s.hic??0xffffff)}; hazeD=scene.fog.density; const l=pMat.uniforms; { const w=LIGHT.now; l.amb.value.setRGB(...[0,1,2].map(j=>lerp(w.up[j],(w.up[0]+w.up[1]+w.up[2])/3,.6)*.75+w.glow[j]*.3)); /* inside a cloud light goes round until it has little colour left */ } }
 
 /* ---------- what the battle leaves on the ground ---------- */
 // A map of the field that is painted on as the fight goes: r = blood, g = scorching, b = trampling, a = crater depth. The ground and the grass both read it.

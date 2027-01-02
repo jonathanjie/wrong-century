@@ -114,7 +114,7 @@ const sunL=new THREE.DirectionalLight(0xffffff,1); scene.add(sunL,sunL.target); 
 const pmrem=new THREE.PMREMGenerator(renderer); let envRT;
 function setSky(k){
   const s={...SKIES[k],...(battle.sky===k&&battle.light)},pic=s.pic||k,D=SKYDATA[pic],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
-  u.map.value=getT('sky_'+pic+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.ep.value.set(D.el>30&&(s.disc??1)>0?D.el/57.2958:0,s.el); /* the sun in the photo goes to where this battle has it */ u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.disc??1); u.ex.value=s.ex||1; u.sat.value=s.sat??1;
+  u.map.value=getT('sky_'+pic+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.ep.value.set(D.max>1e3&&D.el>30?D.el/57.2958:0,s.el); /* the sun in the photo goes to where this battle has it */ u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.disc??1); u.ex.value=s.ex||1; u.sat.value=s.sat??1;
   const d=V(Math.sin(s.az)*Math.cos(s.el),Math.sin(s.el),Math.cos(s.az)*Math.cos(s.el)); u.dir.value.copy(d); sunL.userData.d=d;
   scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si;
   // light everything with the photographed sky itself
