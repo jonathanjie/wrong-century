@@ -42,7 +42,7 @@ Your fire hits whoever is in front of it, your own side included. Your men duck 
 You have only what came through the time machine with you, and the supply crate that came behind. Nobody off the map helps: no aircraft, no artillery. Keep to that when you add a kit.
 
 - The marine carries four small attack drones on his back. F launches one, and it circles over the spot you look at for about 40 seconds while you fight on. F again sends it down on the man or place under the crosshair. Hold F to look through it and fly it yourself. Left alone it dives where you last looked, or drops dead if your own men are there. Its buzzing wears on the men below and makes horses shy; archers shoot at it and sometimes hit.
-- The gunner carries a light mortar and ten bombs. F brings him to one knee; F or the trigger drops a bomb on the mark. Look up to throw further, down to throw nearer, from about 20 to 185 metres. Each bomb is loaded by hand. Walking off, or holding F, brings the machine gun back.
+- The gunner carries a light mortar and ten bombs. F brings him to one knee and throws the first bomb where you were looking, unless your own men are there; F or the trigger throws the next on the mark. Look up to throw further, down to throw nearer, from about 20 to 185 metres. Each bomb is loaded by hand. Walking off, or holding F, brings the machine gun back.
 
 ## How thousands of men fit
 

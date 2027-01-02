@@ -11,7 +11,7 @@ const CARRY=(()=>{
   const BAT=40,NEAR=22,FAR=185,TIP=[-.42,-.05],EYE=.84; // battery; shortest and longest throw; the tilt of your view for each; eye height on one knee
   const LOW=Math.log(FAR/NEAR);
   const S={p:null},can=()=>kitId==='marine'||kitId==='gunner';
-  const fresh=()=>{ Object.assign(S,{p:P,act:null,t:0,popped:false,capped:false,abort:false,want:0,down:null,cmd:false,see:false,hx:0,hp:0,next:null,strike:false,k:0,out:false,ld:0,loaded:false,cool:0,shot:0,jolt:0,jv:0,mv:0,stop:false,back:null,aimT:0,last:null,mark:null,buzz:0,fear:0,arch:0,empty:0}); D.on=false; D.lie=0; bombs.length=0; for(const l of litter) l.m.visible=false; };
+  const fresh=()=>{ Object.assign(S,{p:P,act:null,t:0,popped:false,capped:false,abort:false,want:0,first:false,down:null,cmd:false,see:false,hx:0,hp:0,next:null,strike:false,k:0,out:false,ld:0,loaded:false,cool:0,shot:0,jolt:0,jv:0,mv:0,stop:false,back:null,aimT:0,last:null,mark:null,buzz:0,fear:0,arch:0,empty:0}); D.on=false; D.lie=0; bombs.length=0; for(const l of litter) l.m.visible=false; };
   const sync=()=>{ if(S.p!==P){ fresh(); hide(); } };
   const click=(t,f,v=.3,d=.05)=>Snd.noise(t,d,f,f*.45,v,'bandpass',3);
   const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),e0=new THREE.Euler(),a0=V(0,0,0),a1=V(0,0,0),a2=V(0,0,0),a3=V(0,0,0),PI=Math.PI,wrap=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI;
@@ -80,13 +80,13 @@ const CARRY=(()=>{
   function step(dt){ if(!can()){ if(S.act||S.see) drop(); return false; } sync(); if(!P.alive){ S.act=null; S.see=false; return false; }
     if(S.down!==null){ const held=!!keys.KeyF,l=time-S.down;
       if(kitId==='marine'){ if(held&&l>.28&&D.on&&D.mode==='fly'&&D.t>.9&&!S.see&&!ending&&(!S.act||S.t>TU.hold)){ S.see=true; S.hx=D.h; S.hp=D.q; D.mode='hand'; } if(!held){ if(!S.see&&S.cmd&&l<=.34) S.want=-time; S.see=false; S.down=null; } }
-      else if(held&&l>.45&&S.cmd){ S.out=true; S.down=null; } else if(!held){ if(S.cmd) S.want=time; S.down=null; } }
+      else if(held&&l>.45&&S.cmd){ S.out=true; S.down=null; } else if(!held){ if(S.cmd){ S.want=time; S.first=false; } S.down=null; } }
     if(S.see&&(!D.on||D.mode!=='hand'||ending)) S.see=false; if(!S.see&&D.mode==='hand'){ D.mode='fly'; if(!D.on) S.down=null; }
     if(S.want<0){ if(D.on&&D.t>.8) send(); S.want=0; } // tapped with one in the air
     if(!S.act&&S.want>0){ if(P.f<=0){ S.want=0; if(time-S.empty>1.5){ S.empty=time; click(0,1800,.16); } } else if(time-S.want>1.6||kitId==='marine'&&D.on) S.want=0; else if(P.rel>0||LN.firing()) S.want=time; else if(!MELEE.on&&P.rel<=0&&!LN.firing()&&P.ground&&!P.run&&!(P.fcd>0&&kitId==='marine')) begin(); }
     if(S.act==='tube') stepTube(dt); else if(S.act==='mortar') stepMortar(dt); else if(kitId==='gunner') P.fcd=0;
     if(S.act||S.see){ P.run=false; P.qcd=Math.max(P.qcd,.05); return true; } return false; }
-  function begin(){ build(); const m=kitId==='marine'; S.act=m?'tube':'mortar'; S.t=0; S.popped=S.capped=S.abort=S.out=false; S.stop=keysMove(); S.mv=S.room=0; S.next=null; if(m){ S.want=0; click(.05,900,.14,.09); click(.5,1400,.16,.06); } else { const A=aim(),g=A.t<300?Math.hypot(A.p.x-P.x,A.p.z-P.z):90; S.aimT=P.pitch=clamp(P.pitch,-1,1); S.aimT=TIP[0]+Math.log(clamp(g,NEAR,FAR)/NEAR)/LOW*(TIP[1]-TIP[0]); S.ld=S.loaded?LD.end:-.55; S.vis=0; click(.1,700,.2,.1); click(.62,420,.3,.09); Snd.noise(.6,.14,520,140,.2); } }
+  function begin(){ build(); const m=kitId==='marine'; S.act=m?'tube':'mortar'; S.t=0; S.popped=S.capped=S.abort=S.out=false; S.stop=keysMove(); S.mv=S.room=0; S.next=null; if(m){ S.want=0; click(.05,900,.14,.09); click(.5,1400,.16,.06); } else { const A=aim(),g=A.t<300?Math.hypot(A.p.x-P.x,A.p.z-P.z):90; S.aimT=P.pitch=clamp(P.pitch,-1,1); S.aimT=TIP[0]+Math.log(clamp(g,NEAR,FAR)/NEAR)/LOW*(TIP[1]-TIP[0]); S.first=true; S.ld=S.loaded?LD.end:-.55; S.vis=0; click(.1,700,.2,.1); click(.62,420,.3,.09); Snd.noise(.6,.14,520,140,.2); } }
 
   /* ---------- the launch tube ---------- */
   function stepTube(dt){ const t0=S.t; S.t+=dt; const at=a=>t0<a&&S.t>=a; if(!S.abort){ if(at(TU.cap)){ S.capped=true; click(0,2400,.28); Snd.noise(0,.05,900,300,.2); if(R.visible){ const s=Math.sin(P.yaw),c=Math.cos(P.yaw); toss(T.cap,c*1.9+s*.6,1.1,-s*1.9+c*.6,9); } } if(at(TU.pop)) pop(); if(at(TU.hold)&&S.popped&&R.visible){ const s=Math.sin(P.yaw),c=Math.cos(P.yaw); toss(T.children[0],-c*1.5-s*.2,.3,s*1.5-c*.2,-2.5); } }
@@ -147,7 +147,7 @@ const CARRY=(()=>{
     // the next bomb goes in by itself, as long as there is one
     if(!S.loaded&&P.f>0){ const t0=S.ld; S.ld+=dt; const at=a=>t0<a&&S.ld>=a; if(at(LD.bag)) click(0,620,.14,.1); if(at(LD.drop-.06)) click(0,2100,.16); if(at(LD.drop)) Snd.noise(0,.22,1500,500,.13,'bandpass',3); if(at(LD.seat)){ click(0,950,.34,.06); Snd.tone(0,.07,310,170,.14,'triangle'); S.jv-=.9; } if(S.ld>=LD.end){ S.loaded=true; S.ld=LD.end; } }
     P.fcd=S.loaded?0:Math.max(.01,LD.end-Math.max(0,S.ld));
-    if(keys.fire&&on) S.want=time; if(S.want&&on&&S.loaded&&S.cool<=0){ S.want=0; fire60(); } else if(S.want&&time-S.want>3.4) S.want=0;
+    if(keys.fire&&on){ S.want=time; S.first=false; } if(S.first&&on&&S.loaded&&OWN.near.f) S.want=0; /* the press that knelt him down also throws the first bomb, but not among your own */ if(S.want&&on&&S.loaded&&S.cool<=0){ S.want=0; fire60(); } else if(S.want&&time-S.want>3.4) S.want=0;
     if(P.f<=0&&!S.loaded&&S.cool<-.5){ S.out=true; } }
   const bombs=[];
   function fire60(){ P.f--; P.hot=time; S.loaded=false; S.ld=-.28; S.cool=.5; S.jv=7; const m=S.mark,t=airtime(m.r),e=1+m.r*.014,a=rnd(6.283),r=Math.sqrt(Math.random())*e,x=m.x+Math.cos(a)*r,z=m.z+Math.sin(a)*r,y=roof(x,z),s=Math.sin(P.yaw),c=Math.cos(P.yaw),th=climb_(m),o=R.visible?mo.tube.localToWorld(V(0,0,BORE)):V(P.x+s*.8,P.y+.65,P.z+c*.8);
