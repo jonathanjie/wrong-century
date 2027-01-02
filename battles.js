@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.58,gunner:.78},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.6,gunner:.73},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
