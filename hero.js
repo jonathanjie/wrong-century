@@ -3,7 +3,7 @@
 // He breathes, shifts his weight, looks about and blinks. He has a soft key and a rim of light of his own, painted into the sky he reflects,
 // so no lamp is added to the scene and nothing else changes colour.
 const HERO=(()=>{
-  const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+  const KIT={marine:1,gunner:1}, AS={sniper:'marine'}, who=()=>AS[kitId]||kitId, /* the sniper has no model of his own yet: until he does, the marine stands in for him */ men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
   const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1,side:THREE.DoubleSide,shadowSide:THREE.BackSide}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshLambertMaterial({color:0x8a8a8a,transparent:true,depthWrite:false,alphaTest:.02,side:2});
   const look=m=>{ m.normalScale.set(1,1); m.aoMapIntensity=1; }; [body,skin].forEach(look); /* lashes are plain: a shine on them reads as pale paint on the lids */ lash.name='lash';
   let env=null,lit='';
@@ -51,7 +51,7 @@ const HERO=(()=>{
     if((s.blink-=dt)<-.20) s.blink=Math.random()<.14?.12:2.2+Math.random()*3.6; const q=-s.blink; h.mh.morphTargetInfluences[0]=q<=0?HERO.lid:Math.max(HERO.lid,.9*(q<.07?q/.07:Math.max(0,1-(q-.07)/.13))); }
   return { men,want:1.35,eye:[0,0],lid:.065,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
     // called for every picture
-    step(dt){ const on=mode==='menu'&&KIT[kitId]; for(const k in men) if(men[k].G) men[k].G.visible=on&&k===kitId; if(!on||!men[kitId]&&seen<pend&&performance.now()<6000) return; /* the field comes first */ load(kitId); const h=men[kitId]; if(!h.G) return; const key=battle.sky+gfx+kitId+P.yaw+EXPO; if(lit!==key){ light(h); lit=key; } h.G.position.set(P.x,P.y,P.z); h.G.rotation.y=P.yaw+MENU.spin; live(h,dt); },
+    step(dt){ const k0=who(),on=mode==='menu'&&KIT[k0]; for(const k in men) if(men[k].G) men[k].G.visible=on&&k===k0; if(!on||!men[k0]&&seen<pend&&performance.now()<6000) return; /* the field comes first */ load(k0); const h=men[k0]; if(!h.G) return; const key=battle.sky+gfx+k0+P.yaw+EXPO; if(lit!==key){ light(h); lit=key; } h.G.position.set(P.x,P.y,P.z); h.G.rotation.y=P.yaw+MENU.spin; live(h,dt); },
     // in battle he is not drawn: his pictures leave the graphics memory and come back with the menu
     rest(){ for(const k in men) if(men[k].G){ men[k].G.visible=false; for(const t of Object.values(men[k].tex)) t.dispose(); men[k].gb.dispose(); men[k].gh.dispose(); } } };
 })();

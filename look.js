@@ -31,11 +31,11 @@ Object.assign(skyMat.uniforms,HZ,{hzH:{value:.12}}); skyMat.fragmentShader=skyMa
 
 // Ground colours for each sky: living grass, dry grass, how much is dry, bare earth tint.
 const PAL={dawn:[[.1,.105,.045],[.25,.195,.105],.62,[1,.95,.84],1.95,.9],noon:[[.1,.115,.04],[.27,.215,.11],.6,[.98,.9,.76],1.95,.8],dust:[[.12,.11,.05],[.27,.205,.105],.74,[1,.9,.72],2.05,.75],overcast:[[.07,.095,.032],[.17,.145,.07],.34,[.95,.95,.95],2.5,.65],rain:[[.06,.07,.033],[.115,.1,.06],.42,[1,.97,.93],2.3,.75],smoke:[[.085,.1,.036],[.21,.17,.09],.5,[1,.94,.84],2.0,.8],june:[[.095,.105,.035],[.3,.235,.115],.66,[1,.93,.8],1.9,.8],winter:[[.095,.08,.052],[.19,.152,.096],.93,[.95,.92,.9],1.95,.9],predawn:[[.07,.08,.045],[.17,.145,.095],.66,[1,.95,.9],1.9,.9],mist:[[.06,.085,.032],[.16,.15,.075],.34,[1,.97,.9],1.9,.95],snow:[[.1,.105,.06],[.2,.17,.11],.6,[1,1,1],2.3,.8]};
-let EXPO=1.5,hazeD=0,FILMS={con:1.1,sat:1};
+let EXPO=1.5,hazeD=0,FILMS={con:1.1,sat:1},hazeM=0;
 function lookSky(k,s,D,b,hz){ const d=sunL.userData.d,ex=s.ex||1,A=[0,0,0],S=[0,0,0],M=[0,0,0]; let wa=0,ws=0,n=0;
   for(let y=27;y<32;y++) for(let x=0;x<128;x++){ const i=(y*128+x)*4,e=Math.pow(2,b[i+3]-136),c=Math.cos((x/128-D.u)*6.28318),w=Math.max(0,c)**2,v=Math.max(0,-c)**2; for(let j=0;j<3;j++){ const q=b[i+j]*e; S[j]+=q*w; A[j]+=q*v; M[j]+=q; } ws+=w; wa+=v; n++; }
   const h=[hz.r,hz.g,hz.b].map(v=>v*ex*(s.hzk??.92)),r=(Q,w,j)=>h[j]*clamp(Q[j]/w/(M[j]/n),.62,1.3); const set=(u,a)=>{ [u.value.x,u.value.y,u.value.z]=a; }; const ht=new THREE.Color(s.hzt??0xffffff); h[0]*=ht.r; h[1]*=ht.g; h[2]*=ht.b; set(HZ.hzA,[0,1,2].map(j=>r(A,wa,j))); set(HZ.hzS,[0,1,2].map(j=>r(S,ws,j))); set(HZ.hzD,[d.x,d.y,d.z]);
-  const g=new THREE.Color(s.sun).multiplyScalar(s.glow??.8); set(HZ.hzG,[g.r,g.g,g.b]); HZ.hzM.value.set(...(s.mist||[0,.3])); skyMat.uniforms.hzH.value=s.hzh??.12;
+  const g=new THREE.Color(s.sun).multiplyScalar(s.glow??.8); set(HZ.hzG,[g.r,g.g,g.b]); HZ.hzM.value.set(...(s.mist||[0,.3])); hazeM=HZ.hzM.value.x; skyMat.uniforms.hzH.value=s.hzh??.12;
   const p=PAL[k]||PAL.noon; gU.lush.value.fromArray(p[0]); gU.dryC.value.fromArray(p[1]); gU.dryK.value=p[2]; gU.earth.value.fromArray(p[3]);
   EXPO=renderer.toneMappingExposure=s.expo; FILMS={con:s.con??1.1,sat:s.col??.92,cool:new THREE.Color(s.shc??0xffffff),warm:new THREE.Color(s.hic??0xffffff)}; hazeD=scene.fog.density; const l=pMat.uniforms; { const w=LIGHT.now; l.amb.value.setRGB(...[0,1,2].map(j=>lerp(w.up[j],(w.up[0]+w.up[1]+w.up[2])/3,.6)*.75+w.glow[j]*.3)); /* inside a cloud light goes round until it has little colour left */ } }
 
@@ -90,7 +90,7 @@ pMat.fragmentShader=`varying vec4 c; varying vec3 hz; varying vec2 r; varying ve
   #include <tonemapping_fragment>
   #include <encodings_fragment>
  }`; pMat.needsUpdate=true;
-function lookFrame(dt){ HZ.hzY.value=camera.position.y; { const h=camera.position.y-H(camera.position.x,camera.position.z); scene.fog.density=hazeD*(1-.42*ease(12,45,h)); } /* from the air you look down through less of it */ pMat.uniforms.sV.value.copy(sunL.userData.d).transformDirection(camera.matrixWorldInverse); pMat.uniforms.fd.value=scene.fog.density; { const u=pMat.uniforms,o=composer&&aoRT; u.soft.value=o?1:0; if(o){ u.tZ.value=aoRT.texture; u.px.value.set(1/composer.readBuffer.width,1/composer.readBuffer.height); } } pMat.uniforms.light.value.copy(sunL.color).multiplyScalar(sunL.intensity*.55); LIGHT.step(dt); battlefieldAir(dt); paintScars(dt); }
+function lookFrame(dt){ HZ.hzY.value=camera.position.y; { const h=camera.position.y-H(camera.position.x,camera.position.z); scene.fog.density=hazeD*(1-.42*ease(12,45,h))*SNIPER.clarity(); HZ.hzM.value.x=hazeM*SNIPER.clarity(); } /* from the air you look down through less of it */ pMat.uniforms.sV.value.copy(sunL.userData.d).transformDirection(camera.matrixWorldInverse); pMat.uniforms.fd.value=scene.fog.density; { const u=pMat.uniforms,o=composer&&aoRT; u.soft.value=o?1:0; if(o){ u.tZ.value=aoRT.texture; u.px.value.set(1/composer.readBuffer.width,1/composer.readBuffer.height); } } pMat.uniforms.light.value.copy(sunL.color).multiplyScalar(sunL.intensity*.55); LIGHT.step(dt); battlefieldAir(dt); paintScars(dt); }
 
 /* ---------- ground ---------- */
 Object.assign(gU,{tN:{value:NT},tS:{value:null},lush:{value:new THREE.Color()},dryC:{value:new THREE.Color()},dryK:{value:.5},earth:{value:new THREE.Color(1,1,1)},snowy:{value:0},hq:{value:1}});

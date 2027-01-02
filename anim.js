@@ -209,7 +209,7 @@ const ANIM=(()=>{
     const near=d<(gfx==='high'?22:gfx==='medium'?12:0)&&s.st!=='dead',cy=Math.cos(s.yaw),sy=Math.sin(s.yaw);
     if(near){ const f=.25,Y=H(s.x,s.z),g=H(s.x+sy*f,s.z+cy*f)-Y; if(k.ride){ const a=H(s.x+sy*.1,s.z+cy*.1)-Y,b=H(s.x-sy*1.2,s.z-cy*1.2)-Y; (A.g??=[0,0])[0]=clamp(a,-.3,.3)/s.sc; A.g[1]=clamp(b,-.3,.3)/s.sc; } else { const F=A.feet||[.1,.1,-.1,.1]; A.gl=(H(s.x+(cy*F[0]+sy*F[1])*s.sc,s.z+(-sy*F[0]+cy*F[1])*s.sc)-Y)/s.sc; A.gr=(H(s.x+(cy*F[2]+sy*F[3])*s.sc,s.z+(-sy*F[2]+cy*F[3])*s.sc)-Y)/s.sc; A.tilt=Math.atan(g/f); } } else { A.gl=undefined; A.g=null; A.tilt=0; }
     // men watch whatever frightens them
-    let lk=0; if(P&&P.alive&&mode==='play'&&s.side&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
+    let lk=0; if(s.peer>time&&s.st!=='dead'&&s.st!=='hurt'&&!A.atk) lk=1.15*Math.sin(time*1.9+s.seed*40); /* where did that come from? */ else if(P&&P.alive&&mode==='play'&&(!K.hush||SNIPER.found)&&s.side&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
     pose(k,A,out,o);
     if(!k.ride&&near){ const F=A.feet||(A.feet=[0,0,0,0]); for(let i=0;i<2;i++){ const G=i?k.lR:k.lL,e=o+(26+i)*12; F[i*2]=out[e]*G.a[0]+out[e+1]*G.a[1]+out[e+2]*G.a[2]+out[e+3]; F[i*2+1]=out[e+8]*G.a[0]+out[e+9]*G.a[1]+out[e+10]*G.a[2]+out[e+11]; } } }
 
@@ -237,5 +237,5 @@ const ANIM=(()=>{
   // His pose at this moment as matrices, for the ragdoll to start from.
   function bones(s){ const k=kit(s.u); if(!k) return null; const d=Math.hypot(s.x-camera.position.x,s.z-camera.position.z),st=s.st; s.st=s.was||'adv'; live(s,k,d,tmpF,0); s.st=st; const F=[]; for(let b=0;b<NB;b++){ const e=b*12; F[b]=new THREE.Matrix4().set(tmpF[e],tmpF[e+1],tmpF[e+2],tmpF[e+3],tmpF[e+4],tmpF[e+5],tmpF[e+6],tmpF[e+7],tmpF[e+8],tmpF[e+9],tmpF[e+10],tmpF[e+11],0,0,0,1); } return F; }
   let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }
-  return {rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
+  return {rate,row,own:(s,r)=>r>=NEAR&&r===NEAR+s.prow&&holder[s.prow]===s,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
 })();

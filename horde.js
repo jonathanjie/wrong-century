@@ -173,7 +173,7 @@ const HORDE=(()=>{
   function pass(){
     ANIM.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes();
     for(const k in crew){ const q=crew[k]; q.near[0].count=q.near[1].count=q.near[2].count=0; if(q.light) q.light[0].n=q.light[1].n=0; if(q.std) q.std.n=0; } blob.n=0;
-    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),R1=rim[0]*PERF.near.k,R2=rim[1]*PERF.mid.k,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,T=time; const still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1); /* in a crush the living keep the detail and the dead give it up */ let hid=0,u0=null,Q=null,a3=1,a4=1;
+    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),near0=SNIPER.zoom()>1?1/zoom:1, /* through the scope a man far off is as near as he looks */ R1=rim[0]*PERF.near.k*near0,R2=rim[1]*PERF.mid.k*near0,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,T=time; const still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1); /* in a crush the living keep the detail and the dead give it up */ let hid=0,u0=null,Q=null,a3=1,a4=1;
     px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio());
     for(let i=0,N=men.length;i<N;i++){ const s=men[i],st=s.st; if(st==='gone'||st==='wait') continue; const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
       // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
@@ -182,7 +182,7 @@ const HORDE=(()=>{
       // a little slack at each ring, so that nobody flickers between two bodies
       const was=s.dSeen===turn-1||s.dSeen===turn-2?s.dLv:-1; let lv=d<R1*f*(was===0?1.05:1)?0:d<R2*f*(was===1?1.05:was===2?.98:1)?1:d<R3*f0*(was===2?1.05:1)?2:d<R4*f0*(was===3?1.05:1)?3:4; if(Q.lone){ if(lv>2||off) lv=2; } else if(off){ s.dSeen=turn; s.dLv=2; s.dOld=-1; s.dRow=s.rag>=0?-1:ANIM.row(s,99); hide[hid++]=s; continue; }
       if(lv<3) for(;lv<3;lv++){ const m=Q.near[lv]; if(m.count<m.userData.cap) break; if(Q.lone){ more(u0,lv); break; } }
-      const pr=s.rag>=0?s.dRow=-1:lv>2&&was===lv&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,d),y=s.y; s.dSeen=turn; // far poses change every other frame
+      const pr=s.rag>=0?s.dRow=-1:lv>2&&was===lv&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,d/near0),y=s.y; s.dSeen=turn; // far poses change every other frame
       if(was!==lv){ s.dOld=was>=0&&(was>2||lv>2)?was:-1; s.dAt=T; s.dLv=lv; } let fade=1; if(s.dOld>=0){ fade=.03+(T-s.dAt)*3; if(fade>=1||fade<0){ s.dOld=-1; fade=1; } else { const o=s.dOld; if(o>2) Q.light[o-3].put(s,pr,y,-fade); else { const m=Q.near[o]; if(m.count<m.userData.cap) near(m,s,pr,y); } } }
       if(lv>2) Q.light[lv-3].put(s,pr,y,fade); else near(Q.near[lv],s,pr,y);
       if(s.std&&Q.std){ if(st==='dead'){ s.stdT??=T; const e=Math.min(1,(T-s.stdT)*1.4),a=s.pitch,b=s.roll,g=s.rag,sy=s.y; s.rag=-1; s.pitch=1.52*e*e; s.roll=0; Q.std.put(s,-1,H(s.x,s.z)+.2*e,1); s.pitch=a; s.roll=b; s.rag=g; } else { s.stdT=undefined; Q.std.put(s,pr,y,1); } }
@@ -192,7 +192,7 @@ const HORDE=(()=>{
     blob.mesh.visible=blob.n>0; blob.mesh.geometry.instanceCount=blob.n; if(blob.n){ blob.at.updateRange.offset=0; blob.at.updateRange.count=blob.n*4; blob.at.needsUpdate=true; const D=sunL.userData.d,l=Math.hypot(D.x,D.z)||1,w=LIGHT.now,soft=battle.sky==='rain',g=j=>{ const v=w.up[j]/(w.up[j]+w.sun[j]*D.y); return composer?v:Math.pow(v,.45); }; blobM.uniforms.tT.value.set(g(0),g(1),g(2)); /* what is left when the sun is gone: the sky's light, the same as in a real shadow */ hd.value.set(-D.x/l,-D.z/l,0,0); hk.value.set(soft?.5:Math.min(4.2,1.75*l/Math.max(.05,D.y)),soft?.5:.95,.6,0); blobM.uniforms.fd.value=scene.fog.density; }
     // the last of the detailed bodies have a budget too
     const most=(gfx==='high'?[300e3,190e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3]).map(v=>v*PERF.ease); for(const k in crew){ const q=crew[k]; a3+=q.near[2].count*q.near[2].geometry.tri; if(q.light) a4+=q.light[0].n*q.light[0].tri; } const pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
-    PERF.rings(types); ANIM.end(); }
+    PERF.rings(types); KEY.draw(s=>s.dSeen===turn&&s.dLv<4,Math.min(260,(gfx==='low'?34:60)/zoom)); ANIM.end(); }
   // One man into a detailed body's list.
   function near(m,s,pr,y){ const i=m.count++,a=m.instanceMatrix.array,o=i*16,B=m.geometry.attributes.iB.array,k=s.lib?1:s.sc,look=s.seed*.999+(s.d.dye||0);
     if(s.lib) pr=s.rag; else if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; B[i*2]=10+s.rag; B[i*2+1]=look; return; }
@@ -200,6 +200,6 @@ const HORDE=(()=>{
     const cy=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll); // yaw * pitch * roll, scaled
     a[o]=k*(cy*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy*sp*sr); a[o+3]=0; a[o+4]=k*(-cy*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1; B[i*2+1]=look; if(pr>=0){ B[i*2]=10+pr; return; }
     const A=m.geometry.attributes.iA.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*PI); A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } }
-  return {draw,load,enlist,light,caster,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' blobs '+blob.n+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
+  return {draw,load,enlist,light,caster,bearers,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' blobs '+blob.n+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
 })();
 function crowdDraw(){ HORDE.draw(); }
