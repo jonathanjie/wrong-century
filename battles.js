@@ -11,10 +11,10 @@
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', whip:.16, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
-  allies:[{u:'hoplite',n:280,c:2,w:17,d:7},{u:'hoplite',n:320,c:2,w:17,d:-12,res:1},{u:'hoplite',n:300,c:2,w:17,a:180,d:44}],
+  allies:[{u:'hoplite',n:280,c:2,w:23,space:3,d:7},{u:'hoplite',n:320,c:2,w:23,space:3,d:-12,res:1},{u:'hoplite',n:300,c:2,w:23,space:3,a:180,d:44}],
   waves:[{t:0,u:'persian',n:560,c:2,w:17,d:58},{t:8,u:'persian',n:560,c:2,w:17,d:86},{t:20,u:'parcher',n:280,c:2,w:17,d:114,msg:'Their arrows will blot out the sun'},
     {t:35,u:'persian',n:560,c:2,w:17,d:132},{t:75,u:'immortal',n:440,c:2,w:17,a:180,d:190,msg:'Betrayed! The Immortals are behind you'},
     {t:58,u:'persian',n:560,c:2,w:17,d:160},{t:95,u:'immortal',n:440,c:2,w:17,d:187},{t:125,u:'persian',n:420,c:2,w:17,d:210},{t:150,u:'immortal',n:360,c:2,w:17,d:232,msg:'The last of the Immortals'}],
@@ -27,9 +27,9 @@ const BATTLES = [
   fact:'Rome met war elephants for the first time when King Pyrrhus brought about twenty of them to Italy. Roman horses bolted and the line broke. Pyrrhus won, at a price that gave us the phrase.',
   goal:'Drop the elephants before they reach the line.',
   allies:[{u:'legionary',n:1140,c:6,w:28,d:6},{u:'legionary',n:700,c:5,w:28,d:-15,res:1},{u:'legionary',n:320,c:3,w:28,d:-34,res:1}],
-  waves:[{t:0,u:'phalangite',n:1440,c:6,w:30,d:70},{t:29,u:'elephant',n:10,w:10,d:100,msg:'The ground is shaking. Elephants'},
-    {t:52,u:'cavalry',n:180,c:3,w:17,a:62,d:145,msg:'Cavalry on your left'},{t:78,u:'phalangite',n:1080,c:5,w:30,d:112},{t:98,u:'cavalry',n:180,c:3,w:17,a:-62,d:145,msg:'And on your right'},
-    {t:143,u:'elephant',n:10,w:10,a:-20,d:150,msg:'The rest of the herd'},{t:162,u:'phalangite',n:720,c:4,w:30,d:160}],
+  waves:[{t:0,u:'phalangite',n:1440,c:6,w:34,space:2,d:70},{t:29,u:'elephant',n:10,w:10,d:100,msg:'The ground is shaking. Elephants'},
+    {t:52,u:'cavalry',n:180,c:3,w:17,a:62,d:145,msg:'Cavalry on your left'},{t:78,u:'phalangite',n:1080,c:5,w:34,space:2,d:112},{t:98,u:'cavalry',n:180,c:3,w:17,a:-62,d:145,msg:'And on your right'},
+    {t:143,u:'elephant',n:10,w:10,a:-20,d:150,msg:'The rest of the herd'},{t:162,u:'phalangite',n:720,c:4,w:34,space:2,d:160}],
   boss:{name:'King Pyrrhus',t:162,a:0,d:170,u:'pyrrhus'},
   barks:['“Lucanian cows! Enormous ones!”','“One more such victory and we need one of those.”','“Is the thunder on our side?”'],
   win:['Pyrrhic defeat coined','Pyrrhus sailed home with one shoe. The phrase “Pyrrhic victory” never existed, and for two thousand years people had to say “not really worth it” instead.'],
@@ -51,7 +51,7 @@ const BATTLES = [
   terrain:'hill', sky:'overcast',
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',
   goal:'Keep the shield wall on the hill alive.',
-  allies:[{u:'huscarl',n:1260,c:6,w:30,d:-6},{u:'huscarl',n:600,c:4,w:28,d:-26,res:1}],
+  allies:[{u:'huscarl',n:1260,c:6,w:34,d:-6},{u:'huscarl',n:600,c:4,w:32,d:-26,res:1}],
   waves:[{t:0,u:'narcher',n:360,c:5,w:30,d:62},{t:13,u:'norman',n:1320,c:6,w:32,d:78},{t:58,u:'knight',n:220,c:4,w:15,a:64,d:150,msg:'Norman knights'},
     {t:104,u:'norman',n:960,c:5,w:32,d:106},{t:124,u:'knight',n:220,c:4,w:15,a:-64,d:150},{t:169,u:'norman',n:600,c:4,w:30,d:134},{t:202,u:'knight',n:180,c:3,w:17,d:165,msg:'William commits everything'}],
   boss:{name:'Duke William',t:202,a:0,d:175,u:'william'},

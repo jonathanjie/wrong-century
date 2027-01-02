@@ -31,6 +31,8 @@ Open [localhost](http://localhost:8000/). It uses Three.js r188. It selects WebG
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
 | `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
+| `beasts.js` | War elephants: where a bullet lands in one, the driver and the men in the tower, fear, rampage, the fall |
+| `hedge.js` | Closed fronts: how near anyone gets to lowered pikes or touching shields, and what opens them. Who has one is the table `FRONTS` |
 | `cover.js` | What stops a shot: a fine map of walls, banks and rocks, which every bullet, arrow and shell is held against, and who can see over what |
 | `crew.js` | The men at the guns: they load, step clear, fire, push the gun up again, and fall one by one |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
@@ -53,6 +55,10 @@ A 40 mm grenade, a mortar bomb and a drone throw a limited number of splinters. 
 Every soldier has nerve. Noise, blasts, machines in the air and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 
 Your fire hits whoever is in front of it, your own side included. Your men duck or step out of the line you aim along if they see it in time; men already at blows often do not. Killing them costs the nerve of everyone nearby, and a few deaths close together can break your own line. Settings has a switch for this. A 40 mm round needs ten metres to arm: closer than that it only strikes like a thrown stone. A blue badge on a heavy weapon's box means its shell would hit your own men, on the way or where it lands.
+
+An elephant can be killed with a rifle. The brain is small and behind a lot of bone, the heart and lungs kill it some seconds later while it runs, and hits anywhere else mostly frighten it. A shattered leg brings it down. The driver and the men in the tower are hit one by one; without its driver nobody steers it. A frightened elephant runs from whatever hurt it, through either side.
+
+Nobody walks up to a steady front of pikes. Men, horses and you are held off at the length of the pikes and stabbed there, by the first five ranks. Each file counts for itself: shoot or blow a hole and the enemy runs for it until the men behind have stepped up. The flanks, the rear, rough ground and elephants open it too. Inside the points a pikeman has only a short sword.
 
 You have only what came through the time machine with you, and the supply crate that came behind. Nobody off the map helps: no aircraft, no artillery. Keep to that when you add a kit.
 

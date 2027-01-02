@@ -8,6 +8,10 @@ const HUD=(()=>{
     ff:F('M12 2l8.5 3v6.5c0 5-3.6 8.8-8.5 10.5-4.9-1.7-8.5-5.5-8.5-10.5V5zM12.6 2.2 10.2 7.600l3 2.700-3.4 4 2.600 2.600-1.200 4.700 3-5.200-2.400-2.300 3.300-4.100-3-2.700z')+'<path d="M3 20.500 21 3.500" stroke="#0b0e10" stroke-width="5" stroke-linecap="round"/><path d="M3 20.500 21 3.500" stroke="#ff4a36" stroke-width="2.600" stroke-linecap="round"/>',
     swords:S('M4 4l11.5 11.5M20 4 8.5 15.5M13 18l4.8-4.8M11 18l-4.8-4.8M15.8 16 20 20.2M8.2 16 4 20.2',2.2),
     plus:F('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'),
+    // elephants: brought down, turned wild, its driver shot off
+    beast:F('M1.500 10C1.500 6.500 4.500 4.500 8 4.500h4.500C14 3 16 2.500 17.800 3.200c2.600 1 3.700 3.400 3.700 6v6.300c0 .8 1 .9 1 0h1.300c0 2.700-3.800 2.900-3.800.2V12c-.6.700-1.500 1-2.500 1v8h-3.300v-5H7.500v5H4.200v-7c-1-.6-1.500-1.500-1.700-2.500v5H1.500z'),
+    ramp:F('M1 13.500c0-3.300 2.800-5.200 6-5.200h4.300c1.200-1.500 3-2 4.700-1.500 1 .3 1.800.9 2.300 1.700 1.200-.6 1.900-1.800 1.700-3.500-.1-1.400-.9-2.200-2.300-2.400l.3-1.800c2.600.3 4.200 2 4.300 4.500.1 3-1.400 5.300-3.700 6.200-.3 1.800-1.500 3-3 3.300l2.200 5.700h-3.500L12 16.500H7.500L4.500 21.500H1.200l1.600-5C1.600 15.800 1 14.800 1 13.500z')+S('M1 4.500h4M3 1.500h4',1.8),
+    mahout:'<circle cx="7" cy="3.300" r="2.300"/>'+S('M7.500 7 10 11.500M8.300 8.500 12 6.500M7.800 8 4 9.500M10 11.500l4-.5M10 11.500l.5 4',2.2)+F('M8 22v-1.500c0-2.300 2-4 4.500-4H17c1.800-1.300 4-.7 4.800 1 .5 1 .7 2.500.7 4.500z')+S('M19 3v7M16 7.500l3 3 3-3',2),
     hull:F('M3 13h18l-2.5 6h-13zM7.5 8.5h7V10H23v1.6h-7.4L15 13H6.5z'),
     heli:F('M2 4h20v1.6h-9.2v2H16c3 0 5 2.2 5 5.4H13L9 11.5H3.5L2 8h2l1.2 2H9l1.5-2.4h.8v-2H2zM8 15h12v1.6H8z'),
     crown:F('M3 7l4.6 4L12 4l4.4 7L21 7l-1.8 11H4.800zM5 19.500h14V21H5z'),
@@ -48,7 +52,7 @@ const HUD=(()=>{
     $('n-kill').textContent=stats.kills; $('n-fled').textContent=stats.fled; $('n-ff').textContent=stats.ff; $('tally').classList.toggle('ff',stats.ff>0); $('q-box').classList.toggle('danger',!!OWN.near.q&&P.q>0); $('f-box').classList.toggle('danger',!!OWN.near.f&&P.fcd<=0&&P.f>0); for(const k of['q','f']) document.querySelector('#touch [data-k='+k+']').classList.toggle('danger',$(k+'-box').classList.contains('danger'));
     const A=CARRY.box(); for(const[id,cd,max,n]of[['q-box',P.qcd,K.q.cd,P.q],['f-box',P.fcd,K.f.cd,A.up?1:P.f]]){ const e=$(id); e.style.setProperty('--c',clamp(1-cd/max,0,1)); e.classList.toggle('ok',cd<=0&&n>0); e.classList.toggle('no',!(n>0)); document.querySelector('#touch [data-k='+id[0]+']').classList.toggle('wait',cd>0||!(n>0)); e.children[1].textContent=id==='q-box'?n!==Infinity?n:'':K.f.max?P.f:''; e.children[2].textContent=id==='f-box'&&cd>0&&!K.f.max?Math.ceil(cd):''; }
     aloft(A);
-    const n=P.streakT>0?P.streak:0,fn=P.ffS>0?P.ffN:0,k=(n>5?'x'+n:'s'+n)+'f'+fn; if(k!==last){ last=k; E((n>5?ic('skull')+`<b>${n}</b>`:ic('skull').repeat(n))+(fn?ic('ff','own')+(fn>1?`<b class="own">${fn}</b>`:''):''),'pop'); $('pop').classList.toggle('big',n>5); }
+    const n=P.streakT>0?P.streak:0,fn=P.ffS>0?P.ffN:0,nw=BEAST.news(),k=(n>5?'x'+n:'s'+n)+'f'+fn+nw; if(k!==last){ last=k; E((n>5?ic('skull')+`<b>${n}</b>`:ic('skull').repeat(n))+(fn?ic('ff','own')+(fn>1?`<b class="own">${fn}</b>`:''):'')+nw.map(e=>ic(e)).join(''),'pop'); $('pop').classList.toggle('big',n>5); }
     // where to find ammunition, once it runs short
     const m=$('way'),want=K.eye&&P.alive&&crate.visible&&P.res<K.p.mag*2; m.hidden=!want; if(want){ v.copy(crate.position); v.y+=1.9; const d=v.distanceTo(camera.position); v.project(camera); let x=v.x,y=v.y; if(v.z>1){ x=-x; y=-1; } const s=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,v.z>1?.01:1); if(v.z>1||s>1){ const q=Math.max(Math.abs(x)/.9,Math.abs(y)/.72,.001); x/=q; y/=q; } m.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(.5-y*.5)*innerHeight}px)`; m.style.opacity=d<4?0:1; }
     map(); }

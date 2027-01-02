@@ -65,7 +65,7 @@ const HORDE=(()=>{
           for(let i=0;i<=n;i++){ const t=lerp(t0,t1,i/n),near=V.map((p,j)=>[Math.abs(T[j]-t),p]).filter(e=>e[0]<(t1-t0)/n*.55).map(e=>e[1]),L2=near.length?near:P.length?[P[P.length-1]]:[c],m=[0,1,2].map(k=>(Math.min(...L2.map(p=>p[k]))+Math.max(...L2.map(p=>p[k])))/2),o=(m[0]-c[0])*a[0]+(m[1]-c[1])*a[1]+(m[2]-c[2])*a[2]; const M2=near.length>2?m.map((v,k)=>v+a[k]*(t-o)):c.map((v,k)=>v+a[k]*t); P.push(M2); const r=L2.map(p=>{ const e=p.map((v,k)=>v-M2[k]),h=e[0]*a[0]+e[1]*a[1]+e[2]*a[2]; return Math.hypot(...e.map((v,k)=>v-a[k]*h)); }).sort((x,y)=>x-y); W.push(near.length>2?clamp(r[r.length*.8|0]*2,.028,.4):.03); }
           for(let i=0;i<n;i++) L.ribbon(P[i],P[i+1],W[i],W[i+1],11,any(C,f=>{ const o=(f.p[0]-c[0])*a[0]+(f.p[1]-c[1])*a[1]+(f.p[2]-c[2])*a[2],h=(o-t0)/(t1-t0)*n; return h>i-.1&&h<i+1.1?1:.001; }),1); }
         if(w==='flagpike'){ const A=k=>up([-.09,1.35+Math.cos(1.2)*k,.3+Math.sin(1.2)*k]); flagged(L,A,s.flag,q); } }
-      else if(w==='spear') pole(2.35,1.25,.62,.066,.27); if(w==='pike') pole(4.75,1.35,1.2,.056,.3); if(w==='lance') pole(2.9,1.15,1.38,.066,.27);
+      else if(w==='spear') pole(2.35,1.25,.62,.066,.27); if(w==='pike'){ pole(5.3,1.35,1.2,.056,.3); const c=Math.cos(.3),e=Math.sin(.3); L.ribbon(up([x,1.06,.29]),up([x,1.085+c*.65,.3+e*.65]),.06,.035,15,st,1); } if(w==='lance') pole(2.9,1.15,1.38,.066,.27);
       if(w==='sword'){ const l=/cuir|comm/.test(u)?.9:u==='celt'?.76:.6,c=Math.cos(.3),e=Math.sin(.3); L.ribbon(up([x,1.06,.29]),up([x,1.085+c*(.1+l),.3+e*(.1+l)]),.06,.035,11,st,1); }
       if(w==='axe'){ const pw=s.legs===STEEL,l=pw?.78:.66,c=Math.cos(.35),e=Math.sin(.35),P=(k,o)=>up([x,1.4+c*k-e*o,.42+e*k+c*o]); L.ribbon(P(-l,0),P(l,0),.034,.034,11,wd,1); const h=l-.06,b=pw?.1:.17,t=pw?.06:.125; L.fan({p:P(h,b*.5)},[P(h,-.02),P(h+t,b),P(h-t,b)].map(p=>({p})),[1,0,0],()=>st,11); if(pw) L.ribbon(P(h,0),P(h+.3,0),.04,.008,11,st,1); }
       if(w==='musket'){ const P=(y,z)=>up([-.085,1.125+y+(z-.5)*.06,z]); L.ribbon(P(-.03,-.22),P(.01,.95),.075,.045,11,wd,1); L.ribbon(P(.05,.9),P(.075,1.62),.03,.014,11,st,1); }
@@ -325,6 +325,7 @@ const HORDE=(()=>{
     if(dry) return;
     if(typeof KEY!=='undefined') KEY.end();
     ANIM.end();
+    BEAST.send(); BEAST.drawWounds();
     CROWD.send(N+flags);
   }
   function man(D,o,s,row,y,k){ D[o+7]=s.seed*.999+(s.d.dye||0); D[o+12]=0; D[o+14]=k; D[o+15]=s.st==='dead'?3:s.st==='hurt'?2:1;

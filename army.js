@@ -11,7 +11,7 @@ const SHARE=()=>gfx==='high'?1:gfx==='medium'?.6:.25;
 const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248||T.L?.seaY!==undefined&&H(x,z)<T.L.seaY-1.1; // or waded out to the boats
 
 /* ---------- orders of battle ---------- */
-const spaceOf=d=>d.gun?9:d.h>4?8:d.h>2.3?2.3:1.25;
+const spaceOf=d=>d.gun?9:d.front?d.front.gap:d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
   const big=b.custom?1:Math.min({marine:.9,gunner:.92,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2)*(b.even?.[kitId]||1)*(gfx==='low'&&(b.even?.low?.[kitId]||+b.even?.low)||1),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
@@ -50,7 +50,7 @@ function enlist(){ // fills men[] and GR from ORD
     L.filter(s=>s.d.s?.weapon==='flagpike').forEach((s,k)=>{ const i=L.indexOf(s),j=Math.min(L.length-1,(L.length>cols*1.6?cols:0)+(cols>>1)+(k%2?-1:1)*(k+1>>1)*Math.max(2,cols/6|0)),o=L[j]; if(!o||i===j||o.d.s.weapon==='flagpike') return; L[i]=o; L[j]=s; for(const a of['x','y','z','hx','hz']) [s[a],o[a]]=[o[a],s[a]]; }); // the colours go to the middle of the second rank
     const g={files:Array.from({length:cols},()=>[]),all:L,n:L.length,left:L.length,u:c.u,d,side:c.side,w:c.W,res:c.res,t0:c.go??4,over:Math.abs(c.x)>span(c.z), /* over: it comes by the hillside, not by the open ground */ gap:c.gap,cg:c.gap,rg,x:c.x,z:c.z,hd:c.hd,hx:c.x,hz:c.z,hh:c.hd,v:0,t:rnd(.25),on:true,free:false,go:false,
       foe:null,near:99,inC:0,con:false,wind:rnd(12,24),rest:0,away:0,halt:0,firing:false,run:0,heave:rnd(2,4),scare:0,elan:0,stuck:0,nerve:1,bx:0,bz:0,home:false,hw:0,dep:0,on2:0,fh:undefined,lost:0,ride:d.h>2};
-    L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13); s.jz=rnd(-.16,.16); const f=g.files[i%cols]; s.row=f.length; s.col=i%cols; f.push(s); });
+    L.forEach((s,i)=>{ s.g=g; s.jx=rnd(-.13,.13)*(g.d.front?.4:1); s.jz=rnd(-.16,.16)*(g.d.front?.5:1); const f=g.files[i%cols]; s.row=f.length; s.col=i%cols; f.push(s); });
     if(!g.ride&&L.length>18) for(let k=0,n=Math.max(1,Math.round(L.length/45));k<n;k++){ const f=g.files[Math.round((k+.5)/n*(cols-1))]; f[0].off=1; f[0].disc=Math.min(1.12,f[0].disc*1.25); f[0].hp+=.5; }
     g.on=!(c.W&&c.W.late); measure(g); GR.push(g); }
   sortSides(); }
@@ -71,19 +71,20 @@ function closeUp(g){
   if(back){ ends(); short.push(back); nv+=back.nv; n++; }
   for(let m=0;m<4;m++){ ends(); if(long.length-short.length<2) break; short.push(long.pop()); }
   if(n/F.length<1.7&&F.length>7&&g.near>8){ const f=F.pop(); for(const s of f){ ends(); short.push(s); } }
-  F.forEach((f,c)=>{ for(let i=0;i<f.length;i++){ f[i].row=i; f[i].col=c; } });
+  if(g.d.front) HEDGE.sort(g); F.forEach((f,c)=>{ for(let i=0;i<f.length;i++){ f[i].row=i; f[i].col=c; } });
   g.left=n; g.lost=lost; g.run=lost/g.n; g.nv=n?nv/n:0; measure(g); return n; }
 
 // What a company does next, four times a second.
 function command(g,dt){
   const A=army[g.side],F=HOT[1-g.side],n=closeUp(g); if(n<5||A.broke) return disband(g);
+  const hedge=g.d.front,pike=hedge&&hedge.k==='pike',stand=hedge?hedge.reach||0:0; if(hedge) HEDGE.steady(g);
   let fx=Math.sin(g.hd),fz=Math.cos(g.hd); const rx=fz,rz=-fx,rng=g.d.rng,ride=g.ride,cx=g.x-fx*g.dep/2,cz=g.z-fz*g.dep/2;
   g.scare=Math.max(0,g.scare-dt*.02); g.elan=Math.max(0,g.elan-dt); if(g.bl) g.bl*=.8; g.rest=Math.max(0,g.rest-dt);
   // whom to go for: the nearest, unless others are already on him
   let best=null,bc=1e9,near=150,behind=null; for(const f of F){ const l=clamp((f.x-g.x)*rx+(f.z-g.z)*rz,-g.hw,g.hw),e=Math.min(boxGap(f,g.x+rx*l,g.z+rz*l),boxGap(f,g.x,g.z)); let c=e+(f.on2-(g.foe===f?1:0))*20-(g.foe===f?14:0)+(rng?0:Math.abs((f.x-g.x)*rx+(f.z-g.z)*rz)*.25); if(g.elan>0) c+=f.nerve*30; if(e<near) near=e;
     const a=(f.x-cx)*fx+(f.z-cz)*fz; if(a<-g.dep/2&&e<45&&(!behind||e<behind.e)){ behind={e,f}; } if(c<bc){ bc=c; best=f; } }
   if(best!==g.foe&&(g.sw=(g.sw||0)+dt)>.9||!g.foe||!g.foe.on){ if(g.foe) g.foe.on2--; g.foe=best; if(best) best.on2++; g.sw=0; }
-  g.bx=g.bz=0; g.home=false; const q=g.foe; let eng=0,lag=0,m=0,adv=0,pr=0,fd=99; for(const f of g.files){ const s=f[0]; if(!s) continue; m++; if(s.td<fd) fd=s.td; if(s.td<s.d.reach+1.1) eng++; if(s.st==='adv') adv++; const p=(s.x-g.x)*fx+(s.z-g.z)*fz; pr+=p; lag+=Math.max(0,-p); } lag/=m||1; pr/=m||1;
+  g.bx=g.bz=0; g.home=false; const q=g.foe; let eng=0,lag=0,m=0,adv=0,pr=0,fd=99; for(const f of g.files){ const s=f[0]; if(!s) continue; m++; if(s.td<fd) fd=s.td; if(s.td<Math.max(stand,s.d.reach+1.1)||time-(s.held??-9)<.7) eng++; if(s.st==='adv') adv++; const p=(s.x-g.x)*fx+(s.z-g.z)*fz; pr+=p; lag+=Math.max(0,-p); } lag/=m||1; pr/=m||1;
   near=Math.min(near,fd); g.near=near; const was=g.con,con=g.con=eng>Math.max(1,m*.07); g.inC=con?g.inC+dt:Math.max(0,g.inC-dt*.33);
   if(!g.free&&(!g.w||g.w.done||near<17||n<g.n*.93||g.nv<.6)) g.free=true;
   // orders
@@ -94,7 +95,7 @@ function command(g,dt){
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
   else if(go||q&&near<(g.side?45:g.res===true?16:24)){ let tx,tz; if(q){ const qx=Math.cos(q.hd),qz=-Math.sin(q.hd),l=clamp((g.x-q.x)*qx+(g.z-q.z)*qz,-q.hw*.7,q.hw*.7); tx=q.x+qx*l; tz=q.z+qz*l; if(boxGap(q,g.x,g.z)>45){ tx=q.x-Math.sin(q.hd)*q.dep/2+qx*l; tz=q.z-Math.cos(q.hd)*q.dep/2+qz*l; } } else { tx=P.x; tz=P.z; near=Math.min(near,Math.hypot(tx-g.x,tz-g.z)); g.near=near; }
     const e=turnBy(Math.atan2(tx-cx,tz-cz),g.hd);
-    if(behind&&!con&&Math.abs(e)>2){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*dt*(Math.abs(e)>.6?1.6:1));
+    if(behind&&!con&&Math.abs(e)>2&&(!pike||behind.e-g.dep>HEDGE.rules.about)){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*(pike?near<HEDGE.rules.wheel?.15:.55:1)*dt*(Math.abs(e)>.6?1.6:1));
     if(rng&&near<rng.d*.82&&!(g.bl>Math.max(3,g.left*.3))&&g.halt<(rng.k==='ball'?26:1e9)&&near>6&&!(A.charge&&!g.side)){ g.halt+=dt; g.firing=true; }
     else { g.firing=false; if(go&&!con&&!g.rest) v=pace(g,near)*Math.max(0,Math.cos(Math.min(1.5,Math.abs(e)*1.4)))*clamp(1.15-lag*.3,.2,1); } }
   else { g.firing=false; if(!g.side){ // back to its place in the line
@@ -105,12 +106,13 @@ function command(g,dt){
   if(!con&&!ride&&near>6) for(const o of HOT[g.side]){ if(o===g||o.ride) continue; const c=Math.abs(Math.cos(o.hd-g.hd)),s=Math.abs(Math.sin(o.hd-g.hd)),bx=o.x-Math.sin(o.hd)*o.dep/2-cx,bz=o.z-Math.cos(o.hd)*o.dep/2-cz,f=bx*fx+bz*fz,l=bx*rx+bz*rz,over=c*o.hw+s*o.dep/2+g.hw+.6-Math.abs(l); if(over>0&&Math.abs(f)<c*o.dep/2+s*o.hw+g.dep/2-1){ const k=(l>0||l===0&&GR.indexOf(o)>GR.indexOf(g)?-1:1)*Math.min(.6,over*.3); g.bx+=rx*k; g.bz+=rz*k; } }
   // in contact: push, then draw breath
   if(con){ const k=clamp(pr,-.8,.8)*.5; g.x+=fx*k; g.z+=fz*k; if(!was&&ride&&g.v>4&&q) impact(g,q);
-    if(q&&q.con){ const a=g.left*g.nerve*(1+g.d.def),b=q.left*q.nerve*(1+q.d.def),p=(a-b)/(a+b+1); v=clamp(p*.9,-.45,.45); }
+    if(q&&q.con){ const on=(h,o)=>h.d.front&&h.pt&&Math.cos(h.hd-o.hd)<-.5?1+h.d.front.zone*.45*h.front:1,a=g.left*g.nerve*(1+g.d.def)*on(g,q),b=q.left*q.nerve*(1+q.d.def)*on(q,g),p=(a-b)/(a+b+1); v=clamp(p*.9,-.45,.45); } if(pike&&g.front>.45&&q&&near>1.2&&boxGap(q,g.x,g.z)>hedge.zone+.6) v=Math.max(v,.7); // it follows those who draw back
     if(ride&&g.inC>rnd(3,7)&&g.away<=0){ aboutTurn(g); g.away=rnd(3.5,5.5); v=5; }
-    else if(!ride&&g.inC>g.wind&&g.rest<=0){ g.rest=rnd(4,8); g.wind=rnd(11,24); g.inC=0; if(q&&!q.ride&&q.inC>3){ q.rest=g.rest+rnd(-.5,1); q.inC=0; } } }
+    else if(!ride&&!pike&&g.inC>g.wind&&g.rest<=0){ g.rest=rnd(4,8); g.wind=rnd(11,24); g.inC=0; if(q&&!q.ride&&q.inC>3&&q.d.front?.k!=='pike'){ q.rest=g.rest+rnd(-.5,1); q.inC=0; } } }
   if(g.rest>0&&!ride&&near<5.5) v=-.9;
+  if(!hedge&&!ride){ const o=HEDGE.press(g); if(o>0){ const k=Math.min(o,dt*1.6); g.x-=fx*k; g.z-=fz*k; v=Math.min(v,0); } } // up against a closed front it gives ground
   g.v=v;
-  const tight=g.d.s?.shield&&near<32&&!rng; const o=g.open||0; g.cg=lerp(g.cg,g.gap*(tight&&!o?.84:1+o*(T.kind==='pass'?.1:.35)),.08); g.rg=lerp(g.rg,g.gap*((con?.8:v>0?1.3:tight?.95:1.15)+o*.8),.12);
+  const tight=g.d.s?.shield&&near<32&&!rng; const o=g.open||0; if(hedge){ g.cg=lerp(g.cg,g.gap*(1+o*(T.kind==='pass'?.1:.35)),.08); g.rg=lerp(g.rg,hedge.rank*((v>1.5?1.2:1)+o*.8),.12); } else { g.cg=lerp(g.cg,g.gap*(tight&&!o?.84:1+o*(T.kind==='pass'?.1:.35)),.08); g.rg=lerp(g.rg,g.gap*((con?.8:v>0?1.3:tight?.95:1.15)+o*.8),.12); }
   // a heave: the ranks behind throw their weight on the front
   if(con&&!g.rest&&(g.heave-=dt)<0){ g.heave=rnd(1.8,4); for(const f of g.files) for(let i=0;i<Math.min(4,f.length);i++) if(!f[i].far&&(f[0].td||99)<4.5) f[i].hv=.05+i*.07+rnd(.06); const c=g.files[g.files.length>>1][0]; if(c&&!c.far) Snd.shove?.(c.x,c.z); }
   // blown to pieces, a company opens its ranks
@@ -122,11 +124,11 @@ const pace=(g,near)=>{ const s=g.d.spd,slow=battle.stakes?.72:1; return g.ride?n
 
 // Men fight while their company holds. It holds on numbers, nerve, steady neighbours and a safe back; when it goes, all of it goes.
 function waver(g,dt,near,cx,cz){
-  let flank=0; for(const f of HOT[1-g.side]) if(f!==g.foe&&f.con&&boxGap(g,f.x,f.z)<4){ const a=Math.cos(f.hd-g.hd); flank=Math.max(flank,a>.5?.16:a>-.5?.1:.03); }
+  let flank=0; for(const f of HOT[1-g.side]) if(f!==g.foe&&f.con&&boxGap(g,f.x,f.z)<4){ const a=Math.cos(f.hd-g.hd); flank=Math.max(flank,(a>.5?.16:a>-.5?.1:.03)*(g.d.front?.k==='pike'?1.8:1)); }
   // the commander near them, or you (a tank most of all), keeps men steady
   const A=army[g.side],lead=g.side?boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0:P.alive&&Math.hypot(P.x-cx,P.z-cz)<(kitId==='tank'?70:45)?(kitId==='tank'?.08:.06):0;
   g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+lead-g.run*.3-flank-g.scare+(g.elan>0?.1:0)-.14*(1-A.mor),0,1);
-  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.9,apache:2.2}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
+  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.2,apache:1.4}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
 function rout(g){
   for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=s.boss?s.nv:rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
   const x=g.x,z=g.z; disband(g); g.ran=time; g.routs=(g.routs||0)+1;
@@ -145,8 +147,8 @@ function rally(g){
   Object.assign(g,{on:true,ran:0,n:Math.round(n*1.15),left:n,v:0,t:.25,foe:null,near:99,con:false,inC:0,rest:0,away:0,halt:0,firing:false,scare:0,elan:0,stuck:0,sink:0,free:true,pause:rnd(6,14),hx:g.side?g.x:g.hx,hz:g.side?g.z:g.hz}); measure(g); sortSides(); }
 function disband(g){ g.on=false; g.con=false; if(g.foe){ g.foe.on2--; g.foe=null; } for(const f of g.files) for(const s of f) s.row=-1; sortSides(); }
 // Horses striking a line: some of it goes down, and so do some of them.
-function impact(g,q){ const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
-function stepRanks(dt){ mapFallen(dt); census(dt); for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
+function impact(g,q){ if(q.d.front&&q.front>.45&&Math.cos(q.hd-g.hd)<-.3) return; const pike=/spear|pike|musket/.test(q.d.s?.weapon||'')&&q.nerve>.5&&Math.cos(q.hd-g.hd)<-.3; for(const f of g.files){ const s=f[0],e=s?.tg; if(!s||!s.far||!e||e===P||!e.far||s.td>4||!live(e)) continue; if(Math.random()<(pike?.12:.34)) hurt(e,1,{dir:s.yaw}); if(Math.random()<(pike?.3:.06)) hurt(s,2,{dir:s.yaw+Math.PI}); } for(const s of q.all) s.nv-=(pike?.05:.14)*(1.25-s.disc); }
+function stepRanks(dt){ HEDGE.tick(dt); mapFallen(dt); census(dt); for(const g of GR){ if(!g.on){ if((g.t-=dt)<0) rally(g); continue; } if(g.pause>0) g.pause-=dt; const fx=Math.sin(g.hd); g.x+=(fx*g.v+g.bx)*dt; g.z+=(Math.cos(g.hd)*g.v+g.bz)*dt;
     const L=span(g.z,g)-.4; if(L<100){ const e=Math.min(L,Math.abs(Math.cos(g.hd))*g.hw+Math.abs(fx)*g.dep/2),m=g.x-fx*g.dep/2,o=m-clamp(m,e-L,L-e); g.x-=clamp(o,-1.4*dt,1.4*dt); } // between cliffs or woods a company keeps all its files on open ground
     if((g.t-=dt)>0) continue; const e=.25-g.t; g.t=.25; command(g,Math.min(.5,e)); } }
 
@@ -162,7 +164,7 @@ function census(dt){ if((cenT-=dt)>0) return; cenT=.3; SQ[0].fill(-1); SQ[1].fil
 function farFoe(s){ const Q=SQ[1-s.side],a=ci(s.x),b=ci(s.z); let best=null,bd=1e9,stop=CN2; for(let r=0;r<stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=CN2) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=CN2) continue; const k=Q[j*CN2+i]; if(k<0) continue; const q=men[k]; if(!q||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<bd){ bd=e; best=q; if(stop===CN2) stop=r+2; } } } return best; }
 function nearFoe(s,R){ const a=gi(s.x),b=gi(s.z); let best=null,bd=1e9,stop=R; for(let r=0;r<=stop;r++) for(let j=b-r;j<=b+r;j++){ if(j<0||j>=GN) continue; for(let i=a-r;i<=a+r;i+=(j===b-r||j===b+r)?1:Math.max(1,2*r)){ if(i<0||i>=GN) continue; for(let k=grid[j*GN+i];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)) continue; const e=(q.x-s.x)**2+(q.z-s.z)**2+(q.st==='flee'?900:0); if(e<bd){ bd=e; best=q; if(e<900) stop=Math.min(stop,r+1); } } } } return best; }
 // The enemy a man has in mind: one close by, or the one opposite in the company his own is facing.
-function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<16&&s.row<4||s.tp){ const q=nearFoe(s,in_?4:6); if(q&&(q.st!=='flee'||!in_)) return q; } const f=in_?g.foe:null; if(f&&f.on){ const c=clamp(Math.round(((s.x-f.x)*Math.cos(f.hd)-(s.z-f.z)*Math.sin(f.hd))/f.cg+(f.files.length-1)/2),0,f.files.length-1),L=f.files[c]; for(let i=0;i<L.length;i++) if(live(L[i])) return L[i]; } const e=farFoe(s); return e; }
+function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<16&&s.row<(g.d.front?.ranks>4?5:4)||s.tp){ const q=nearFoe(s,in_?4:6); if(q&&(q.st!=='flee'||!in_)) return q; } const f=in_?g.foe:null; if(f&&f.on){ const c=clamp(Math.round(((s.x-f.x)*Math.cos(f.hd)-(s.z-f.z)*Math.sin(f.hd))/f.cg+(f.files.length-1)/2),0,f.files.length-1),L=f.files[c]; for(let i=0;i<L.length;i++) if(live(L[i])) return L[i]; } const e=farFoe(s); return e; }
 
 /* ---------- one man's mind, about twice a second, near or far ---------- */
 function think(s){
@@ -182,7 +184,6 @@ function think(s){
     if(s.side) s.st=(s.hold||ranked&&!g.free||!g&&s.w&&!s.w.done)&&s.td>16&&!(d.rng&&d.spd===0)?'stand':'adv';
     else s.st=army[0].charge||battle.advance&&time>4&&!ranked||ranked&&g.go||s.td<(ranked?(s.row<2?3.5:2.7)+(playerBody()&&Math.hypot(P.x-s.x,P.z-s.z)<8?4:0):13)?'adv':'hold'; }
   s.cov=d.h<2&&s.td>9&&s.st!=='flee'&&Math.abs(s.sp)<.3&&COV.behind(s);
-  if(d.sweep&&s.st==='adv'&&s.td<14) shock(s.x,s.z,15,.3,'beast',1-s.side);
   ponder(s); }
 
 /* ---------- men at a distance ---------- */
@@ -193,9 +194,9 @@ function stepFar(s,i){
   if(s.st==='hurt'){ s.end-=e; if(s.end<0){ kill(s,{}); return; } s.lw-=e; const go=s.lw>0&&s.cr<.75,w=go?.75:0; s.sp=lerp(s.sp,w,.5); glide(s,Math.sin(s.yaw)*s.sp,Math.cos(s.yaw)*s.sp,go?s.fh:s.yaw,1.6,next); s.stride=lerp(s.stride,go?.34:0,.4); s.cr=lerp(s.cr,go?.34:1.02,.4); s.fear=lerp(s.fear,.05,.4); s.roll*=.7; if(offField(s.x,s.z)) s.st='gone'; s.mov=true; return; }
   s.flinch=Math.max(0,(s.flinch||0)-e*1.3); s.th-=e; if(s.th<0){ s.th=rnd(.5,.85); think(s); if(!live(s)) return; }
   let q=s.tp?P:s.tg,dx=0,dz=0,dd=99; if(q){ dx=q.x-s.x; dz=q.z-s.z; dd=Math.hypot(dx,dz)||1; if(!s.tp) s.td=dd; }
-  let vx=0,vz=0,face=s.yaw,max=d.h>2?3:5; const ranked=g&&g.on&&s.row>=0&&inRank(s),spd=s.spd,foe=q&&q!==P&&live(q);
-  const reach=d.reach+(q&&q!==P?q.d.r:.4),melee=s.st!=='flee'&&s.st!=='cower'&&q&&dd<(ranked?g.rest>0||s.st!=='adv'?2.2:g.ride?12:s.row<2?(g.inC>6?10:5):2.7:99);
-  if(s.st==='flee'){ s.fh??=(g?g.hh:s.hd)+Math.PI; face=s.fh; const v=spd*(d.h>2?1.15:1.5)*(.85+.3*s.seed); vx=Math.sin(s.yaw)*v; vz=Math.cos(s.yaw)*v; if(offField(s.x,s.z)){ s.st='gone'; return; } if(d.h>4) amok(s,e); }
+  let vx=0,vz=0,face=s.yaw,max=d.h>2?3:5; const ranked=g&&g.on&&s.row>=0&&inRank(s),spd=s.spd*(s.rush>time?1.45:1),foe=q&&q!==P&&live(q);
+  const reach=d.reach+(q&&q!==P?q.d.r:.4),melee=s.st!=='flee'&&s.st!=='cower'&&q&&!HEDGE.keeps(s)&&dd<(ranked?s.rush>time?12:g.rest>0||s.st!=='adv'||HEDGE.shut(s,q)?2.2:g.ride?12:s.row<2?(g.inC>6?10:5):2.7:99);
+  if(s.st==='flee'){ s.fh??=(g?g.hh:s.hd)+Math.PI; face=s.fh; const v=spd*(d.h>2?1.15:1.5)*(.85+.3*s.seed); vx=Math.sin(s.yaw)*v; vz=Math.cos(s.yaw)*v; if(offField(s.x,s.z)){ s.st='gone'; return; } }
   else if(s.st==='cower'){}
   else if(s.st==='balk'){ face=s.side?Math.atan2(-ex,-ez):s.hd; vx=-Math.sin(s.yaw)*.9; vz=-Math.cos(s.yaw)*.9; }
   else if(s.rally>0){ s.rally-=e; s.nv=Math.max(s.nv,.5); s.atk=.5+.42*Math.sin(time*6.5+s.seed*9); }
@@ -208,11 +209,11 @@ function stepFar(s,i){
   if(s.veer){ face=s.veer.a; const v=d.spd*.95; vx=Math.sin(s.yaw)*v; vz=Math.cos(s.yaw)*v; if((s.veer.t-=e)<0) s.veer=null; } if(s.rear>0) s.rear-=e;
   if(s.flinch>.45){ vx*=.15; vz*=.15; }
   // blows
-  if(q&&s.flinch<.5&&(s.st==='adv'||ranked)&&dd<reach+(s.tp?1.2:0)){ if(s.cd<.3&&!(time-s.hitAt<1.05)) s.hitAt=time; if(s.cd<0){ s.cd=d.cd*2*rnd(.8,1.3); s.atk=1;
+  if(d.front) HEDGE.thrust(s,e); if(q&&!HEDGE.keeps(s)&&s.flinch<.5&&(s.st==='adv'||ranked)&&dd<reach+(s.tp?1.2:0)){ if(s.cd<.3&&!(time-s.hitAt<1.05)) s.hitAt=time; if(s.cd<0){ s.cd=d.cd*2*rnd(.8,1.3); s.atk=1;
       if(s.tp){ if(playerBody()&&d.atk) stab(s); } else if(foe) blow(s,q); } }
   const lim=LANE()+(s.st==='flee'?2:0); if(s.x>lim&&vx>0||s.x<-lim&&vx<0) vx=0; hem(s,e);
   if(OB.size&&(vx||vz)){ const up=climb(s,e,Math.hypot(vx,vz)); s.up=up; } else if(s.up) s.up=Math.max(0,s.up-e*3);
-  const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw); glide(s,lerp(s.mx,vx,.65),lerp(s.mz,vz,.65),face,max,next); s.sp=s.mx*sy+s.mz*cy; s.ls=Math.abs(s.mx*cy-s.mz*sy); if(d.horse) s.y+=0;
+  const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw); glide(s,lerp(s.mx,vx,.65),lerp(s.mz,vz,.65),face,max,next); s.sp=s.mx*sy+s.mz*cy; s.ls=Math.abs(s.mx*cy-s.mz*sy); HEDGE.hold(s,e); if(d.front) HEDGE.step(s,e);
   if(d.rng&&s.rcd<0&&q&&(s.st==='adv'||s.st==='stand'||s.st==='hold')&&dd<d.rng.d&&dd>5&&Math.abs(turnBy(Math.atan2(dx,dz),s.yaw))<.4&&time>2.5&&(d.rng.k!=='ball'||Math.abs(s.sp)<.7)) shoot(s,q,dd,fire);
   const cr=s.st==='cower'?.95:Math.max(s.dk>time&&d.h<2?.82:0,lowers(s),s.flinch*.6+(s.st==='balk'?.16:0)+braced(s)*.2); s.cr=lerp(s.cr,cr,.65); s.fear=lerp(s.fear,s.st==='cower'?1:s.st==='flee'&&d.h<2?.25+.25*s.seed:s.flinch>.4?.65:braced(s)*.14,.6); s.stride=lerp(s.stride,Math.min(1.15,Math.abs(s.gv)*.27),.6);
   if(s.atk>0) s.mov=true; if(army[1].broke&&!s.side&&s.st!=='flee') s.atk=.55+.45*Math.sin(time*7+s.seed*9); }
@@ -225,7 +226,7 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 /* ---------- blows and shots ---------- */
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
 const DEADLY=.11;
-const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal());
+const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal())*HEDGE.bare(s,q);
 // A wall between two men who would strike each other.
 const walled=(s,q)=>COV.hit(s.x,s.y+1.4,s.z,q.x,q.y+(q===P?STANCE.chest():1.4),q.z,.3,.3)>=0; // the lower you are behind it, the less he reaches over
 // Behind a wall men load, and wait, on their knees.
@@ -234,9 +235,7 @@ const lowers=s=>!s.cov||s.std?0:s.d.rng?s.rcd>1.3&&!(time-s.shotAt<.8)?.56:0:.6;
 function bang(e,x,z){ if(time<bangT||time-bangT>(e<20?.04:e<60?.08:.14)){ bangT=time; Snd.musket(e,x,z); } }
 // With friendly fire on you must often hold your fire. In return your own side fights harder while you keep felling the enemy. Stand idle and it does not.
 const zeal=()=>OWN.on()?stats.zeal:0;
-function blow(s,q){ if(walled(s,q)) return; if(s.d.sweep){ sweep(s); return; } q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
-// An elephant's swing: one or two go flying, the others only reel.
-function sweep(s){ s.cd*=2; let n=0; const R=s.d.sweep,a=gi(s.x),b=gi(s.z); for(let j=b-2;j<=b+2;j++) for(let c=a-2;c<=a+2;c++){ if(j<0||c<0||j>=GN||c>=GN) continue; for(let k=grid[j*GN+c];k>=0;k=nxt[k]){ const q=men[k]; if(q.side===s.side||!live(q)||Math.hypot(q.x-s.x,q.z-s.z)>R) continue; if(q.d.h<2&&n<2&&Math.random()<.45){ n++; kill(q,{v:[rnd(-5,5)+Math.sin(s.yaw)*5,rnd(4,8),rnd(-5,5)+Math.cos(s.yaw)*5]}); } else { shove(q,q.x-s.x,q.z-s.z,2); q.flinch=Math.max(q.flinch||0,.8); q.nv-=.06; } } } }
+function blow(s,q){ if(walled(s,q)) return; q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); if(felled(s,q)) hurt(q,1,{dir:Math.atan2(q.x-s.x,q.z-s.z),bx:Math.sin(s.yaw),bz:Math.cos(s.yaw)}); }
 // Shooting far from you. Arrows fly, fewer than are loosed; musket balls are too quick to see, so only the smoke and the man who falls are real.
 let bangs=0,bangT=0;
 function fire(s,T2,dd,r){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd,r); return; }
@@ -249,7 +248,7 @@ function fire(s,T2,dd,r){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd,r); 
 /* ---------- every step ---------- */
 let beat=0;
 function stepMen(dt){ CREW.stepGuns(dt); beat=(beat+1)%6; const two=dt*2,px=P.x,pz=P.z;
-  for(let i=0;i<men.length;i++){ const s=men[i]; if(s.done) continue; const st=s.st; if(st==='gone'||st==='wait') continue; if(s.gc&&(st==='stand'||st==='cower')){ CREW.step(s,i,dt); continue; }
+  for(let i=0;i<men.length;i++){ const s=men[i]; if(s.done) continue; const st=s.st; if(st==='gone'||st==='wait') continue; if(s.d.beast){ BEAST.step(s,dt); continue; } if(s.gc&&(st==='stand'||st==='cower')){ CREW.step(s,i,dt); continue; }
     if(s.far&&st!=='dead'){
       if(s.mov){ // beyond a hundred metres every second frame is smooth enough
         const ex=s.x-px,ez=s.z-pz,q=ex*ex+ez*ez>1e4; if(!q||(i+beat&1)===0){ const t=q?two:dt; s.x+=s.mx*t; s.z+=s.mz*t; s.y+=s.my*t; s.yaw+=s.wy*t; s.ph+=s.pv*t; if(s.atk>0) s.atk=Math.max(0,s.atk-t*3.2); } }

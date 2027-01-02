@@ -18,7 +18,7 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 
 | Branch | What is in it | State |
 | --- | --- | --- |
-| `wip/beasts`, `wip/nerve` | Elephants and closed phalanx; morale with shocks and leaders | Being finished |
+| `wip/nerve` | Morale with shocks and leaders | Being finished |
 | `wip/core` | Battle rules in Rust | Checked against the rules of Update 2; newer rules still to be ported |
 | `wip/m_men`, `wip/m_world` | Starts on finer soldiers; trees, plants and rocks | Paused, free to take or ignore |
 
@@ -38,6 +38,7 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 - `LIGHT.place()` runs before `crowdDraw()`. `LIGHT.frame()` draws the close, wide and weapon shadows. Layer 1 includes the player, simplified vehicle meshes and crowd shadow casters. Leave the automatic renderer shadows off to avoid a second pass.
 - Keep the 16-float soldier layout at the top of `crowd.js` for Rust. `CROWD.use` accepts a shared array. Rebind it when memory moves. `RAG.upload` writes bone rows and `GPU.updatePrefix` limits dynamic uploads.
 - Keep both `CREW.rooted` calls and `mend()` in `army.js`. Keep the separate fleeing-soldier callback in `ranks.js` and the invalid-hit rejection in `game.js`. When testing artillery, check that each gun stays in place apart from recoil and each crew member moves and falls separately.
+- Elephants (`beasts.js`) and the lowered pikes of a phalanx (`hedge.js`) have bone rows of their own in `RAG.tex`: `RAG.BEAST` up to `RAG.HEDGE`, and from there up to `RAG.TALL`. They go to the card through `RAG.upload`. Use the names, never the numbers. An elephant's record always carries a pose row, never -1. `soldier()` in `game.js` names every field a man may ever get: add yours there, or the rules run about twice as slowly.
 - `carried.js` holds what F does on foot: the drone, its tube, the mortar and its bombs, all in the material of the hands. `CARRY.on` is true while his hands are full, and every reload must wait for it. The close and wide shadow maps follow the drone while you look through it, and your own figure is then drawn for the eye too (`figure()` in `light.js`).
 - `sound.js` owns the Web Audio mixer and loads `assets/audio/`. Keep a single definition of `Snd`. The mixer reserves separate channels for player actions, hits and shell whistles. The carried mortar (`carried.js`) calls `Snd.incoming(x,z,secondsToImpact)` once, 1.05 seconds before the bomb lands, and uses the `mortar` impact cue. The A-10, the barrage and `Snd.brrt` are gone.
 

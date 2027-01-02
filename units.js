@@ -226,16 +226,19 @@ function horse(b,c,cloth){
 const FR={legs:0xeee9dc,body:0x24407f,skirt:0x24407f,sl:.24,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};
 // hp, spd, atk (chance to fell per strike), cd, r = body radius, h = height
 const UNITS = {
-  hoplite:{n:'Spartan hoplites',atk:.5,def:.68,s:{legs:SKIN,body:BRONZE,skirt:0xa3201f,cape:0xa3201f,helm:'corinth',hc:BRONZE,crest:0xb8221f,shield:'round',sc:0xb8221f,weapon:'spear'}},
+  hoplite:{n:'Spartan hoplites',atk:.5,def:.53,s:{legs:SKIN,body:BRONZE,skirt:0xa3201f,cape:0xa3201f,helm:'corinth',hc:BRONZE,crest:0xb8221f,shield:'round',sc:0xb8221f,weapon:'spear'}},
   persian:{n:'Persian infantry',atk:.3,def:.05,s:{legs:0xd9a441,body:0x6a3d8f,sleeve:0x6a3d8f,skirt:0x6a3d8f,belt:0xd9a441,helm:'cap',hc:0xe7d9b8,shield:'wicker',sc:0xb08a4e,boss:0x7b5a2b,weapon:'spear'}},
   immortal:{n:'Persian Immortals',atk:.42,def:.2,s:{legs:0x1f7a78,body:0xd7a82f,sleeve:0x1f7a78,skirt:0x1f7a78,belt:0x8d1f4a,helm:'cap',hc:0xf3e9d2,shield:'wicker',sc:0x8d1f4a,boss:0xd7a82f,weapon:'spear'}},
   parcher:{n:'Persian archers',atk:.2,def:0,rng:{k:'arrow',d:62,cd:4.5},s:{legs:0xc9702c,body:0x2d7f86,sleeve:0x2d7f86,skirt:0x2d7f86,helm:'cap',hc:0xe7d9b8,weapon:'bow'}},
   legionary:{n:'Roman legionaries',atk:.42,def:.5,s:{legs:SKIN,body:0x9aa3a9,skirt:0xa52a22,helm:'dome',hc:BRONZE,crest:0x2a2320,shield:'scutum',sc:0xa52a22,weapon:'sword'}},
-  phalangite:{n:'Pike phalanx',atk:.42,def:.3,reach:3,s:{legs:SKIN,body:0xe4dcc6,skirt:0x2c5a9c,helm:'dome',hc:BRONZE,crest:0xe4dcc6,shield:'round',sc:0x2c5a9c,weapon:'pike'}},
+  phalangite:{n:'Pike phalanx',atk:.3,def:.3,s:{legs:SKIN,body:0xe4dcc6,skirt:0x2c5a9c,helm:'dome',hc:BRONZE,crest:0xe4dcc6,shield:'round',sc:0x2c5a9c,weapon:'pike'}},
   celt:{n:'Gauls and Iberians',atk:.36,def:.12,s:{legs:0x58734c,body:SKIN,skirt:0x8b5a2b,belt:BRONZE,helm:'dome',hc:BRONZE,shield:'oval',sc:0x3e7a5e,weapon:'sword'}},
   african:{n:'Carthaginian infantry',atk:.42,def:.28,s:{skin:0xa06a48,legs:0xa06a48,body:0xf0e8d6,skirt:0xf0e8d6,helm:'dome',hc:BRONZE,crest:0x5d2c83,shield:'round',sc:0x5d2c83,weapon:'spear'}},
   cavalry:{n:'Ancient cavalry',hp:2.5,spd:8,atk:.5,def:.3,r:.8,h:2.5,horse:0x6a4327,s:{legs:SKIN,body:0xf0e8d6,skirt:0x5d2c83,helm:'dome',hc:BRONZE,weapon:'lance'}},
-  elephant:{n:'War elephants',hp:42,spd:3.8,atk:.95,def:.9,r:1.7,h:4.2,cd:.7,sweep:3.2,fear:0},
+  elephant:{n:'War elephants',hp:42,spd:3.8,atk:.95,def:.9,r:1.7,h:4.2,cd:.7,beast:1,fear:0}, // see beasts.js
+  mahout:{n:'Elephant driver',spare:1,s:{skin:0x8a5a3c,legs:0x8a5a3c,body:0xe7dcc2,sleeve:0x8a5a3c,skirt:0xe7dcc2,helm:'cap',hc:0xe7d9b8,bare:1}},
+  elecrew:{n:'Elephant crew',spare:1,s:{skin:0xa06a48,legs:0xa06a48,body:0xe7dcc2,skirt:0x7d3326,helm:'dome',hc:0xb08a4a,weapon:'spear'}},
+  elebow:{n:'Elephant archer',spare:1,s:{legs:0xa1262b,body:0xa1262b,sleeve:0xa1262b,skirt:0xa1262b,helm:'cap',hc:0xe7d9b8,weapon:'bow'}},
   huscarl:{n:'English huscarls',atk:.5,def:.55,s:{legs:0x6b5a3d,body:0x848d92,sleeve:0x848d92,skirt:0x848d92,helm:'cone',hc:STEEL,shield:'round',sc:0xd6a63a,boss:0x8f2d22,weapon:'axe'}},
   norman:{n:'Norman infantry',atk:.38,def:.28,s:{legs:0x6d3f2b,body:0x7f8990,sleeve:0x7f8990,skirt:0x7f8990,helm:'cone',hc:STEEL,shield:'kite',sc:0x2f5f9a,boss:0xf0e8d6,weapon:'spear'}},
   narcher:{n:'Norman archers',atk:.2,def:0,rng:{k:'arrow',d:55,cd:4.5},s:{legs:0x6d3f2b,body:0x4f7488,sleeve:0x4f7488,skirt:0x4f7488,helm:'hood',hc:0x8c6a3f,weapon:'bow'}},
@@ -253,7 +256,7 @@ const UNITS = {
   fcommander:{n:'Emperor on horseback',boss:1,hp:16,spd:5,atk:.7,def:.9,r:.85,h:2.7,horse:0xefe9dd,cloth:0xa1262b,s:{legs:0xeee9dc,body:0x6f7275,sleeve:0x6f7275,cape:0x6f7275,helm:'bicorne',weapon:'sword',flag:0x24407f}}
 };
 // Discipline: how well each kind of soldier copes with seeing the impossible.
-const DISC={hoplite:.85,immortal:.7,legionary:.62,phalangite:.58,huscarl:.68,guard:.82,knight:.6,cuirassier:.66,manatarms:.6,english:.62,russian:.72,french:.58,norman:.5,african:.58,celt:.45,cannon:.75,cavalry:.45,elephant:.3,pcommander:.95,ncommander:.95,fcommander:.95};
+const DISC={hoplite:.85,immortal:.7,legionary:.62,phalangite:.74,huscarl:.68,guard:.82,knight:.6,cuirassier:.66,manatarms:.6,english:.62,russian:.72,french:.58,norman:.5,african:.58,celt:.45,cannon:.75,cavalry:.45,elephant:.3,pcommander:.95,ncommander:.95,fcommander:.95};
 const DYE={persian:2,parcher:2,celt:2,narcher:2,norman:2,knight:2,huscarl:1,english:1,longbow:1,manatarms:1,african:1,cavalry:1,immortal:1}; // how freely an army's cloth strays from its main colour
 function signOn(k){ const u=UNITS[k]; u.dye=DYE[k]||0; if(u.s) u.s={...u.s,kit:k}; u.disc=DISC[k]??.36; u.hp??=1; u.spd??=3.3; u.cd??=1.2; u.r??=.42; u.h??=1.9; u.reach??=u.r+1.3; }
 for(const k in UNITS) signOn(k);
