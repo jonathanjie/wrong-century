@@ -4,14 +4,14 @@
 // so no lamp is added to the scene and nothing else changes colour.
 const HERO=(()=>{
   const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-  const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshStandardMaterial({roughness:1,metalness:1,transparent:true,depthWrite:false,alphaTest:.02,side:2});
-  const look=m=>{ m.normalScale.set(1,1); m.aoMapIntensity=1; }; [body,skin,lash].forEach(look); lash.name='lash';
+  const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshLambertMaterial({color:0x8a8a8a,transparent:true,depthWrite:false,alphaTest:.02,side:2});
+  const look=m=>{ m.normalScale.set(1,1); m.aoMapIntensity=1; }; [body,skin].forEach(look); /* lashes are plain: a shine on them reads as pale paint on the lids */ lash.name='lash';
   let env=null,lit='';
   const mats=()=>({body:body.clone(),skin:skin.clone(),lash:lash.clone()});
   function geo(g,o,n,plain){ const b=new THREE.BufferGeometry(),q=bin(g.p,plain?Int16Array:Uint16Array),p=new Float32Array(q.length); for(let i=0;i<q.length;i++) p[i]=plain?q[i]*1e-6:q[i]*n+o[i%3]; b.setAttribute('position',new THREE.BufferAttribute(p,3)); b.setAttribute('normal',new THREE.BufferAttribute(bin(g.q,Int8Array),3,true)); const u=new THREE.BufferAttribute(bin(g.u,Uint16Array),2,true); b.setAttribute('uv',u); b.setAttribute('uv2',u);
     if(!plain){ const w=bin(g.w,Uint8Array),n=w.length/2,I=new Uint8Array(n*4),W=new Uint8Array(n*4); for(let i=0;i<n;i++){ I[i*4]=w[i*2]>>3; I[i*4+1]=w[i*2]&7; W[i*4]=w[i*2+1]; W[i*4+1]=255-w[i*2+1]; } b.setAttribute('skinIndex',new THREE.BufferAttribute(I,4)); b.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true)); } b.setIndex(new THREE.BufferAttribute(bin(g.i,g.wide?Uint32Array:Uint16Array),1)); return b; }
   function build(kit,D,tex){
-    const G=new THREE.Group(),M=mats(),B={},at=D.at; for(const k of['c','n','r']) { const m=k==='c'?'map':k==='n'?'normalMap':'r'; for(const [a,t] of[[M.body,tex[k]],[M.skin,tex['h'+k]],[M.lash,tex['h'+k]]]) if(m==='r') a.aoMap=a.roughnessMap=a.metalnessMap=t; else a[m]=t; }
+    const G=new THREE.Group(),M=mats(),B={},at=D.at; M.lash.map=tex.hc; for(const k of['c','n','r']) { const m=k==='c'?'map':k==='n'?'normalMap':'r'; for(const [a,t] of[[M.body,tex[k]],[M.skin,tex['h'+k]]]) if(m==='r') a.aoMap=a.roughnessMap=a.metalnessMap=t; else a[m]=t; }
     const bone=(n,p,up)=>{ const b=B[n]=new THREE.Bone(); b.userData.at=p; b.position.set(p[0]-(up?up.userData.at[0]:0),p[1]-(up?up.userData.at[1]:0),p[2]-(up?up.userData.at[2]:0)); b.userData.p=b.position.clone(); (up||G).add(b); return b; };
     bone('feet',[0,0,0]); bone('hips',at.hips,B.feet); bone('chest',at.chest,B.hips); bone('head',at.head,B.chest); bone('gun',at.gun,B.chest); G.updateMatrixWorld(true); const sk=new THREE.Skeleton([B.feet,B.hips,B.chest,B.head,B.gun]);
     const gb=geo(D.body,D.o,D.s),gh=geo(D.head,D.o,D.s),n=gh.attributes.position.count,mi=bin(D.head.mi,Uint16Array),md=bin(D.head.md,Int16Array),mo=new Float32Array(n*3); for(let i=0;i<mi.length;i++) for(let c=0;c<3;c++) mo[mi[i]*3+c]=md[i*3+c]*1e-5; gh.morphAttributes.position=[new THREE.BufferAttribute(mo,3)]; gh.morphTargetsRelative=true; gh.addGroup(0,D.head.skin,0); gh.addGroup(D.head.skin,gh.index.count-D.head.skin,1);
@@ -38,7 +38,7 @@ const HERO=(()=>{
     const kd=dir(yaw+.85,.55),fd=dir(yaw-.30,.10),lamps=[[kd,.85,need*.78/gain(kd,.85),warm,.35],[fd,1,need*.22/gain(fd,1),warm.clone().lerp(cool,.5),.35],[dir(yaw+2.6,.42),.30,want*7/rt,cool,.55],[dir(yaw-2,.5),.26,want*8/rt,cool,.55]];
     for(let y=0;y<H2;y++) for(let x=0;x<W;x++){ const o=(y*W+x)*4,q=o,d=dirAt(x,y,W,H2); let r=raw[q],g=raw[q+1],b=raw[q+2]; for(const[l,w,i,c,a]of lamps){ const k=i*spot(d,l,w,a); r+=k*c.r; g+=k*c.g; b+=k*c.b; } f[o]=r; f[o+1]=g; f[o+2]=b; f[o+3]=1; }
     const t=new THREE.DataTexture(f,W,H2,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; env?.dispose(); env=pmrem.fromEquirectangular(t); t.dispose(); HERO.seen={E,sun,want,need,tone};
-    for(const k in men) if(men[k].M) for(const m of Object.values(men[k].M)){ const n=!m.envMap; m.envMap=env.texture; m.envMapIntensity=m.name==='lash'?.3:1; m.color.setScalar(tone); if(n) m.needsUpdate=true; }
+    for(const k in men) if(men[k].M) for(const m of[men[k].M.body,men[k].M.skin]){ const n=!m.envMap; m.envMap=env.texture; m.color.setScalar(tone); if(n) m.needsUpdate=true; }
   }
   const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
   function live(h,dt){ const s=h.state,B=h.B,t=time,b=Math.sin(t*1.35),b1=.5+.5*b,b2=b1*b1*(3-2*b1)-.5;
