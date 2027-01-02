@@ -370,9 +370,10 @@ const Snd = {
   },
   boom(d,p=1,x,z,clip='blast') {
     if (!this.muf) return;
-    // Far explosions share the field budget, but when it is full they take a
-    // blast slot: your own rockets must never land in silence.
-    const field=this.voices.groups.field, far=clip!=='mortar' && d>=30 && field.active.size+3<=field.limit;
+    // Reserve space for the recording, attack, low tone and rumbling tail.
+    // If any would be cut off, route the whole explosion to the blast pool.
+    const field=this.voices.groups.field;
+    const far=clip!=='mortar' && d>=30 && field.active.size+4<=field.limit;
     const path=x===undefined ? null : this.from(x,z,1,this.reports,far ? 'field' : 'blast');
     if (x!==undefined && !path) return;
     const out=path?.n || this.reports, t=d/SOUND_SPEED, v=p/(1+d*.022);

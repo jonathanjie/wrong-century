@@ -71,6 +71,26 @@ for (const small of [true,false]) {
   assert.equal(voices.count,0);
 }
 
+// The recording, attack, low tone and long tail must fit in one pool.
+// Exercise the boundary where three slots are free and the fourth is taken.
+for (const free of [0,1,2,3,4,5]) {
+  const voices=new BattleVoices(false);
+  const field=voices.groups.field;
+  while (field.active.size<field.limit-free) field.active.set({}, {});
+  const mixer=Object.create(Snd);
+  mixer.muf={};
+  mixer.voices=voices;
+  let route;
+  mixer.from=(x,z,volume,output,group)=>{
+    route=group;
+    return null; // stop before building audio nodes
+  };
+  mixer.boom(100,1,0,100);
+  assert.equal(route,free<4?'blast':'field',free+' free field slots');
+  mixer.boom(100,1,0,100,'mortar');
+  assert.equal(route,'blast');
+}
+
 // Reject malformed emitter positions before allocating any audio nodes.
 game.P={x:0,z:0,yaw:0};
 Snd.muf={};
