@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 pub const GN: i32 = 280;
 static GRID: One<[Cell<i32>; (GN * GN) as usize]> = One([const { Cell::new(-1) }; (GN * GN) as usize]);
 static NEXT: One<[Cell<i32>; MAX]> = One([const { Cell::new(-1) }; MAX]);
+pub fn grid_at() -> (usize, usize) { (GRID.as_ptr() as usize, NEXT.as_ptr() as usize) }
 static BEAT: One<Cell<u32>> = One(Cell::new(1));
 #[inline(always)] pub fn gi(v: f64) -> i32 { ((v / 2.0) as i32 + GN / 2).clamp(0, GN - 1) }
 pub fn reset_beat(v: u32) { BEAT.set(v) }
@@ -27,6 +28,8 @@ pub fn build() {
     let (cx, cz) = (gi(x), gi(z));
     for a in (cz - r).max(0)..=(cz + r).min(GN - 1) { for b in (cx - r).max(0)..=(cx + r).min(GN - 1) { cell(a, b, &mut f) } }
 }
+/// Every living man in one square of the grid.
+pub fn square(row: i32, col: i32, mut f: impl FnMut(usize)) { cell(row, col, &mut f) }
 #[inline(always)] fn cell(row: i32, col: i32, f: &mut impl FnMut(usize)) {
     let mut j = GRID[(row * GN + col) as usize].get();
     while j >= 0 { let k = NEXT[j as usize].get(); f(j as usize); j = k }
@@ -154,8 +157,8 @@ pub fn within(x: f64, z: f64, r: f64, mut f: impl FnMut(usize)) {
 }
 
 /* ---------- a straight line through the crowd ---------- */
-/// Men of one side struck by a ray, nearest first: who, how far along, how high up.
-pub fn ray_men(o: [f64; 3], d: [f64; 3], max: f64, side: u8, out: &mut Vec<(usize, f64, f64)>) {
+/// Men struck by a ray, nearest first: who, how far along, how high up. The other side's, and yours too if `own`.
+pub fn ray_men(o: [f64; 3], d: [f64; 3], max: f64, own: bool, out: &mut Vec<(usize, f64, f64)>) {
     out.clear();
     let f = d[0] * d[0] + d[2] * d[2];
     if f < 1e-4 { return }
@@ -170,15 +173,16 @@ pub fn ray_men(o: [f64; 3], d: [f64; 3], max: f64, side: u8, out: &mut Vec<(usiz
     let (ox, oz, nx, nz) = (o[0] as f32, o[2] as f32, (d[0] / fl) as f32, (d[2] / fl) as f32);
     for ((c, x), z) in c.iter_mut().zip(xs).zip(zs) { *c = ((x - ox) * nz - (z - oz) * nx).abs() }
     for s in 0..n {
-        if c[s] > 3.2 || m.side.at(s) != side || !m.hittable(s) { continue }
+        if c[s] > 3.2 || !own && m.side.at(s) == 0 || !m.hittable(s) { continue }
         let (sx, sz, k) = (m.x.at(s), m.z.at(s), m.kind(s));
         let t = ((sx - o[0]) * d[0] + (sz - o[2]) * d[2]) / f;
         if t < 0.2 || t > max { continue }
         let (ex, ez) = (o[0] + d[0] * t - sx, o[2] + d[2] * t - sz);
-        let r = k.r.get() * if k.h.get() > 2.0 { 1.15 } else { 0.95 } + slack + t * 0.0012;
+        let gun = k.gun.get() != 0.0;
+        let r = if gun { 0.5 } else { k.r.get() * if k.h.get() > 2.0 { 1.15 } else { 0.95 } } + if m.side.at(s) != 0 { slack } else { 0.06 } + t * 0.0012;
         if ex * ex + ez * ez > r * r { continue }
         let y = o[1] + d[1] * t - m.y.at(s);
-        if y < -0.1 || y > k.h.get() * if m.cr.at(s) > 0.5 { 0.72 } else { 1.0 } + 0.08 { continue }
+        if y < -0.1 || y > if gun { 1.15 } else { k.h.get() } * crate::cover::shows(s) + 0.08 { continue }
         out.push((s, t, y));
     }
     FAR2.replace(c);

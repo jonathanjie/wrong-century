@@ -5,12 +5,12 @@
 // The edge of the field. A man who ran past it and has his nerve back walks in again.
 function hem(s,dt){ const flee=s.st==='flee',o=Math.abs(s.x)-LANE()-(flee?2:0); if(o>0) s.x-=Math.sign(s.x)*(flee?o:Math.min(o,Math.max(o-2.2,dt*2.5))); }
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.
-let OB=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
+let OB=new Map(),OL=[]; const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
 const rockSize={};
-function layObstacles(){ OB=new Map(); COV.clear(); for(const o of T.solid||[]){ let r,top;
+function layObstacles(){ OB=new Map(); OL=[]; COV.clear(); for(const o of T.solid||[]){ let r,top;
     if(o.k==='rock'){ const e=rockSize[o.m]??=(()=>{ const p=model(o.m).p; let w=0,h=0,n=0; for(let i=0;i<p.length;i+=3){ h=Math.max(h,p[i+1]); w+=p[i]*p[i]+p[i+2]*p[i+2]; n++; } return {r:Math.sqrt(w/n)*1.15,h}; })(); r=e.r*o.s; top=o.y+e.h*o.s; }
     else if(o.k==='drum'){ r=o.r; top=o.y+o.h/2; } else { r=(o.x2+o.z2)/2; top=o.y+o.y2; }
-    if(top-H(o.x,o.z)<.28) continue; if(!o.thin) COV.wall(o.x,o.z,r,top); const b={x:o.x,z:o.z,r,top},m=r+.9; for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
+    if(top-H(o.x,o.z)<.28) continue; if(!o.thin) COV.wall(o.x,o.z,r,top); const b={x:o.x,z:o.z,r,top,thin:!!o.thin},m=r+.9; OL.push(b); for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
 // Keeps a man out of a wall, or lets him climb it if it is low. Returns how high off the ground he stands.
 function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4) for(const o of c){ let ex=s.x-o.x,ez=s.z-o.z; const R=o.r+s.d.r*.8,l2=ex*ex+ez*ez; if(l2>R*R) continue; const l=Math.sqrt(l2)||.01,h=o.top-H(s.x,s.z),up=s.up||0; if(h<.25) continue; if(up>h-.3){ want=Math.max(want,h); continue; }
       const into=-(ex*Math.sin(s.yaw)+ez*Math.cos(s.yaw))/l; if(v>.3&&into>.35&&h<(s.d.h>2?.6:1.5)) want=Math.max(want,h);

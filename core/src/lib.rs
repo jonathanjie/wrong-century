@@ -3,6 +3,8 @@
 pub mod base;
 pub mod body;
 pub mod company;
+pub mod cover;
+pub mod crew;
 pub mod event;
 pub mod fight;
 pub mod land;
@@ -56,7 +58,7 @@ page! {
     fn clear() {
         for i in 0..count() { M.wipe(i) }
         COUNT.set(0);
-        company::clear(); shots::clear(); fight::nothing_later(); fight::forget(); fight::quiet(); near::census_soon(); near::map_fallen_soon(); near::reset_beat(1); man::reset_beat(); event::done();
+        crew::clear(); company::clear(); shots::clear(); fight::nothing_later(); fight::forget(); fight::quiet(); near::census_soon(); near::map_fallen_soon(); near::reset_beat(1); man::reset_beat(); event::done();
         for c in COS.iter() { for p in unsafe { std::slice::from_raw_parts(c as *const _ as *const std::cell::Cell<f64>, Company::SIZE) } { p.set(0.0) } }
         for w in WAVE_DONE.iter() { w.set(0) }
         wo().near2.set(900.0); wo().eyes.set(0.14); wo().boss.set(-1.0);
@@ -67,12 +69,14 @@ page! {
         if i >= base::MAX - 16 { return -1 }
         M.wipe(i);
         for c in [&M.hitAt, &M.shotAt, &M.fh, &M.posed] { c.set(i, f64::NAN) }
-        for c in [&M.tg, &M.look, &M.g, &M.bg, &M.w, &M.row, &M.col] { c.set(i, NONE) }
+        for c in [&M.tg, &M.look, &M.gc, &M.g, &M.bg, &M.w, &M.row, &M.col] { c.set(i, NONE) }
         COUNT.set(i + 1);
         i as i32
     }
     /// A company of the `n` men whose numbers are on the desk, in `cols` files.
     fn muster(n: usize, cols: usize) -> usize { let all: Vec<u32> = desk(n, |v| v.iter().map(|v| *v as u32).collect()); let g = company::add(&all, cols); COS[g].was.set(f64::NAN); g }
+    /// The gunners have been told whose they are (the column gc).
+    fn man_guns() { crew::join() }
     fn measure(g: usize) { company::measure(g) }
     fn sort_sides() { company::sort_sides() }
     /// Which ground formula: a number from `lands`, or -1 for the sampled ground at `bake_at`.
@@ -80,6 +84,7 @@ page! {
     fn bake_at() -> *const f32 { land::bake_room() }
     fn set_walls(n: usize) { desk(n, land::set_walls) }
     fn set_solid(n: usize) { desk(n, land::set_solid) }
+    fn set_spans(n: usize) { desk(n, land::set_spans) }
     fn set_strides(n: usize) { desk(n, man::set_strides) }
 
     /* every step, in this order */
@@ -109,11 +114,11 @@ page! {
     fn blast(x: f64, y: f64, z: f64, r: f64, pow: f64, side: i32, small: i32, you: i32) -> usize { fight::blast(x, y, z, r, pow, side as u8, small != 0, you != 0) }
     fn baulk(s: usize, a: f64, t: f64) { fight::baulk(s, a, t) }
     fn place(s: usize) { let p = company::place(s); put(&[p.0, p.1]) }
-    /// Six numbers on the desk: from, direction. Answers how many men, and leaves who, how far, how high for each.
-    fn ray_men(max: f64, side: i32) -> usize {
+    /// Six numbers on the desk: from, direction. Answers how many men, yours too if `own`, and leaves who, how far, how high for each.
+    fn ray_men(max: f64, own: i32) -> usize {
         let (o, d) = ray();
         let mut f = FOUND.borrow_mut();
-        near::ray_men(o, d, max, side as u8, &mut f);
+        near::ray_men(o, d, max, own != 0, &mut f);
         put(&f.iter().flat_map(|h| [h.0 as f64, h.1, h.2]).collect::<Vec<_>>());
         f.len()
     }
@@ -131,7 +136,7 @@ page! {
         let (mut c, mut v, mut near, mut up, mut lv) = ([0.0; 2], [0.0; 2], 0.0, 0.0, 0.0);
         for s in 0..count() {
             let st = m.st.at(s);
-            if matches!(st, DEAD | GONE | HURT) { continue }
+            if matches!(st, DEAD | GONE | HURT) || m.out.on(s) { continue }
             let k = m.side.at(s) as usize;
             c[k] += 1.0;
             v[k] += if st == WAIT { 1.0 } else if st == FLEE { if k != 0 { 0.22 } else { 0.12 } } else { 0.4 + 0.6 * (m.nv.at(s) * 1.3).min(1.0) };

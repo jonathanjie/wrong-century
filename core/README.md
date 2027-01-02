@@ -15,9 +15,11 @@ The built files are committed, so nobody needs Rust to play or to edit battles. 
 | --- | --- | --- |
 | `base.rs` | columns of numbers, chance, sums | |
 | `men.rs` | every column and its meaning, and `layout()` | `soldier()` in game.js |
-| `land.rs` | height of the ground, walls and ditches, rays against solid things | world.js, ranks.js, army.js |
+| `land.rs` | height of the ground, walls and ditches, gates, the edge of the field, rays against solid things | world.js, lands.js, ranks.js, army.js |
+| `cover.rs` | how high it is solid: what stops a shot, who can see over, who stays down behind a wall | cover.js |
+| `crew.rs` | the men who serve the guns | crew.js |
 | `near.rs` | who is near whom; where the enemy and the fallen are thick | `buildGrid`, `census`, `mapFallen` |
-| `fight.rs` | fear, blows, wounds, explosions, musket fire | game.js, ranks.js, army.js |
+| `fight.rs` | fear, blows, wounds, explosions, musket fire, guns silenced, your men's dismay at your fire | game.js, ranks.js, army.js, ff.js |
 | `shots.rs` | arrows, balls, round shot | game.js |
 | `company.rs` | companies: orders, closing up, wavering, rallying | army.js |
 | `man.rs` | one man's step, near you in full or far off gliding | `stepMan`, `stepFar`, ranks.js |
@@ -40,7 +42,7 @@ Columns are stored in 32 bits but every sum is done in 64, in the order JavaScri
 * `GR[i]` is a company, with its numbers behind accessors and its men in `.all`. Files are not kept as arrays; `s.row` and `s.col` say where a man stands.
 * The functions `buildGrid stepRanks stepMen stepShots shock kill hurt nearest blastMen rayMen raySolid groundHit soldier enlist` are replaced under the same names, and `RAG`'s methods too.
 * `CORE.inView(x, y, z, planes, shadows)` gives the places in `men[]` of everyone who can be in the picture (`planes`: 16 numbers, as in horde.js).
-* After each call `core.js` reads the events and calls `fallSeen tally musketSeen looseSeen burstSeen damage` and `Snd.*`, which hold the looks and sounds unchanged.
+* After each call `core.js` reads the events and calls `fallSeen wreckSeen tallySeen musketSeen looseSeen burstSeen damage COV.chip wail` and `Snd.*`, which hold the looks and sounds unchanged.
 
 A file that wraps or edits one of the JavaScript functions named in the table above changes only the JavaScript rules. To change a few men while the core runs, set their columns after `stepMen` (before `RAG.step`):
 a loop over a short list costs next to nothing. To change a rule for everyone, change it here, and prove it with `check/lock.js`.
@@ -48,6 +50,20 @@ a loop over a short list costs next to nothing. To change a rule for everyone, c
 Changing a number that both hold: edit it here and, as long as they are kept for browsers without WebAssembly SIMD, in the JavaScript file named in the table.
 
 A new kind of ground needs nothing here: when `H()` and `height()` disagree, `core.js` samples `H()` into a grid once a battle. A new kind of soldier needs nothing either: `core.js` sends the numbers of `UNITS`.
+
+## Whole battles without a browser
+
+    npm ci --prefix core/tools                              once; fetches three.js for node
+    node core/run.js thermopylae marine medium              one battle
+    node core/run.js all all low json=1                     every battle with every weapon, a line of JSON each
+    node core/run.js fredericksburg gunner high seed=3      the same again with other chances; the same seed gives the same battle
+
+`run.js` loads the game's own files into node with an empty page around them (`page.js`) and lets a plain player fight on the core at twenty steps a second, as fast as the machine goes:
+a battle of several minutes takes a few seconds. Each line says who won, after how many seconds, how many you felled, how many of your own you hit, what each army lost, your health, and the work it took.
+`idle` after the quality leaves the player standing still; `rules=js` fights by the JavaScript rules; `bodies=1` works out the falling bodies as well. No sound or picture code runs, so it says nothing about either.
+Without a seed every run has its own chances. Judge a battle by several runs, never by one.
+
+The player shoots at the nearest enemy he can see, steps back from those close by, and fetches ammunition every thirty seconds. He is steadier than a person and does not think: compare his results with each other, not with a person's.
 
 ## The worker
 
@@ -60,8 +76,9 @@ It needs no headers. Where a page forbids such workers, the same calls are made 
 * `?core=0` fights with the JavaScript rules and the JavaScript package, `?worker=0` keeps the bodies on the page.
 * `cargo build --features trace` makes `trace(1)` note the line of every random draw. The JavaScript rules and these, given the same numbers by `random()`, do the same things in the same order,
   so the first draw that differs shows where they part.
-* `check/` holds the browser checks; each file says how to call it. `PATCH=1 node page.js lock.js "0 3600 marine low"` fights a battle by both sets of rules with the same random numbers and compares every number of
-  every man, and everything told to the page, after every step. `bench.js` times them by turns, `stats.js` compares whole battles, `rag.js` the falling bodies, `load.js` the ways of loading, `real.js` whole frames on a real graphics card.
+* `check/` holds the other checks; each file says how to call it. `PATCH=1 node node.js lock.js thermopylae 3600 marine low` fights a battle by both sets of rules with the same random numbers and compares every number of
+  every man, and everything told to the page, after every step.
+  `node.js` runs a check in node, `page.js` in a browser (npm i playwright). `bench.js` times them by turns, `stats.js` compares whole battles, `rag.js` the falling bodies, `load.js` the ways of loading, `real.js` whole frames on a real graphics card.
 * `sh core/quick.sh` is a faster build for trying things out.
 
 ## Licences

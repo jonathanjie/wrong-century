@@ -2,6 +2,7 @@
 use crate::base::*;
 use crate::event::{self as ev, tell};
 use crate::fight::*;
+use crate::land::span;
 use crate::men::*;
 use crate::near::{census, map_fallen};
 use std::cell::{Cell, RefCell};
@@ -104,6 +105,7 @@ fn command(g: usize, dt: f64) {
     let (cx, cz) = (c.x.get() - fx * c.dep.get() / 2.0, c.z.get() - fz * c.dep.get() / 2.0);
     c.scare.set((c.scare.get() - dt * 0.02).max(0.0));
     c.elan.set((c.elan.get() - dt).max(0.0));
+    c.bl.set(c.bl.get() * 0.8);
     c.rest.set((c.rest.get() - dt).max(0.0));
     // whom to go for: the nearest, unless others are already on him
     let (mut best, mut bc, mut near, mut behind) = (-1.0, 1e9, 150.0f64, None::<f64>);
@@ -155,13 +157,13 @@ fn command(g: usize, dt: f64) {
     let wave = c.w.get();
     if c.free.get() == 0.0 && (wave < 0.0 || WAVE_DONE[wave as usize].get() != 0 || near < 17.0 || (n as f64) < c.n.get() * 0.93 || c.nv.get() < 0.6) { c.free.set(1.0) }
     // orders
-    let hold = wave >= 0.0 && c.whold.get() != 0.0 && near > 15.0;
+    let hold = wave >= 0.0 && c.whold.get() != 0.0 && !(c.wtill.get() < now()) && near > 15.0;
     let free = c.free.get() != 0.0;
     let advance = w.advance.get() != 0.0;
     let mut v = 0.0f64;
     let paused = c.pause.get() > 0.0;
     let mut go = if paused && near > 20.0 { false } else if side != 0 { free && !hold && q.is_some() } else {
-        q.is_some() && (advance && now() > 4.0 && c.res.get() == 0.0 || w.charge(side) || c.elan.get() > 0.0 && c.back.get() == 0.0 || advance && free && near < 60.0 || near < 9.0) };
+        q.is_some() && (advance && now() > c.t0.get() && c.res.get() == 0.0 || w.charge(side) || c.elan.get() > 0.0 && c.back.get() == 0.0 || advance && free && near < 60.0 || near < if w.land.get() != 0.0 { 2.0 } else { 9.0 }) }; // men behind a wall stay behind it
     if side == 0 {
         let e = hyp(c.x.get() - c.hx.get(), c.z.get() - c.hz.get());
         if e > 32.0 { c.back.set(1.0) } else if e < 12.0 || near < 12.0 { c.back.set(0.0) } // far enough after a beaten enemy, it goes all the way back
@@ -185,7 +187,7 @@ fn command(g: usize, dt: f64) {
         let e = turn_by(atan2(tx - cx, tz - cz), c.hd.get());
         if behind.is_some() && !con && e.abs() > 2.0 { about_turn(g); fx = -fx; fz = -fz }
         else if !con || (eng as f64) < ms as f64 * 0.25 { add_to(&c.hd, clamp(e, -1.0, 1.0) * (if ride { 1.1 } else if near < 30.0 { 0.3 } else { 0.16 } * dt * if e.abs() > 0.6 { 1.6 } else { 1.0 }).min(1.0)) }
-        if shoots && near < d.rd.get() * 0.82 && c.halt.get() < if d.rng.get() == BALL { 26.0 } else { 1e9 } && near > 6.0 && !(w.charge(side) && side == 0) { add_to(&c.halt, dt); c.firing.set(1.0) }
+        if shoots && near < d.rd.get() * 0.82 && !(c.bl.get() > (c.left.get() * 0.3).max(3.0)) && c.halt.get() < if d.rng.get() == BALL { 26.0 } else { 1e9 } && near > 6.0 && !(w.charge(side) && side == 0) { add_to(&c.halt, dt); c.firing.set(1.0) }
         else { c.firing.set(0.0); if go && !con && c.rest.get() == 0.0 { v = pace(c, near) * cos((e.abs() * 1.4).min(1.5)).max(0.0) * clamp(1.15 - lag * 0.3, 0.2, 1.0) } }
     } else {
         c.firing.set(0.0);
@@ -408,7 +410,6 @@ fn impact(g: usize, f: usize) {
 pub fn step(dt: f64) {
     map_fallen(dt);
     census(dt);
-    let lane = wo().lane.get() - 0.4;
     sort_sides(); // the page may have sent for fresh companies
     for g in 0..companies() {
         let c = &COS[g];
@@ -417,6 +418,7 @@ pub fn step(dt: f64) {
         let fx = sin(c.hd.get());
         add_to(&c.x, (fx * c.v.get() + c.bx.get()) * dt);
         add_to(&c.z, (cos(c.hd.get()) * c.v.get() + c.bz.get()) * dt);
+        let lane = span(c.z.get(), c.over.get() != 0.0) - 0.4;
         if lane < 100.0 { // between cliffs or woods a company keeps all its files on open ground
             let e = lane.min(cos(c.hd.get()).abs() * c.hw.get() + fx.abs() * c.dep.get() / 2.0);
             let m = c.x.get() - fx * c.dep.get() / 2.0;
@@ -440,8 +442,9 @@ pub fn place(s: usize) -> (f64, f64) {
     { let r = ROLLS.borrow(); let f = &r[g].files; let here = |l: &Vec<u32>| row >= 0 && l.get(row as usize) == Some(&(s as u32)); if !(col >= 0 && (col as usize) < f.len() && here(&f[col as usize])) { m.col.set(s, f.iter().position(here).map_or(-1, |c| c as i32)) } }
     let a = (m.col.at(s) as f64 - (c.cols.get() - 1.0) / 2.0) * c.cg.get() + m.jx.at(s);
     let b = -(row as f64) * c.rg.get() + m.jz.at(s) + if m.off.on(s) && c.v.get() > 0.0 && c.near.get() > 16.0 { 2.2 } else { 0.0 };
-    let l = wo().lane.get() - 0.4;
-    (clamp(c.x.get() + fz * a + fx * b, -l, l), c.z.get() - fx * a + fz * b)
+    let z = c.z.get() - fx * a + fz * b;
+    let l = span(z, c.over.get() != 0.0) - 0.4;
+    (clamp(c.x.get() + fz * a + fx * b, -l, l), z)
 }
 /// The first living man in the file of company `f` opposite a point.
 pub fn opposite(f: i32, x: f64, z: f64) -> i32 {

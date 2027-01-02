@@ -1,5 +1,7 @@
 //! Blows, shots, wounds, deaths and fear. Ported from army.js, ranks.js and game.js.
 use crate::base::*;
+use crate::cover;
+use crate::crew;
 use crate::event::{self as ev, tell};
 use crate::land::height;
 use crate::men::*;
@@ -34,7 +36,6 @@ fn bond(s: usize) -> f64 { if ranked(s).is_some() { 0.5 } else { 1.0 } }
 pub fn kill(s: usize, o: &Blow) {
     let m = &*M;
     if m.st.at(s) == DEAD { return }
-    let w = wo();
     m.was.set(s, m.st.at(s));
     m.st.set(s, DEAD);
     m.dt.set(s, 0.0);
@@ -58,24 +59,73 @@ pub fn kill(s: usize, o: &Blow) {
         let (ex, ez) = (m.x.at(q) - sx, m.z.at(q) - sz);
         if m.side.at(q) == side && m.live(q) && ex * ex + ez * ez < 25.0 { m.nv.add(q, -(0.075 * (1.3 - m.disc.at(q)) * if o.you { 1.5 } else { 0.4 } * bond(q))) }
     });
-    if !m.out.on(s) { tally(s, o) }
-    let _ = w;
+    if !m.out.on(s) || m.gc.at(s) >= 0 { tally(s, o) }
+    if m.gc.at(s) >= 0 { crew::lost(s, o.you) }
+    if m.kind(s).gun.get() != 0.0 { silence(s, o) }
 }
-fn tally(s: usize, o: &Blow) { tell(ev::TALLY, s as f64, &[o.you as u8 as f64]) }
+/// A man out of the fight: the page keeps the score, the armies take it to heart.
+fn tally(s: usize, o: &Blow) {
+    let (m, w) = (&*M, wo());
+    let side = m.side.at(s);
+    tell(ev::TALLY, s as f64, &[o.you as u8 as f64]);
+    if o.you && side == 0 { dismay(s) }
+    if o.you && side != 0 { w.zeal.set((w.zeal.get() + 0.05).min(1.0)) } // stats.zeal, which the page raises by as much when it hears of it
+    if side != 0 && m.boss.on(s) { shock(m.x.at(s), m.z.at(s), 400.0, 0.75, 5, 1) }
+}
+/// One of yours has gone down by your hand. Those who saw it are shaken, draw back from the body and stare at you.
+fn dismay(s: usize) {
+    let m = &*M;
+    let (x, z) = (m.x.at(s), m.z.at(s));
+    for j in gi(z - 15.0)..=gi(z + 15.0) { for i in gi(x - 15.0)..=gi(x + 15.0) { square(j, i, |q| {
+        if m.side.at(q) != 0 || !m.live(q) { return }
+        let (ex, ez) = (m.x.at(q) - x, m.z.at(q) - z);
+        let e = ex * ex + ez * ez;
+        if e >= 225.0 || q == s { return }
+        let d = e.sqrt();
+        let k = 1.0 - d / 17.0;
+        m.nv.add(q, -(0.16 * k * (1.3 - m.disc.at(q))));
+        m.flinch.least(q, 0.55 * k);
+        if d < 4.0 && m.kind(q).h.get() < 2.0 { let a = atan2(ex, ez); shove(q, sin(a), cos(a), 1.4) }
+        if (m.td.at(q) > 4.5 || m.td.at(q) == 0.0) && chance() < 0.8 { m.gl.set(q, now() + rng(1.3, 3.4)); m.glA.set(q, now() + rng(0.1, 0.45)) }
+    }) } }
+}
+/// A gun is silenced when its crew is down. A shell that wrecks it takes the men beside it too.
+fn silence(s: usize, o: &Blow) {
+    let m = &*M;
+    let bed = m.kind(s).bed.get() != 0.0;
+    let wreck = m.kind(s).wreck.get();
+    if wreck >= 0.0 { m.kind.set(s, wreck as u8) }
+    m.air.set(s, 0);
+    m.done.set(s, 1);
+    m.pitch.set(s, if bed { 0.0 } else { rng(-0.03, 0.03) });
+    m.roll.set(s, if bed { 0.0 } else { rng(0.02, 0.06) * if m.spin.at(s) > 0.0 { 1.0 } else { -1.0 } });
+    m.y.set(s, ground_at(s) - 0.04);
+    m.posedOn.set(s, 0);
+    tell(ev::WRECK, s as f64, &[]);
+    for q in crew::hands(s).unwrap_or_default() {
+        if m.gc.at(q) != s as i32 { continue }
+        m.gc.set(q, NONE);
+        if m.live(q) {
+            tally(q, o);
+            let b = match o.v { Some(v) => Blow { v: Some([v[0] + rng(-2.0, 2.0), v[1] * rng(0.6, 1.2), v[2] + rng(-2.0, 2.0)]), ..Default::default() }, None => Blow::from(rnd(6.28)) };
+            kill(q, &b);
+        }
+    }
+}
 /// Takes `dmg` from a man. True if that put him out of the fight.
 pub fn hurt(s: usize, dmg: f64, o: &Blow) -> bool {
     let m = &*M;
     if !m.hittable(s) { return false }
     m.hp.add(s, -dmg);
     m.nv.add(s, -(0.12 * (1.2 - m.disc.at(s))));
-    if m.hp.at(s) <= 0.0 { if !maim(s, o) { kill(s, o) } return true }
+    if m.hp.at(s) <= 0.0 { if !maim(s, o) { kill(s, o) } else if m.gc.at(s) >= 0 { crew::lost(s, o.you) } return true }
     false
 }
 /// Some who would fall are only out of the fight.
 fn maim(s: usize, o: &Blow) -> bool {
     let m = &*M;
     let d = m.kind(s);
-    if m.st.at(s) == HURT || m.boss.on(s) || d.h.get() > 2.0 || d.cannon.get() != 0.0 || o.v.is_some() || o.hy > 1.45 || chance() > if o.you { 0.13 } else { 0.2 } { return false }
+    if m.st.at(s) == HURT || m.boss.on(s) || d.h.get() > 2.0 || d.gun.get() != 0.0 || o.v.is_some() || o.hy > 1.45 || chance() > if o.you { 0.13 } else { 0.2 } { return false }
     tally(s, o);
     m.st.set(s, HURT);
     m.hp.set(s, 0.1);
@@ -190,11 +240,15 @@ pub fn amok(s: usize, dt: f64) {
 /* ---------- blows ---------- */
 pub fn felled(s: usize, q: usize) -> bool {
     let m = &*M;
-    chance() < DEADLY * m.kind(s).atk.get() * (1.0 - m.kind(q).def.get()) * match m.st.at(q) { COWER | FLEE => 2.6, BALK => 1.4, _ => 1.0 } * if m.side.at(s) != 0 { 0.68 } else { 1.1 }
+    let z = zeal();
+    chance() < DEADLY * m.kind(s).atk.get() * (1.0 - m.kind(q).def.get()) * match m.st.at(q) { COWER | FLEE => 2.6, BALK => 1.4, _ => 1.0 } * if m.side.at(s) != 0 { 0.68 - 0.27 * z } else { 1.1 + 0.34 * z }
 }
+/// With friendly fire on, your own side fights harder while you keep felling the enemy.
+fn zeal() -> f64 { if wo().ff.get() != 0.0 { wo().zeal.get() } else { 0.0 } }
 /// Between men far off: the blow lands as it is struck.
 pub fn strike(s: usize, q: usize) {
     let m = &*M;
+    if cover::walled(s, q) { return }
     if m.kind(s).sweep.get() != 0.0 { sweep(s); return }
     m.flinch.least(q, rng(0.1, 0.3));
     if felled(s, q) { hurt(q, 1.0, &Blow { dir: atan2(m.x.at(q) - m.x.at(s), m.z.at(q) - m.z.at(s)), bx: sin(m.yaw.at(s)), bz: cos(m.yaw.at(s)), ..Default::default() }); }
@@ -227,7 +281,7 @@ pub fn step_later(dt: f64) {
         let what = { let mut l = LATER.borrow_mut(); l[i].0 -= dt; if l[i].0 > 0.0 { continue } l.remove(i).1 };
         match what {
             Later::Blow { s, q } => {
-                if !m.live(s) || !m.live(q) { continue }
+                if !m.live(s) || !m.live(q) || cover::walled(s, q) { continue }
                 let y = m.yaw.at(s);
                 shove(q, sin(y), cos(y), if m.kind(s).h.get() > 2.0 { 4.0 } else { rng(0.6, 2.1) });
                 m.flinch.least(q, rng(0.1, 0.38));
@@ -243,31 +297,41 @@ pub fn at_you(s: usize) { let m = &*M; let h = m.kind(s).h.get(); let n = if h >
 pub fn hit_you(n: f64, x: f64, z: f64, who: f64, ting: bool) { tell(ev::HIT, who, &[n, x, z, ting as u8 as f64]) }
 
 /* ---------- shooting ---------- */
-/// A man among the dead of an explosion, or only shaken by it. Returns how many it put out of the fight.
-/// `side`: 0, 1, or 2 for everyone. `small` ones are the bursts of cannon shells from the air.
+/// An explosion. Returns how many of the side it was meant for it put out of the fight; with friendly fire on it can strike anyone.
+/// `you`: it is your doing. `small` ones are the bursts of cannon shells from the air.
 pub fn blast(x: f64, y: f64, z: f64, r: f64, pow: f64, side: u8, small: bool, you: bool) -> usize {
     let m = &*M;
     let mut n = 0;
     within(x, z, r + 2.0, |s| {
-        if side < 2 && m.side.at(s) != side || !m.hittable(s) { return }
+        let meant = m.side.at(s) == side;
+        if !meant && wo().ff.get() == 0.0 || !m.hittable(s) { return }
         let d = m.kind(s);
         let h = d.h.get();
         let (dx, dz) = (m.x.at(s) - x, m.z.at(s) - z);
         let dy = ((m.y.at(s) + h / 2.0 - y).abs() - h / 2.0).max(0.0);
         let far = (dx * dx + dz * dz + dy * dy).sqrt() - d.r.get() * 0.7;
-        if far > r { return }
+        if far > if meant { r } else { r * 0.66 } { return }
         let k = 1.0 - far.max(0.0) / r;
+        let shut = if cover::hit(x, y + 0.5, z, m.x.at(s), m.y.at(s) + h * 0.6, m.z.at(s), 0.5, 0.3) >= 0.0 { 0.2 } else { 1.0 }; // a wall takes most of it
         let mut l = hyp(dx, dz);
         if l == 0.0 { l = 1.0 }
+        let low = if m.side.at(s) == 0 && m.cr.at(s) > 0.6 { 0.3 } else { 1.0 };
         let big = h > 2.0;
         let f = (3.0 + 10.0 * k) * (r / 6.0).min(1.3) / if big { 2.2 } else { 1.0 };
         let v = [dx / l * f + rng(-1.0, 1.0), rng(3.0, 6.0) * (0.5 + k) * (r / 5.0).min(1.35) / if big { 1.8 } else { 1.0 }, dz / l * f + rng(-1.0, 1.0)];
-        if hurt(s, if small { 5.0 } else { 14.0 } * pow * (0.25 + k), &Blow { you, v: Some(v), ..Default::default() }) { n += 1 }
+        if hurt(s, if small { 5.0 } else { 14.0 } * pow * shut * (0.25 + k) * low, &Blow { you, v: Some(v), ..Default::default() }) && meant { n += 1 }
     });
     n
 }
 static BANG: One<Cell<f64>> = One(Cell::new(0.0));
 pub fn quiet() { BANG.set(0.0) }
+/// A volley is hundreds of shots in the same moment. Lets through as many as an ear can tell apart: nearly all close by, few from afar.
+pub fn loud(e: f64) -> bool {
+    let (t, b) = (now(), BANG.get());
+    let yes = t < b || t - b > if e < 20.0 { 0.04 } else if e < 60.0 { 0.08 } else { 0.14 };
+    if yes { BANG.set(t) }
+    yes
+}
 /// Musket companies fire by rank. Archers loose as they please. Returns the seconds to the next shot.
 pub fn volley(s: usize) -> f64 {
     let m = &*M;
@@ -280,28 +344,42 @@ pub fn volley(s: usize) -> f64 {
     if n < p2 * 0.45 { n += p2 }
     n + rnd(0.32)
 }
+/// Nobody shoots into the wall in front of his own nose: he holds his weapon over the top of it, or waits, and a company that sees nothing but wall goes on.
+pub fn shoot(s: usize, t: i32, dd: f64, near: bool) {
+    let (m, w) = (&*M, wo());
+    let (tx, ty, tz) = if t == YOU { (w.px.get(), w.py.get() + if w.apache.get() != 0.0 { 0.0 } else { 1.0 }, w.pz.get()) } else { let t = t as usize; (m.x.at(t), m.y.at(t) + 1.0, m.z.at(t)) };
+    let up = cover::nose(s, tx, tz, dd, ty);
+    if up == 0.0 {
+        m.rcd.set(s, rng(0.7, 1.5));
+        m.blind.set(s, now() + 2.0);
+        if let Some(g) = company(m.g.at(s)) { g.bl.set(g.bl.get() + 1.0) }
+        return;
+    }
+    if m.kind(s).gun.get() != 0.0 && crew::serving(s) == 0 { m.rcd.set(s, 1.0); return }
+    m.rcd.set(s, volley(s) * crew::pace(s));
+    if near { crate::shots::loose(s, t, dd, up) } else { fire(s, t, dd, up) }
+}
 /// Shooting far from you. Arrows fly, fewer than are loosed; musket balls are too quick to see, so only the smoke and the man who falls are real.
-pub fn fire(s: usize, t: i32, dd: f64) {
+fn fire(s: usize, t: i32, dd: f64, up: f64) {
     let m = &*M;
     let w = wo();
     let k = m.kind(s).rng.get();
-    if k == SHELL { crate::shots::loose(s, t, dd); return }
+    if k == SHELL { crate::shots::loose(s, t, dd, up); return }
     m.shotAt.set(s, now());
     m.atk.set(s, 0.0);
-    if k == ARROW { if chance() < if crate::shots::flying() < 500 { 0.5 } else { 0.2 } { crate::shots::loose(s, t, dd) } return }
+    if k == ARROW { if chance() < if crate::shots::flying() < 500 { 0.5 } else { 0.2 } { crate::shots::loose(s, t, dd, up) } return }
     let smoke = chance() < 0.4;
     let flash = chance() < 0.5;
-    let bang = now() - BANG.get() > 0.06;
-    if bang { BANG.set(now()) }
+    let bang = loud(m.away(s, w.px.get(), w.pz.get()));
     if smoke || flash || bang { tell(ev::MUSKET, s as f64, &[smoke as u8 as f64, flash as u8 as f64, bang as u8 as f64]) }
-    if t == YOU { if chance() < 0.1 { hit_you(13.0 * w.ball.get() * if w.shot.get() < 1.0 { w.shot.get() } else { 1.0 }, m.x.at(s), m.z.at(s), s as f64, false) } return }
+    if t == YOU { if chance() < 0.1 && cover::open(s, YOU) { hit_you(13.0 * w.ball.get() * if w.shot.get() < 1.0 { w.shot.get() } else { 1.0 }, m.x.at(s), m.z.at(s), s as f64, false) } return }
     let mut q = t as usize;
     if let Some(f) = company(m.g.at(q)) { if f.on.get() != 0.0 {
         let c = (chance() * f.cols.get()) as usize;
         let e = crate::company::man_at(m.g.at(q), c, if chance() < 0.7 { 0 } else { 1 });
         if e >= 0 { let e = e as usize; if (m.x.at(e) - m.x.at(s)).abs() + (m.z.at(e) - m.z.at(s)).abs() < dd * 1.8 { q = e } }
     } }
-    if m.live(q) && chance() < if m.side.at(s) != 0 { 0.06 } else { 0.11 } * (1.0 - dd / 80.0) { hurt(q, 1.0, &Blow::from(m.yaw.at(s))); }
+    if m.live(q) && chance() < if m.side.at(s) != 0 { 0.06 - 0.024 * zeal() } else { 0.11 + 0.035 * zeal() } * (1.0 - dd / 80.0) && cover::open(s, q as i32) { hurt(q, 1.0, &Blow::from(m.yaw.at(s))); }
     else if m.live(q) { m.nv.add(q, -0.015) }
 }
 pub fn ground_at(s: usize) -> f64 { let m = &*M; height(m.x.at(s), m.z.at(s)) }

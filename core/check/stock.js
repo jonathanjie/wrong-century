@@ -1,0 +1,4 @@
+// The ways the dead come to lie (RAG.lib) as the module and as the JavaScript package work them out: for which kinds, how many, how high the hips.
+// node page.js stock.js <battle>
+const[b0='heraclea']=args; for(const m of['rust','js']) console.log(m,JSON.stringify(await p.evaluate(async([m,b])=>{ b=BI(b); const wait=async f=>{ const t=Date.now(); while(!f()&&Date.now()-t<15000) await new Promise(r=>setTimeout(r,30)); }; if(m==='js'){ CORE.off=true; CORE.leave(); CORE.bodies(false); RAG.load(); await wait(()=>RAG.world); for(const k in RAG.lib) delete RAG.lib[k]; RAG.parts.tried.clear(); } else await wait(()=>CORE.helper.ok||CORE.noWorker);
+  choose(BATTLES[b]); const t=performance.now(); RAG.stock(); const ms=performance.now()-t; deploy(); const o={ms:Math.round(ms),left:RAG.parts.wants(99)}; for(const k in RAG.lib) o[k]=RAG.lib[k].map(e=>+e.h.toFixed(2)); return o; },[m,b0])));

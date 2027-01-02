@@ -1,6 +1,7 @@
 //! One man: what he makes of it all, where that takes him, and how he strikes. Ported from army.js, ranks.js and game.js.
 //! Men near you live every step in full (`full`). The rest decide about eight times a second (`far`) and glide in between (`carry_all`).
 use crate::base::*;
+use crate::cover;
 use crate::company::{each_of, opposite, place};
 use crate::event::{self as ev, tell};
 use crate::fight::*;
@@ -103,11 +104,12 @@ pub fn think(s: usize) {
             m.st.set(s, if w.charge(0) || w.advance.get() != 0.0 && now() > 4.0 && rk.is_none() || rk.is_some_and(|g| g.go.get() != 0.0) || td < close { ADV } else { HOLD });
         }
     }
+    m.cov.put(s, d.h.get() < 2.0 && m.td.at(s) > 9.0 && m.st.at(s) != FLEE && m.sp.at(s).abs() < 0.3 && cover::behind(s));
     if d.sweep.get() != 0.0 && m.st.at(s) == ADV && m.td.at(s) < 14.0 { shock(m.x.at(s), m.z.at(s), 15.0, 0.3, 3, 1 - side) }
     ponder(s);
 }
 /// The moment a man turns to run: those beside him see it.
-fn bolted(s: usize, g: Option<&Company>) {
+pub fn bolted(s: usize, g: Option<&Company>) {
     let m = &*M;
     if let Some(g) = g { if g.fh.get().is_nan() { g.fh.set(m.fh.at(s)) } let e = wrap(g.fh.get() - m.fh.at(s)); m.fh.add(s, e * 0.65) }
     let side = m.side.at(s);
@@ -120,7 +122,7 @@ fn bolted(s: usize, g: Option<&Company>) {
 fn ponder(s: usize) {
     let (m, w) = (&*M, wo());
     m.viaOn.set(s, 0);
-    if !m.far.on(s) && (w.pass.get() != 0.0 || w.redoubt.get() != 0.0) {
+    if !m.far.on(s) && w.gate.get() != 0.0 {
         let to = if m.st.at(s) == FLEE && !m.fh.at(s).is_nan() { Some((m.x.at(s) + sin(m.fh.at(s)) * 20.0, m.z.at(s) + cos(m.fh.at(s)) * 20.0)) }
             else if ranked(s).is_some_and(|g| g.side.get() == 0.0) && m.st.at(s) == HOLD { Some(place(s)) }
             else { aim(s).map(|t| (t.0, t.1)) };
@@ -234,8 +236,44 @@ fn steer(s: usize, t: Option<(f64, f64, i32)>, dd: f64, dt: f64, mut face: f64, 
         m.sd.ease(s, if u { 0.14 } else { 0.0 }, 1.0 - exp(-dt * 9.0));
         if u { v *= 0.72 }
     } else if m.sd.at(s) != 0.0 && lain(m.x.at(s), m.z.at(s)) == 0 { m.sd.set(s, m.sd.at(s) * 0.8) }
+    if m.dk.at(s) > now() || m.gl.at(s) > now() { (face, v) = sway(s, face, v) }
     if m.hv.at(s) > 0.0 { m.hv.add(s, -dt); if m.hv.at(s) <= 0.0 { let a = g.map_or(m.yaw.at(s), |g| g.hd.get()); shove(s, sin(a), cos(a), 1.9) } }
     (face, v)
+}
+/// A man who ducks your fire, or stares at you over a friend's body (ff.js).
+fn sway(s: usize, face: f64, v: f64) -> (f64, f64) {
+    let (m, w, t) = (&*M, wo(), now());
+    if m.dk.at(s) > t { return (face, if v > 0.0 { v * 0.3 } else { v }) }
+    if m.gl.at(s) > t && t > m.glA.at(s) && (m.td.at(s) > 3.5 || m.td.at(s) == 0.0) && m.st.at(s) != FLEE {
+        m.ls.set(s, 0.0);
+        let (x, z) = (w.px.get() - m.x.at(s), w.pz.get() - m.z.at(s));
+        return (atan2(x, z), if hyp(x, z) < 6.0 { -1.2 } else { 0.0 });
+    }
+    (face, v)
+}
+/// Nobody walks into your rifle. A man of yours with no enemy on him gives you an arm's length, and more in front where the gun is.
+fn give_way(s: usize, x: f64, z: f64, gap: f64, dt: f64) {
+    let (m, w) = (&*M, wo());
+    let h = m.kind(s).h.get();
+    let td = m.td.at(s);
+    if w.eye.get() == 0.0 || h > 4.0 || td < 2.2 && td != 0.0 { return }
+    let c = x * sin(w.yaw.get()) + z * cos(w.yaw.get());
+    let r = 0.85 + 0.65 * c.max(0.0);
+    if gap < r { shove(s, x, z, (r - gap) * 34.0 * dt * if h > 2.0 { 3.0 } else { 1.0 }) }
+}
+/// The edge of the field. A man who ran past it and has his nerve back walks in again.
+fn hem(s: usize, dt: f64) {
+    let m = &*M;
+    let flee = m.st.at(s) == FLEE;
+    let x = m.x.at(s);
+    let o = x.abs() - wo().lane.get() - if flee { 2.0 } else { 0.0 };
+    if o > 0.0 { let k = if flee { o } else { o.min((o - 2.2).max(dt * 2.5)) }; m.x.add(s, -(if x < 0.0 { -1.0 } else { 1.0 } * k)) }
+}
+/// How low he crouches, near or far.
+fn crouch(s: usize, more: f64) -> f64 {
+    let m = &*M;
+    if m.st.at(s) == COWER { return 0.95 }
+    (if m.dk.at(s) > now() && m.kind(s).h.get() < 2.0 { 0.82f64 } else { 0.0 }).max(cover::lowers(s)).max(m.flinch.at(s) * 0.6 + if m.st.at(s) == BALK { 0.16 } else { 0.0 } + braced(s) * 0.2 + more)
 }
 /// Front ranks with shields or long weapons set themselves when the enemy is close.
 fn braced(s: usize) -> f64 {
@@ -272,7 +310,7 @@ fn full(s: usize, dt: f64) {
     match m.st.at(s) {
         ADV => if shoots && d.spd.get() == 0.0 { face = atan2(dx, dz) } else if t.is_some() {
             let reach = d.reach.get() + if you && weak { 1.8 } else { 0.0 } + if you { 0.0 } else { tr * 0.6 };
-            if dd < reach * 0.92 || shoots && dd < d.rd.get() && dd > 11.0 && !charge { face = atan2(dx, dz) }
+            if dd < reach * 0.92 || shoots && dd < d.rd.get() && dd > 11.0 && !(m.blind.at(s) > now()) && !charge { face = atan2(dx, dz) }
             else { let mut a = atan2(dx, dz); if dd > 30.0 && cos(a - hd) > 0.35 { a = hd + sin(a - hd) * 0.35 } face = a; v = m.spd.at(s) * if dd < 18.0 { 1.25 } else { 1.0 } }
         },
         HOLD => {
@@ -317,13 +355,13 @@ fn full(s: usize, dt: f64) {
     });
     m.fr.set(s, fr as f64);
     m.fl.set(s, fl as f64);
-    let lane = w.lane.get() + if m.st.at(s) == FLEE { 2.0 } else { 0.0 };
-    m.x.set(s, clamp(m.x.at(s), -lane, lane));
+    hem(s, dt);
     if w.body.get() != 0.0 && w.apache.get() == 0.0 {
         let rr = r + if w.tank.get() != 0.0 { 2.3 } else { 0.5 };
         let (ex, ez) = (m.x.at(s) - w.px.get(), m.z.at(s) - w.pz.get());
         let l = hyp(ex, ez);
         if l < rr && l > 0.01 { m.x.set(s, w.px.get() + ex / l * rr); m.z.set(s, w.pz.get() + ez / l * rr) }
+        if side == 0 && l < 2.2 && l > 0.01 { give_way(s, ex / l, ez / l, l - r, dt) }
     }
     let y = ground_at(s);
     let y = y + climb(s, dt, v) + m.sd.at(s);
@@ -348,7 +386,7 @@ fn full(s: usize, dt: f64) {
         }
     }
     m.rcd.add(s, -dt);
-    if ready_to_fire(s, t.is_some(), dd) && da.abs() < 0.4 && !m.veerOn.on(s) && m.rally.at(s) <= 0.0 && (d.rng.get() != BALL || m.sp.at(s) < 0.7) { m.rcd.set(s, volley(s)); crate::shots::loose(s, t.unwrap().2, dd) }
+    if ready_to_fire(s, t.is_some(), dd) && da.abs() < 0.4 && !m.veerOn.on(s) && m.rally.at(s) <= 0.0 && (d.rng.get() != BALL || m.sp.at(s) < 0.7) { shoot(s, t.unwrap().2, dd, true) }
     // pose
     m.gv.set(s, m.sp.at(s) + if m.sp.at(s) < -0.1 { -0.8 } else { 0.8 } * m.ls.at(s));
     let ws = m.gv.at(s).abs();
@@ -356,8 +394,7 @@ fn full(s: usize, dt: f64) {
     m.stride.ease(s, (ws * 0.27).min(1.15), 0.15);
     m.atk.set(s, (m.atk.at(s) - dt * 3.2).max(0.0));
     let st = m.st.at(s);
-    let duck = if st == COWER { 0.95 } else { m.flinch.at(s) * 0.6 + if st == BALK { 0.16 } else { 0.0 } + braced(s) * 0.2 + if m.up.at(s) > 0.1 && v > 0.3 { 0.3 } else { 0.0 } };
-    m.cr.ease(s, duck, 1.0 - exp(-dt * 9.0));
+    m.cr.ease(s, crouch(s, if m.up.at(s) > 0.1 && v > 0.3 { 0.3 } else { 0.0 }), 1.0 - exp(-dt * 9.0));
     m.fear.ease(s, afraid(s), 1.0 - exp(-dt * 8.0));
     if w.broke(1) && side == 0 && st != FLEE { m.atk.set(s, 0.55 + 0.45 * sin(now() * 7.0 + m.seed.at(s) * 9.0)) }
 }
@@ -415,8 +452,7 @@ fn limp(s: usize, dt: f64) {
     m.x.add(s, sin(m.yaw.at(s)) * m.sp.at(s) * dt);
     m.z.add(s, cos(m.yaw.at(s)) * m.sp.at(s) * dt);
     slide(s, dt);
-    let l = wo().lane.get();
-    m.x.set(s, clamp(m.x.at(s), -l, l));
+    hem(s, dt);
     let y = ground_at(s);
     m.y.set(s, y + climb(s, dt, 0.0));
     if off_field(m.x.at(s), m.z.at(s)) { m.st.set(s, GONE); return }
@@ -520,7 +556,7 @@ fn far(s: usize) {
     } else if t.is_some() && (st == ADV || rk.is_some()) {
         face = atan2(dx, dz);
         let stop = reach * 0.8;
-        if shoots && rk.is_none() && dd < d.rd.get() && dd > 11.0 && !(m.side.at(s) == 0 && w.charge(0)) {}
+        if shoots && rk.is_none() && dd < d.rd.get() && dd > 11.0 && !(m.blind.at(s) > time) && !(m.side.at(s) == 0 && w.charge(0)) {}
         else if dd > stop { let v = (spd * if dd < 18.0 { 1.2 } else { 0.8 }).min(0.5 + (dd - stop) * 2.0); vx = dx / dd * v; vz = dz / dd * v }
         if dd < 4.0 { let (rx, rz) = room(s); vx += rx * 2.2; vz += rz * 2.2 }
     } else if st == HOLD {
@@ -542,14 +578,14 @@ fn far(s: usize) {
     }
     let lim = w.lane.get() + if st == FLEE { 2.0 } else { 0.0 };
     if m.x.at(s) > lim && vx > 0.0 || m.x.at(s) < -lim && vx < 0.0 { vx = 0.0 }
-    if m.x.at(s).abs() > lim { m.x.set(s, clamp(m.x.at(s), -lim, lim)) }
+    hem(s, e);
     if any_walls() && (vx != 0.0 || vz != 0.0) { climb(s, e, hyp(vx, vz)); } else if m.up.at(s) != 0.0 { m.up.set(s, (m.up.at(s) - e * 3.0).max(0.0)) }
     glide(s, lerp(m.mx.at(s), vx, 0.65), lerp(m.mz.at(s), vz, 0.65), face, most, next);
     m.sp.set(s, m.mx.at(s) * sy + m.mz.at(s) * cy);
     m.ls.set(s, (m.mx.at(s) * cy - m.mz.at(s) * sy).abs());
-    if ready_to_fire(s, t.is_some(), dd) && turn_by(atan2(dx, dz), m.yaw.at(s)).abs() < 0.4 && (d.rng.get() != BALL || m.sp.at(s).abs() < 0.7) { m.rcd.set(s, volley(s)); fire(s, q, dd) }
+    if ready_to_fire(s, t.is_some(), dd) && turn_by(atan2(dx, dz), m.yaw.at(s)).abs() < 0.4 && (d.rng.get() != BALL || m.sp.at(s).abs() < 0.7) { shoot(s, q, dd, false) }
     let st = m.st.at(s);
-    m.cr.ease(s, if st == COWER { 0.95 } else { m.flinch.at(s) * 0.6 + if st == BALK { 0.16 } else { 0.0 } + braced(s) * 0.2 }, 0.65);
+    m.cr.ease(s, crouch(s, 0.0), 0.65);
     m.fear.ease(s, afraid(s), 0.6);
     m.stride.ease(s, (m.gv.at(s).abs() * 0.27).min(1.15), 0.6);
     if m.atk.at(s) > 0.0 { m.mov.set(s, 1) }
@@ -620,6 +656,7 @@ fn carry_all(dt: f64) {
 }
 pub fn step(dt: f64) {
     let (m, w) = (&*M, wo());
+    crate::crew::step_guns();
     BEAT.set((BEAT.get() + 1) % 6);
     carry_all(dt);
     let (px, pz) = (w.px.get(), w.pz.get());
@@ -627,6 +664,7 @@ pub fn step(dt: f64) {
         if m.done.on(i) { continue }
         let st = m.st.at(i);
         if st == GONE || st == WAIT { continue }
+        if matches!(st, STAND | COWER) && m.gc.at(i) >= 0 { crate::crew::step(i, dt); continue }
         if m.far.on(i) && st != DEAD {
             slide(i, dt);
             if now() >= m.nx.at(i) { far(i) }

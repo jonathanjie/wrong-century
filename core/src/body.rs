@@ -13,7 +13,7 @@ pub const BONES: usize = 28;
 pub const ROW: usize = BONES * 12;
 /// Bodies that can move at once, and bodies that can lie where they fell with their pose kept.
 pub const LIVE: usize = 48;
-pub const ROWS: usize = 1024;
+pub const ROWS: usize = 864; // RING in ragdoll.js; the rows after it are its store of ways to lie
 const CLODS: usize = 90;
 const STAT: u32 = 1 << 15;
 const LOOSE: u32 = 1 << 14;

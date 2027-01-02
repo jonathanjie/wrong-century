@@ -25,6 +25,8 @@ fn field(land: i32) -> MutexGuard<'static, ()> {
     let w = wo();
     for c in [&w.alive, &w.play, &w.body, &w.melee, &w.shot, &w.ball, &w.mor0, &w.mor1] { c.set(1.0) }
     w.gfx.set(2.0); w.lane.set(200.0); w.pz.set(400.0); w.eye.set(1.7); w.time.set(0.0);
+    w.sea.set(f64::NAN);
+    for c in [&w.land, &w.gate, &w.span, &w.ff, &w.zeal]  { c.set(0.0) }
     for c in [&w.broke0, &w.broke1, &w.charge0, &w.charge1, &w.advance] { c.set(0.0) }
     g
 }
@@ -93,8 +95,11 @@ fn a_round_meets_the_men_in_its_way_in_order() {
     man(0, 1, 3.0, 15.0, 0.0);
     man(0, 0, 0.0, 15.0, 0.0);
     let mut hit = vec![];
-    near::ray_men([0.0, land::height(0.0, 10.0) + 1.2, 0.0], [0.0, 0.0, 1.0], 100.0, 1, &mut hit);
+    near::ray_men([0.0, land::height(0.0, 10.0) + 1.2, 0.0], [0.0, 0.0, 1.0], 100.0, false, &mut hit);
     assert_eq!(hit.iter().map(|h| h.0).collect::<Vec<_>>(), [b, a]);
+    hit.clear();
+    near::ray_men([0.0, land::height(0.0, 10.0) + 1.2, 0.0], [0.0, 0.0, 1.0], 100.0, true, &mut hit);
+    assert_eq!(hit.len(), 3); // his own man too, with friendly fire on
 }
 #[test]
 fn a_killed_man_is_dead_and_told_of_once() {
@@ -125,7 +130,7 @@ fn arrows_come_down() {
     let a = man(1, 0, 0.0, 0.0, 0.0);
     let t = man(0, 1, 0.0, 40.0, 0.0);
     near::build();
-    for _ in 0..30 { shots::loose(a, t as i32, 40.0) }
+    for _ in 0..30 { shots::loose(a, t as i32, 40.0, 1.45) }
     assert_eq!(shots::flying(), 30);
     for _ in 0..240 { shots::step(1.0 / 60.0) }
     assert!(shots::flying() <= 30);
@@ -234,4 +239,44 @@ fn men_taken_out_of_their_companies_go_on() {
         for _ in 0..12 { let s = rnd(count() as f64) as usize; M.g.set(s, -1); if t % 3 == 0 { M.row.set(s, -1) } if t % 2 == 0 && M.live(s) { M.rally.set(s, 3.0) } }
     }
     for i in 0..count() { assert!(M.x.at(i).is_finite() && M.nv.at(i).is_finite()) }
+}
+
+/// A wall of drums across x = -6 to 6 at this z, as high as this above the ground.
+fn fence(z: f64, h: f64) {
+    let rows: Vec<f64> = (-12..=12).flat_map(|i| { let x = i as f64 * 0.5; [x, z, 0.4, land::height(x, z) + h, 0.0] }).collect();
+    land::set_walls(&rows);
+}
+#[test]
+fn a_wall_stops_a_shot_from_either_side() {
+    let _g = field(0);
+    fence(10.0, 2.6);
+    for (a, b) in [(2.0, 18.0), (18.0, 2.0)] {
+        let y = land::height(0.0, 10.0) + 1.4;
+        assert!(cover::hit(0.0, y, a, 0.0, y, b, 0.0, 0.0) >= 0.0);
+        assert!(cover::hit(0.0, y + 3.0, a, 0.0, y + 3.0, b, 0.0, 0.0) < 0.0);
+        assert!(cover::hit(20.0, y, a, 20.0, y, b, 0.0, 0.0) < 0.0);
+    }
+    clear();
+    land::set_walls(&[]);
+    assert!(cover::hit(0.0, land::height(0.0, 10.0) + 1.4, 2.0, 0.0, land::height(0.0, 10.0) + 1.4, 18.0, 0.0, 0.0) < 0.0, "the wall of the last battle is gone");
+}
+#[test]
+fn a_gun_falls_silent_with_its_last_gunner() {
+    let _g = field(0);
+    let d = &KINDS[3];
+    for (c, v) in [(&d.hp, 30.0), (&d.h, 1.3), (&d.r, 1.0), (&d.gun, 1.0), (&d.rng, SHELL), (&d.rd, 200.0), (&d.rcd, 9.0), (&d.spd, 0.0), (&d.mz, 1.45), (&d.wreck, 4.0)] { c.set(v) }
+    let gun = man(3, 1, 0.0, 0.0, 0.0);
+    let crew: Vec<usize> = (0..3).map(|i| { let q = man(0, 1, i as f64 - 1.0, -1.5, 0.0); M.gc.set(q, gun as i32); q }).collect();
+    crew::join();
+    M.cn.set(gun, 3.0);
+    near::build();
+    assert_eq!(crew::serving(gun), 3);
+    let full = crew::pace(gun);
+    fight::kill(crew[0], &fight::Blow::from(1.0));
+    assert_eq!(crew::serving(gun), 2);
+    assert!(crew::pace(gun) > full);
+    for q in &crew[1..] { fight::kill(*q, &fight::Blow::from(1.0)) }
+    assert_eq!(crew::serving(gun), 0);
+    assert!(!M.live(gun));
+    assert_eq!(M.kind.at(gun), 4, "it has become its wreck");
 }
