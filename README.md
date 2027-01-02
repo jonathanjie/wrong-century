@@ -81,7 +81,7 @@ Be found and the army comes at night, from behind the tents, with torches in fro
 - The inner wall was about 12 m high and 5 m thick with brick bands through the limestone and towers of 15 to 20 m, the outer wall about 8.5 m, and the moat about 20 m wide. Where the guns had broken the outer wall, Giustiniani's men raised a stockade of stakes, earth, hides and barrels. Defenders did slip out at night to clear the moat.
 - Mehmed's tent was red and gold and stood near this gate. Karadja Pasha commanded the European troops; he did not die that night, and nobody destroyed the gun.
 - Invented: the postern in the stockade at this spot, the routes of the watch, the horns, the ladder yard, and everything you do there. The assault of 29 May began some hours before sunrise; here it waits for first light if you get home.
-- Shortened to fit: the open ground in front of the moat. Moved together: the camp, its powder and its horses. About 470 defenders and 1,300 attackers stand for some 7,000 to 8,000 defenders and 50,000 to 100,000 besiegers.
+- Shortened to fit: the open ground in front of the moat. Moved together: the camp, its powder and its horses. About 470 defenders and 1,400 attackers stand for some 7,000 to 8,000 defenders and 50,000 to 100,000 besiegers.
 
 Sources: Wikipedia, [Fall of Constantinople](https://en.wikipedia.org/wiki/Fall_of_Constantinople), [Walls of Constantinople](https://en.wikipedia.org/wiki/Walls_of_Constantinople) and [Basilic (cannon)](https://en.wikipedia.org/wiki/Basilic_(cannon)); Roger Crowley, *1453: The Holy War for Constantinople*. Nothing was copied from them and no new assets were downloaded: walls, tents, guns, sky and moon are drawn by the code.
 
