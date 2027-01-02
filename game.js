@@ -173,7 +173,10 @@ function placeCamera(dt){
     const g=vm[kitId]; g.visible=P.alive; gunPose(g,v,dt); MELEE.pose(g,dt); }
   else { const ap=kitId==='apache',q=clamp(P.ads,0,1),z=q*q*(3-2*q),back=ap?15:11.5,up=ap?7.4:5.6,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),pb=Math.cos(P.pitch*.5);
     // From behind: high enough that your own machine stays below the crosshair. Aiming: through the gunner's sight, on the turret roof or in the nose, with nothing of yours in the way.
-    camera.position.set(P.x-sy*back*pb-cy*(ap?0:1.4),P.y+up-P.pitch*back*.55,P.z-cy*back*pb+sy*(ap?0:1.4)); camera.position.y=Math.max(camera.position.y,H(camera.position.x,camera.position.z)+1);
+    camera.position.set(P.x-sy*back*pb-cy*(ap?0:1.4),P.y+up-P.pitch*back*.55,P.z-cy*back*pb+sy*(ap?0:1.4));
+    if(ap&&P.pitch<-.18){ // looking down, swing up and over it, or nose and rotor would cover what is below
+      const t=Math.min(1,(-.18-P.pitch)/.27),s=t*t*(3-2*t),dn=Math.sin(-P.pitch),c=Math.cos(P.pitch),h=6.3+2.9*(dn-.18),b=15*c-h*dn; camera.position.lerp(tv.set(P.x-sy*b,P.y+15*dn+h*c,P.z-cy*b),s); }
+    camera.position.y=Math.max(camera.position.y,H(camera.position.x,camera.position.z)+1);
     const e=ap?4.5:.9; tv.set(P.x+sy*e,P.y+(ap?Math.sin(time*1.3)*.15-.1:2.95),P.z+cy*e); camera.position.lerp(tv,z); if(sighted()) (ap?heli:tank).g.visible=false;
     tv.copy(camera.position).add(d); camera.lookAt(tv); const k=1-z*.72; camera.rotateZ(j()*.02*k); camera.rotateX(j()*.015*k); headKnock(); fov=lerp(fov,24,z); }
   if(innerWidth<innerHeight) fov=Math.min(92,fov+14); if(Math.abs(camera.fov-fov)>.05){ camera.fov=fov; camera.updateProjectionMatrix(); }
