@@ -24,7 +24,7 @@ const CREW=(()=>{
     else at.duck=left<.9||t<.4?.6:.12;
     return at; }
   function step(q,i,dt){ const s=q.gc; q.cd-=dt; q.th-=dt; q.flinch=Math.max(0,q.flinch-dt*1.3);
-    if(q.th<0){ q.th=rnd(.45,.7); q.nv=clamp(q.nv+.075*q.disc*(.5+.5*army[q.side].mor),0,1); const e=nearFoe(q,2); q.td=e?Math.hypot(e.x-q.x,e.z-q.z):99; if(e&&q.td<3) q.nv-=.3; if(army[q.side].broke||q.nv<.13){ q.st='flee'; q.fh=q.hd+Math.PI+rnd(-.5,.5); q.g=null; bolted(q); if(q.side){ stats.fled++; } lost(q); return; } q.st=q.nv<.32?'cower':'stand'; }
+    if(q.th<0){ q.th=rnd(.45,.7); q.nv=clamp(q.nv+.075*q.disc*(.5+.5*army[q.side].mor),0,q.top); const e=nearFoe(q,2); q.td=e?Math.hypot(e.x-q.x,e.z-q.z):99; if(e&&q.td<3) q.nv-=.3; if(army[q.side].broke||q.nv<.13){ q.st='flee'; q.fh=q.hd+Math.PI+rnd(-.5,.5); q.g=null; bolted(q); if(q.side){ stats.fled++; } lost(q); return; } q.st=q.nv<.32?'cower':'stand'; }
     const c=Math.cos(s.yaw),n=Math.sin(s.yaw),w=task(s,q),tx=s.x+c*w.x+n*w.z,tz=s.z-n*w.x+c*w.z,ex=tx-q.x,ez=tz-q.z,l=Math.hypot(ex,ez); let v=0,face=s.yaw+w.a;
     if(q.st==='stand'&&q.flinch<.45&&l>.12){ v=Math.min(l>1.2?2.7:1.5,l*3.2); /* not through the barrel */ let mx=ex/l,mz=ez/l; const gx=q.x-s.x,gz=q.z-s.z,a=gx*n+gz*c,b=gx*c-gz*n; if(Math.abs(a)<2.3&&Math.abs(b)<1.0&&!s.d.bed&&(a-w.z)*0===0){ const k=(1.0-Math.abs(b))*1.6*(Math.sign(b)||1); mx+=c*k; mz-=n*k; } const m=Math.hypot(mx,mz)||1; q.x+=mx/m*v*dt; q.z+=mz/m*v*dt; if(l>.5) face=Math.atan2(mx,mz); }
     const at0=l<.5&&v<1; q.yaw+=clamp(turnBy(face,q.yaw),-dt*6,dt*6); q.sp=lerp(q.sp,v,1-Math.exp(-dt*7)); q.gv=q.sp; slide(q,dt); q.y=H(q.x,q.z);

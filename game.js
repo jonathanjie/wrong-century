@@ -5,7 +5,7 @@ let men=[],types={},waves=[],shots=[],shells=[],timers=[],boss=null,stats,army,P
 const keys={},m4=new THREE.Matrix4(),col=new THREE.Color();
 
 /* ---------- soldiers ---------- */
-function soldier(u,side,x,z,yaw,w,as){ if(!as) u=dressed(u); const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0,far:false,nx:0,nl:0,mx:0,my:0,mz:0,wy:0,pv:0,gv:0,level:false,mov:true,g:null,row:-1,col:0,jx:0,jz:0,td:99,pd:99,flinch:0,turn:0,ls:0,up:0,sd:0,hv:0,kx:0,kz:0,rear:0,rally:0,veer:null,via:null,set:false,shf:false,off:0,stood:0,ran:0,lostCo:0,out:0,hot:0,hitAt:undefined,shotAt:undefined,fh:undefined,done:false,air:false,rag:undefined,an:null,prow:undefined,chg:0,bg:null,side2:false}; }
+function soldier(u,side,x,z,yaw,w,as){ if(!as) u=dressed(u); const d=UNITS[u]; return {u,d,side,x,y:0,z,hx:x,hz:z,yaw,hd:yaw,hp:d.hp,nv:1,disc:d.disc*rnd(.8,1.2),st:'wait',top:1,ph:rnd(6.28),sp:0,stride:0,atk:0,cr:0,fear:0,cd:rnd(d.cd),rcd:rnd(1,d.rng?.cd||1),th:rnd(.6),tg:null,seed:Math.random(),sc:rnd(.95,1.06),spd:d.spd*rnd(.9,1.12),w,hold:!!w?.hold,pitch:0,roll:0,vx:0,vy:0,vz:0,dt:0,fl:0,fr:0,far:false,nx:0,nl:0,mx:0,my:0,mz:0,wy:0,pv:0,gv:0,level:false,mov:true,g:null,row:-1,col:0,jx:0,jz:0,td:99,pd:99,flinch:0,turn:0,ls:0,up:0,sd:0,hv:0,kx:0,kz:0,rear:0,rally:0,veer:null,via:null,set:false,shf:false,off:0,stood:0,ran:0,lostCo:0,out:0,hot:0,hitAt:undefined,shotAt:undefined,fh:undefined,done:false,air:false,rag:undefined,an:null,prow:undefined,chg:0,bg:null,lead:null,aide:null,heard:-1,side2:false}; }
 function loadBattle(b){
   battle=b; if(mode==='play') AUTO.next(); PERF.fewer(); ORD=orders(b); setSky(b.sky); setLand(b); clearMarks(); men=[]; dressed.n={}; waves=ORD.waves; shots=[]; shells=[]; timers=[]; boss=null; time=0; gridF=1; grid.fill(-1); crest=0; stabT=0; roll=0; cenT=0; slow=1; concuss=0; shake=0;
   tracers.length=0;
@@ -13,6 +13,7 @@ function loadBattle(b){
   PERF.clear(); types={};
   enlist(); held=men.reduce((n,s)=>n+(s.side&&s.st!=='wait'?1:0),0);
   const bd=b.boss; if(bd){ const a=(bd.a||0)*Math.PI/180,W=waves.reduce((p,w)=>Math.abs(w.t-bd.t)<Math.abs(p.t-bd.t)?w:p,waves[0]),c=GR.filter(g=>g.w===W),x=Math.sin(a)*bd.d,z=Math.cos(a)*bd.d; let by=null; for(const g of c) if(!by||Math.hypot(g.x-x,g.z-z)<Math.hypot(by.x-x,by.z-z)) by=g; boss=soldier(bd.u,1,by?by.x-Math.sin(by.hd)*(by.dep+7):x,by?by.z-Math.cos(by.hd)*(by.dep+7):z,by?by.hd:a+Math.PI,W); boss.boss=bd.name; boss.bg=by; boss.st='stand'; boss.far=true; boss.y=H(boss.x,boss.z); men.push(boss); }
+  MORALE.muster();
   const us=new Set(men.map(s=>s.u)); for(const u of[...us]) if(UNITS[u].gun) us.add(u+'_x'); HORDE.load(us); // bodies for every kind of soldier who will come; more men may join at any time
   clearFeel(); RAG.reset(); ANIM.reset(); army=[{n:men.filter(s=>!s.side&&!s.out).length,mor:1,hab:{},broke:false},{n:men.filter(s=>s.side&&!s.out).length,mor:1,hab:{},broke:false}];
   stats={kills:0,fled:0,shots:0,hits:0,best:0,boss:false,head:0,ff:0,zeal:0}; for(const w of waves) if(w.t<=0) arrive(w);
@@ -21,8 +22,8 @@ function arrive(w){ w.done=true; if(w.late){ for(const c of GR) if(c.w===w){ c.o
 const live=s=>s.st!=='dead'&&s.st!=='hurt'&&s.st!=='gone'&&s.st!=='wait';
 
 // Nerve. Everything loud, bright or impossible costs nerve. The first time is the worst; armies slowly get used to it.
-const bond=s=>s.row>=0&&s.g&&s.g.on?.5:1; // shoulder to shoulder, men bear more
-function shock(x,z,r,amt,kind,who){ startle(x,z,Math.min(34,r*.6),kind); for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72*bond(s); s.nv-=k; if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) wail(Math.hypot(s.x-P.x,s.z-P.z),false,s.x,s.z); } } }
+const bond=s=>s.row>=0&&s.g&&s.g.on?MORALE.share(s):1; // shoulder to shoulder, men bear more
+function shock(x,z,r,amt,kind,who){ startle(x,z,Math.min(34,r*.6),kind); for(let side=0;side<2;side++){ if(who!==undefined&&who!==side) continue; const A=army[side],h=A.hab[kind]||0,f=(side?1:kind==='gun'?.14:.5)/(1+h); A.hab[kind]=Math.min(2.4,h+.012*amt*(kind==='gun'?1:6)); for(const s of men){ if(s.side!==side||!live(s)) continue; const d=Math.hypot(s.x-x,s.z-z); if(d>r) continue; const k=amt*f*(1-d/r)*(1.2-s.disc)*.72*bond(s); s.nv-=k; if(k>.22) MORALE.blasted(s,k); if(k>.1) s.flinch=Math.max(s.flinch||0,Math.min(1,k*2.2)); if(k>.28&&Math.random()<.12&&Snd.ctx) wail(Math.hypot(s.x-P.x,s.z-P.z),false,s.x,s.z); } } }
 function kill(s,o={}){
   if(s.st==='dead') return; s.was=s.st; s.st='dead'; s.dt=0; const byP=o.p; s.fall=o.v?0:(o.dir!==undefined?o.dir:rnd(6.28)); s.spin=rnd(-7,7); s.twist=rnd(-.5,.5); s.pose=[rnd(6.28),rnd(.3,1.1),rnd(0,.8),rnd(0,.5),rnd(0,.9)]; if(o.v){ [s.vx,s.vy,s.vz]=o.v; s.air=true; }
   const y0=s.y; const d=Math.hypot(s.x-P.x,s.z-P.z); if((byP||o.v||d<30)&&RAG.take(s,o)){ s.air=false; s.done=true; }
@@ -36,8 +37,8 @@ function silence(s,o){ const v=o.v,bed=s.d.bed; s.u+='_x'; s.d=UNITS[s.u]; s.air
   for(const q of s.hands||[]){ if(q.gc!==s) continue; q.gc=null; if(!live(q)) continue; if(!v||Math.hypot(q.x-s.x,q.z-s.z)>s.d.r+1||Math.random()<.45){ q.nv=0; q.flinch=1; } else { tally(q,o); kill(q,v?{v:[v[0]+rnd(-2,2),v[1]*rnd(.6,1.2),v[2]+rnd(-2,2)]}:{dir:rnd(6.28)}); } } }
 // With thousands on the field more men cry out than an ear can tell apart. Those near you are heard, of the rest a few.
 let cryT=0; function wail(d,big,x,z){ if(cryT>time) cryT=0; if(time-cryT<(d<25?.1:.4)) return; cryT=time; Snd.cry(d,big,x,z); }
-function tally(s,o){ const byP=o.p; if(byP&&!s.side) OWN.felled(s);
-  if(s.side){ if(byP){ stats.kills++; stats.zeal=Math.min(1,stats.zeal+.05); P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s.boss){ stats.boss=byP||stats.boss; HUD.note('boss'); shock(s.x,s.z,400,.75,'boss',1); Snd.horn(74); } }
+function tally(s,o){ const byP=o.p; if(byP&&!s.side) OWN.felled(s); if(s.lead) MORALE.fell(s,o);
+  if(s.side){ if(byP){ stats.kills++; stats.zeal=Math.min(1,stats.zeal+.05); P.streak=(P.streakT>0?P.streak:0)+1; P.streakT=1.2; } if(s===boss) stats.boss=byP||stats.boss; }
 }
 function hurt(s,dmg,o){ if(!hittable(s)) return false; s.hp-=dmg; s.nv-=.12*(1.2-s.disc); if(s.hp<=0){ if(!maim(s,o)) kill(s,o); else if(s.gc) CREW.lost(s,o); return true; } return false; }
 
@@ -119,7 +120,7 @@ function nearest(x,z,r,side){ let b=null,bd=r*r; const cx=gi(x),cz=gi(z); for(le
 // grenades and small shells take several. d: metres from its body, r: size of the blast.
 const tough=(s,d,r,small)=>{ const gun=s.d.gun; if(!gun&&s.d.h<=4) return 1; if(small) return gun?.25:1; const on=d<.6; return r>=5?(on?8:gun?.15:1):gun?(on?.12:.04):on?.9:.45; };
 // side: whom it is aimed at (1 enemy, 0 yours); with friendly fire on it hurts anyone. ai: fired by a soldier, not by you. Fear spreads much wider than the blast.
-function burst(x,y,z,r,pow=1,side=1,small,ai,impactSound){ let n=0; RAG.blast(x,y,z,r,small); for(const s of men){ if(s.side!==side&&!OWN.on()||!hittable(s)) continue; const dx=s.x-x,dz=s.z-z,dy=Math.max(0,Math.abs(s.y+s.d.h/2-y)-s.d.h/2),d=Math.hypot(dx,dz,dy)-s.d.r*.7; if(d>(s.side===side?r:r*.66)) continue; const k=1-Math.max(0,d)/r,shut=COV.hit(x,y+.5,z,s.x,s.y+s.d.h*.6,s.z,.5,.3)>=0?.2:1, /* a wall takes most of it */ l=Math.hypot(dx,dz)||1; if(s.gc&&d>.5&&Math.random()<(small?.3:1.15-k)){ s.flinch=1; s.nv-=.16; continue; } /* barrel, wheels and carriage stand between a gunner and many a splinter */ const f=(3+10*k)*Math.min(1.3,r/6)/(s.d.h>2?2.2:1); if(hurt(s,(small?5:14)*pow*shut*(.25+k)*tough(s,d,r,small)*(!s.side&&s.cr>.6?.3:1),{p:side===1&&!ai,v:[dx/l*f+rnd(-1,1),rnd(3,6)*(.5+k)*Math.min(1.35,r/5)/(s.d.h>2?1.8:1),dz/l*f+rnd(-1,1)]})&&s.side===side) n++; }
+function burst(x,y,z,r,pow=1,side=1,small,ai,impactSound){ let n=0; RAG.blast(x,y,z,r,small); for(const s of men){ if(s.side!==side&&!OWN.on()||!hittable(s)) continue; const dx=s.x-x,dz=s.z-z,dy=Math.max(0,Math.abs(s.y+s.d.h/2-y)-s.d.h/2),d=Math.hypot(dx,dz,dy)-s.d.r*.7; if(d>(s.side===side?r:r*.66)) continue; const k=1-Math.max(0,d)/r,shut=COV.hit(x,y+.5,z,s.x,s.y+s.d.h*.6,s.z,.5,.3)>=0?.2:1, /* a wall takes most of it */ l=Math.hypot(dx,dz)||1; if(s.gc&&d>.5&&Math.random()<(small?.3:1.15-k)){ s.flinch=1; s.nv-=.16; continue; } /* barrel, wheels and carriage stand between a gunner and many a splinter */ const f=(3+10*k)*Math.min(1.3,r/6)/(s.d.h>2?2.2:1); if(hurt(s,(small?5:14)*pow*shut*(.25+k)*tough(s,d,r,small)*(!s.side&&s.cr>.6?.3:1)*(ai&&s.lead?.35:1),{p:side===1&&!ai,v:[dx/l*f+rnd(-1,1),rnd(3,6)*(.5+k)*Math.min(1.35,r/5)/(s.d.h>2?1.8:1),dz/l*f+rnd(-1,1)]})&&s.side===side) n++; }
   if(side===1&&!ai){ stats.best=Math.max(stats.best,n); if(n) P.hitT=.18; } shock(x,z,small?14:r*6+12,small?.16:.95,small?'gun':'blast');
   const q=small?.35:Math.min(1.6,r/6),D=Math.hypot(x-P.x,y-P.y,z-P.z),g=H(x,z);
   if(small){ flashAt(x,y+.1,z,rnd(1.1,1.7),.05,5); for(let i=0;i<2;i++) puff(x+rnd(-1,1)*q,y+rnd(.2,1.4)*q,z+rnd(-1,1)*q,rnd(-5,5)*q,rnd(1,8)*q,rnd(-5,5)*q,{c:[7,2.6,.5],s:rnd(1.6,3)*q,gr:5*q,l:rnd(.12,.28),a:.95,cool:6,k:3}); for(let i=0;i<5;i++){ const a=rnd(6.28),v=rnd(2,13)*q; puff(x,g+.3,z,Math.cos(a)*v,rnd(3,17)*q,Math.sin(a)*v,{c:DUST().map(c=>c*.7),s:rnd(.3,1.4)*q,gr:1.6*q,l:rnd(.4,1),a:.8,g:13,k:.7}); } }
@@ -221,7 +222,7 @@ function stepBattle(dt){ time+=dt; buildGrid(); stepRanks(dt); stepMen(dt); for(
      if(k&&st!=='flee'&&st!=='wait'){ if(s.w&&s.w.done) lv++; up++; } }
     for(const k of[0,1]){ army[k].mor=clamp(v[k]/army[k].n,0,1); army[k].live=c[k]; } if(mode==='play') Snd.field(near,army[1].broke,horse); for(const w of waves) if(w.done) all+=w.n;
     const nw=waves.find(w=>!w.done&&!w.late); if(nw&&(time>=nw.t||time>20&&lv<all*.3)) arrive(nw); const fresh=waves.find(w=>!w.done&&w.late); if(fresh&&time>=fresh.t&&time-crest>(LANE()<60?8:5)&&up<held*.72){ crest=time; arrive(fresh); } }
-  if(mode==='play'){ const B0=battle.nerve||BREAK,e=clamp((army[1].mor-B0[1])/(1-B0[1]),0,1),a=clamp((army[0].mor-B0[0])/(1-B0[0]),0,1); army[1].bar=e; army[0].bar=a; if(!army[0].charge&&e<.42&&a>.15){ army[0].charge=true; HUD.note('up'); Snd.horn(165); for(const s of men) if(!s.side&&live(s)) s.nv=1; }
+  if(mode==='play'){ const B0=battle.nerve||BREAK,e=clamp((army[1].mor-B0[1])/(1-B0[1]),0,1),a=clamp((army[0].mor-B0[0])/(1-B0[0]),0,1); army[1].bar=e; army[0].bar=a; if(!army[0].charge&&e<.42&&a>.15){ army[0].charge=true; HUD.note('up'); Snd.horn(165); for(const s of men) if(!s.side&&live(s)) s.nv=s.top; }
     if(!army[1].broke&&!army[0].broke){ if(e<=0) { army[1].broke=true; for(const w of waves) if(!w.done)w.done=true; end(true); } else if(a<=0){ army[0].broke=true; end(false,OWN.why()); } }
   }
 }

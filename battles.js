@@ -7,14 +7,14 @@
 //   msg = worth a warning when they set off, till = the second at which those who hold come on after all.
 // allies only: res = reserve, which steps in where the line breaks, go = the second at which the line sets off (with advance),
 //   least = never fewer than this, however small the machine.
-// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` the same for small machines.
+// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` or `medium` the same again for that picture quality, one number or one for each kit.
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,medium:{marine:.72},low:{tank:.7,apache:.68}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
-  allies:[{u:'hoplite',n:280,c:2,w:17,d:7},{u:'hoplite',n:320,c:2,w:17,d:-12,res:1},{u:'hoplite',n:300,c:2,w:17,a:180,d:44}],
+  allies:[{u:'hoplite',n:200,least:72,c:2,w:17,d:7},{u:'hoplite',n:210,least:76,c:2,w:17,d:-12,res:1},{u:'hoplite',n:200,least:72,c:2,w:17,a:180,d:44}],
   waves:[{t:0,u:'persian',n:560,c:2,w:17,d:58},{t:8,u:'persian',n:560,c:2,w:17,d:86},{t:20,u:'parcher',n:280,c:2,w:17,d:114,msg:'Their arrows will blot out the sun'},
     {t:35,u:'persian',n:560,c:2,w:17,d:132},{t:75,u:'immortal',n:440,c:2,w:17,a:180,d:190,msg:'Betrayed! The Immortals are behind you'},
     {t:58,u:'persian',n:560,c:2,w:17,d:160},{t:95,u:'immortal',n:440,c:2,w:17,d:187},{t:125,u:'persian',n:420,c:2,w:17,d:210},{t:150,u:'immortal',n:360,c:2,w:17,d:232,msg:'The last of the Immortals'}],
@@ -23,7 +23,7 @@ const BATTLES = [
   win:['Xerxes cancels Greece','The Great King went home and told everyone the weather was bad. The 300 retired to Sparta, where they complained about the noise for forty years. Herodotus wrote it all down and nobody believed a word.'],
   lose:['The pass falls','Go tell the Spartans, stranger passing by, that the one with the strange helmet ran out of luck.'] },
 { id:'heraclea', name:'Heraclea', year:'280 BC', place:'Lucania, Italy', side:'the Romans', foe:'Epirus',
-  terrain:'plain', sky:'noon',
+  terrain:'plain', sky:'noon', even:{marine:.83,gunner:.95,medium:{marine:.88,gunner:.9}},
   fact:'Rome met war elephants for the first time when King Pyrrhus brought about twenty of them to Italy. Roman horses bolted and the line broke. Pyrrhus won, at a price that gave us the phrase.',
   goal:'Drop the elephants before they reach the line.',
   allies:[{u:'legionary',n:1140,c:6,w:28,d:6},{u:'legionary',n:700,c:5,w:28,d:-15,res:1},{u:'legionary',n:320,c:3,w:28,d:-34,res:1}],
@@ -48,7 +48,7 @@ const BATTLES = [
   win:['Hannibal reconsiders','Military academies now teach Cannae as the classic example of surrounding the wrong man. Rome named a month after you. Nobody can pronounce it.'],
   lose:['The ring closes','Hannibal got his masterpiece, with one extra helmet in the trophy pile that no scholar has ever been able to explain.'] },
 { id:'hastings', name:'Hastings', year:'1066', place:'Senlac Hill, England', side:'the English', foe:'the Normans',
-  terrain:'hill', sky:'overcast',
+  terrain:'hill', sky:'overcast', even:{marine:.88},
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',
   goal:'Keep the shield wall on the hill alive.',
   allies:[{u:'huscarl',n:1260,c:6,w:30,d:-6},{u:'huscarl',n:600,c:4,w:28,d:-26,res:1}],
@@ -59,10 +59,10 @@ const BATTLES = [
   win:['England keeps its spelling','Harold died in bed at 81, both eyes intact. English never picked up ten thousand French words, so this page is being shown to you in a wordbook that got out of hand.'],
   lose:['William conquers','The tapestry has a strange figure near the end, in green, holding what scholars insist is a crossbow.'] },
 { id:'agincourt', name:'Agincourt', year:'1415', place:'Artois, France', side:'the French', foe:'the English',
-  terrain:'woods', sky:'rain',
+  terrain:'woods', sky:'rain', even:{marine:.77,gunner:.87,tank:.9,apache:.9,low:1.15},
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
-  allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
+  allies:[{u:'manatarms',n:730,c:4,w:18,d:2},{u:'manatarms',n:730,c:4,w:18,d:-24},{u:'manatarms',n:660,c:4,w:18,d:-50}], advance:1, stakes:1,
   waves:[{t:0,u:'longbow',n:400,c:2,w:11,x:34,d:84,hold:1},{t:0,u:'longbow',n:400,c:2,w:11,x:-34,d:84,hold:1},{t:0,u:'english',n:400,c:2,w:10,d:82,hold:1},
     {t:58,u:'english',n:600,c:3,w:26,d:112,msg:'Henry sends in his reserve'},{t:104,u:'longbow',n:310,c:2,w:30,d:130,msg:'The archers pick up their axes'},{t:143,u:'english',n:500,c:3,w:26,d:150}],
   boss:{name:'Henry V',t:58,a:0,d:125,u:'henry'},
@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.56,gunner:.85,tank:.85,low:1.15},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.66,gunner:.9,tank:.85,low:1.25},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.78,gunner:.9},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.78,gunner:.9,low:1.15},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
@@ -107,7 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{gunner:.9,apache:.9}, // they will be called off long before half are down; the men at the wall have nowhere better to be
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:1.12,gunner:.9,apache:.9,medium:{marine:.93},low:{apache:.8}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
