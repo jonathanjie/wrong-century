@@ -4,7 +4,7 @@
 // so no lamp is added to the scene and nothing else changes colour.
 const HERO=(()=>{
   const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-  const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshLambertMaterial({color:0x8a8a8a,transparent:true,depthWrite:false,alphaTest:.02,side:2});
+  const body=new THREE.MeshStandardMaterial({roughness:1,metalness:1,side:THREE.DoubleSide,shadowSide:THREE.BackSide}), skin=new THREE.MeshStandardMaterial({roughness:1,metalness:1}), lash=new THREE.MeshLambertMaterial({color:0x8a8a8a,transparent:true,depthWrite:false,alphaTest:.02,side:2});
   const look=m=>{ m.normalScale.set(1,1); m.aoMapIntensity=1; }; [body,skin].forEach(look); /* lashes are plain: a shine on them reads as pale paint on the lids */ lash.name='lash';
   let env=null,lit='';
   const mats=()=>({body:body.clone(),skin:skin.clone(),lash:lash.clone()});

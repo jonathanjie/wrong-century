@@ -53,18 +53,18 @@ def legs(p,S,foot,toe,pole):
 def m4():
     d=np.load('m4.npz'); G=d['V']*[-1,1,-1]; return G,d['N']*[-1,1,-1],d['U'],d['T']
 def marine():
-    p=Pose(); p.loc.update({'root':ry(D(-4)),'spine05':rz(D(-1.5))@ry(D(3)),'spine03':rx(D(3))@rz(D(2)),'spine02':rx(D(2)),'spine01':rx(D(1)),'neck01':rx(D(-3))@ry(D(5)),'neck02':ry(D(5)),'head':rx(D(-1))@ry(D(6))@rz(D(-2)),'clavicle.R':rz(D(-1.5))@ry(D(8)),'clavicle.L':ry(D(-16))}); p.off['root']=np.array([-.025,-.012,.0]); p.solve()
+    p=Pose(); p.loc.update({'root':ry(D(-4)),'spine05':rz(D(-1.5))@ry(D(3)),'spine03':rx(D(3))@rz(D(2)),'spine02':rx(D(2)),'spine01':rx(D(1)),'neck01':rx(D(-3))@ry(D(5)),'neck02':ry(D(5)),'head':rx(D(-1))@ry(D(6))@rz(D(-2)),'clavicle.R':ry(D(-0.0))@rz(D(-2.6))@rz(D(-1.5))@ry(D(8)),'clavicle.L':ry(D(1.0))@ry(D(-16))}); p.off['root']=np.array([-.025,-.012,.0]); p.solve()
     legs(p,'LR',[(.165,.078,.10),(-.135,.078,-.07)],[24,-16],{'L':(.35,0,1),'R':(-.25,0,1)})
-    w=Weapon((-.172,1.432,.145),(.53,-.53,.61),(.15,.8,.5),(0,.005,-.318)); G,N,U,T=m4(); p.w=w; from gun import launcher; from solid import merge; HV,HT=merge((w(G),T),*[(w(v),t) for v,t in launcher()]); h=bvh(HV,HT)
-    p.hand('R',w((-.008,-.05,-.116)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-.8,-.9,-.35),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
-    p.hand('L',w((.004,-.079,.262)),w.d((-.8,.0,.6)),w.d((.12,1,0)),(.8,-1,-.1),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    w=Weapon((-0.239,1.391,0.161),(0.499,-0.348,0.587),(-0.061,0.8,0.5),(0,.005,-.318)); G,N,U,T=m4(); p.w=w; from gun import launcher; from solid import merge; HV,HT=merge((w(G),T),*[(w(v),t) for v,t in launcher()]); h=bvh(HV,HT)
+    p.hand('R',w((-.008,-.05,-.116)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-0.561,-1.077,-0.375),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    p.hand('L',w((.004,-.079,.262)),w.d((-.8,.0,.6)),w.d((.12,1,0)),(0.453,-1.02,-0.312),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
     return p,[(HV,HT,(.18,.18,.19))]
 def gunner():
-    p=Pose(); p.loc.update({'root':ry(D(3)),'spine05':rz(D(1.5))@ry(D(-2)),'spine03':rx(D(1))@rz(D(-2)),'spine02':rx(D(1))@ry(D(-3)),'spine01':rx(D(1)),'neck01':rx(D(-2))@ry(D(6)),'neck02':ry(D(6)),'head':rx(D(1))@ry(D(8))@rz(D(2)),'clavicle.R':ry(D(4)),'clavicle.L':ry(D(-12))@rz(D(-2))}); p.off['root']=np.array([.02,-.014,0]); p.solve()
+    p=Pose(); p.loc.update({'root':ry(D(3)),'spine05':rz(D(1.5))@ry(D(-2)),'spine03':rx(D(1))@rz(D(-2)),'spine02':rx(D(1))@ry(D(-3)),'spine01':rx(D(1)),'neck01':rx(D(-2))@ry(D(6)),'neck02':ry(D(6)),'head':rx(D(1))@ry(D(8))@rz(D(2)),'clavicle.R':ry(D(-2.1))@rz(D(0.1))@ry(D(4)),'clavicle.L':ry(D(3.7))@ry(D(-12))@rz(D(-2))}); p.off['root']=np.array([.02,-.014,0]); p.solve()
     legs(p,'LR',[(.175,.078,-.02),(-.155,.078,.07)],[22,-20],{'L':(.3,0,1),'R':(-.3,0,1)})
-    w=Weapon((-.245,1.24,-.085),(.64,-.31,.68),(-.05,1,.1),(0,-.06,-.475)); p.w=w; from gun import mg; from solid import merge; g=mg(); HV,HT=merge(*[(w(v),t) for v,t in g.values()]); h=bvh(HV,HT)
-    p.hand('R',w((-.008,-.088,-.118)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-.9,-.6,-.6),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
-    p.hand('L',w((.004,-.053,.30)),w.d((-.72,.0,.69)),w.d((.12,1,0)),(.9,-1,-.1),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    w=Weapon((-0.361,1.353,0.177),(1.194,-0.492,0.64),(-0.474,1,0.3),(0,-.06,-.475)); p.w=w; from gun import mg; from solid import merge; g=mg(); HV,HT=merge(*[(w(v),t) for v,t in g.values()]); h=bvh(HV,HT)
+    p.hand('R',w((-.008,-.088,-.118)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-1.174,-0.886,-1.269),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    p.hand('L',w((.004,-.053,.30)),w.d((-.72,.0,.69)),w.d((.12,1,0)),(0.394,-1.693,-0.177),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
     return p,[(HV,HT,(.18,.18,.19))]
 if __name__=='__main__':
     from view import *
