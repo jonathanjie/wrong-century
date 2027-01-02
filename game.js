@@ -117,7 +117,7 @@ function burst(x,y,z,r,pow=1,side=1,small,ai){ let n=0; RAG.blast(x,y,z,r,small)
   if(side===1&&!ai){ stats.best=Math.max(stats.best,n); if(n) P.hitT=.18; } shock(x,z,small?14:r*6+12,small?.16:.95,small?'gun':'blast');
   const q=small?.35:Math.min(1.6,r/6),D=Math.hypot(x-P.x,y-P.y,z-P.z),g=H(x,z);
   if(small){ flashAt(x,y+.1,z,rnd(1.1,1.7),.05,5); for(let i=0;i<2;i++) puff(x+rnd(-1,1)*q,y+rnd(.2,1.4)*q,z+rnd(-1,1)*q,rnd(-5,5)*q,rnd(1,8)*q,rnd(-5,5)*q,{c:[7,2.6,.5],s:rnd(1.6,3)*q,gr:5*q,l:rnd(.12,.28),a:.95,cool:6,k:3}); for(let i=0;i<5;i++){ const a=rnd(6.28),v=rnd(2,13)*q; puff(x,g+.3,z,Math.cos(a)*v,rnd(3,17)*q,Math.sin(a)*v,{c:DUST().map(c=>c*.7),s:rnd(.3,1.4)*q,gr:1.6*q,l:rnd(.4,1),a:.8,g:13,k:.7}); } }
-  else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z); LIGHT.flash(x,g+1.6,z,26*q,16+r*3.2,.28,[1,.62,.3]); LIGHT.fire(x,g+.7,z,5*q,8+r,1.5); const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
+  else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z); LIGHT.flash(x,g+2,z,64*q,18+r*3.6,.4,[1,.6,.28]); LIGHT.fire(x,g+1,z,13*q,9+r*1.3,1.5); const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
   if(small&&Math.random()<.5) Snd.boom(D,.32,x,z);
   if(side===0&&P.alive&&D<r+2) damage(38*K.arm.ball*(1-D/(r+2))+6*Math.min(1,K.arm.ball),{x,z}); return n; }
 
