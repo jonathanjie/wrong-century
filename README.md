@@ -31,6 +31,7 @@ Three.js, no build step. Serve the folder and open it:
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
 | `launcher.js` | The 40 mm launcher under the carbine and the gunner's recoilless rifle: their shapes, hands, clock, shells in flight and spent cases |
 | `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
+| `abrams.js` | The tank you drive: loads its model when you choose it, and moves tracks, wheels, turret, guns and aerials |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `hero.js` | The man on the title screen, one for each foot kit: loads him apart from the battle, lights him, and lets him breathe, look about and blink |
@@ -78,6 +79,12 @@ Each sky in `battles.js` is an hour and a weather: where the sun stands, how str
 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
 
+The tank you see in play needs no downloads, only `gcc` as well. It is modelled, unwrapped, baked, painted and packed by
+
+    for s in model bake paint export; do python3 tools/abrams.py <work folder> $s; done
+
+`abrams_model.py` holds the shapes, in metres, `shop.py` the tools to make them (bevelled plates, pipes, ropes, sacks, rolled canvas), `bake.c` carries the fine version's shape over to the plain one, and `abrams_out.py` paints, wears and dirties it and makes the three levels of detail.
+
 The two men on the title screen have a folder of their own, `tools/hero/`. Put the npm packages `makehuman-data` and `ara3d-data` and the unpacked `M4A1` model in one folder, then run `HERO_SRC=<folder> tools/hero/make.sh marine` and the same with `gunner`. It needs `gcc` as well, for the small rasteriser and ray caster. Each run poses the body, closes the hands on the weapon, drapes the clothes as cloth, builds the kit around him, throws away what no camera sees and paints his sheets. Faces and build are in `face.py`, stances in `pose.py`, kit in `gear.py` and `gun.py`, colours and wear in `bake.py`.
 
 ## Where the assets come from
@@ -90,8 +97,9 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
 | Stone, brick, board, plaster, thatch and roof tile textures (`t_*`), and the skies `sky_june`, `sky_winter`, `sky_predawn`, `sky_mist` (`skies2.js`) | Made by `tools/lands.py` from CC0 files at [Poly Haven](https://polyhaven.com): japanese_stone_wall, castle_brick_07, stacked_stone_wall, red_brick_03, weathered_plank_siding, weathered_planks, clay_roof_tiles_02, grey_roof_tiles, white_plaster_rough_01, thatch_roof_angled; kloofendal_43d_clear_puresky, quarry_04_puresky, rosendal_park_sunset_puresky, qwantani_dawn_puresky. Everything built from them in `lands.js`, and the bare winter tree, is drawn by code |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
+| M4 carbine, horse, the plain M1 Abrams shown while the detailed one loads | [OpenGameArt](https://opengameart.org) |
+| M1 Abrams (`abrams_*`) | Modelled and painted in code for this game by `tools/abrams.py`, from the vehicle's published dimensions. No outside models or pictures |
 | The two men on the title screen (`hero_*`) | Bodies, faces, skin, eyes, brows, lashes, boots and the cut of the clothes from MakeHuman through the same two packages; the carbine is the M4 below. Folds, camouflage, helmet, headset, carrier, pouches, launcher, sight and machine gun are our own, made by `tools/hero/`. No real unit, brand or person is shown. |
-| M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. To rebuild it, put the `.bvh` files named in `tools/motion.py` in one folder and run `python3 -I tools/motion.py <folder> assets/motion.js`.

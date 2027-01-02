@@ -75,7 +75,7 @@ pMat.vertexShader=`attribute vec4 aC; attribute vec2 aS; varying vec4 c; varying
 #if LGQ>0
 ${LG_SUN}
 #endif
- void main(){ c=aC; r=vec2(aS.y,position.y*.013+position.x*.007); vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(aS.x*h/max(.3,-m.z),900.); c.a*=smoothstep(.3,1.+aS.x*.6,-m.z); vec3 v=position-cameraPosition; float f=hazeF(v,hzY,fd); hz=hazeC(normalize(v)); r.y=fract(aS.y*.159+.37); c.a*=1.-f*.55; c.rgb=c.r>1.?c.rgb:mix(c.rgb,c.rgb*.6+hz*.3,f); vec4 s,b; lgProbe(position,s,b); float cd=lgCloud(position.xz); dp=vec3(-m.z,aS.x,s.w*cd);
+ void main(){ c=aC; r=vec2(aS.y,position.y*.013+position.x*.007); vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; { vec4 q=projectionMatrix*vec4(m.xyz*(1.-min(.5,min(aS.x*.7,1.6)/max(.3,-m.z))),1.); gl_Position.z=q.z/q.w*gl_Position.w; } /* its depth is taken a little nearer, or the ground would cut it off along a hard line */ gl_PointSize=min(aS.x*h/max(.3,-m.z),900.); c.a*=smoothstep(.3,1.+aS.x*.6,-m.z); vec3 v=position-cameraPosition; float f=hazeF(v,hzY,fd); hz=hazeC(normalize(v)); r.y=fract(aS.y*.159+.37); c.a*=1.-f*.55; c.rgb=c.r>1.?c.rgb:mix(c.rgb,c.rgb*.6+hz*.3,f); vec4 s,b; lgProbe(position,s,b); float cd=lgCloud(position.xz); dp=vec3(-m.z,aS.x,s.w*cd);
 #if LGQ>0
  if(-m.z<70.&&aS.x>.15) dp.z=mix(.15,1.,lgSun(position+hzD*aS.x*.3,vec3(0.),s.w))*cd;
 #endif

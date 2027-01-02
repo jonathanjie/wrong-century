@@ -10,7 +10,7 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 | `wip/guns` | Proper reloads for every weapon (magazine, belt and cover, launcher), crouch and prone with steadier aim | Finished and checked |
 | `wip/heli` | New AH-64 model | Finished and checked |
 | `wip/ship3` | The two above merged with today's `main`, title screens included: the base for work on the weapons in hand, and for WebGPU | Built, in its last check, next into `main` |
-| `wip/m_tank` | New Abrams: real shape, moving tracks, sights, stowage | Being finished |
+| `wip/m_tank` | New Abrams: real shape, moving tracks, sights, stowage | Finished and checked, ready to merge |
 | `wip/light` | New lighting: contact shadows, haze, bounce light, exposure | Being finished |
 | `wip/kit` | Attack drones and a 60 mm mortar in place of the A-10 and off-map mortar | Being finished |
 | `wip/beasts`, `wip/nerve` | Elephants and closed phalanx; morale with shocks and leaders | Being finished |
