@@ -222,13 +222,13 @@ LANDS.landwall={lane:150,room:[84,150],span:z=>z<26?45:lerp(45,150,sst(26,82,z))
 const caveLine=x=>3.2*Math.sin(x*.16+.5)+1.7*Math.sin(x*.41+2)+.5*Math.sin(x*1.1); // the cliff behind the camp stands in and out
 const valleyW=z=>z<0?lerp(22,13.5,sst(0,92,-z)):lerp(22,64,sst(2,84,z));
 LANDS.valley={lane:150,room:[40,84],late:172,span:z=>z>112?150:valleyW(z)+1,
-  bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,10.4],tank:[-4,16.5],hero:[1,22],crate:[7,-8]},
+  bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,11.7],tank:[-4,16.5],hero:[1,22],crate:[7,-8]},
   tex:['grass','dirt','cliff'],rock:0xe0e0cf,rk:1.5,dirt:0x8d8068,rocks:30,gx:[[-42,-12,1],[12,34,1.4]],gz:[[-106,-88,.8],[9,19,.5]],seaY:-6.3,
   h(x,z){ const n=wob(x,z),w=valleyW(z); let y=n*.14-3*sst(18,100,z);
     const l=x-w,r=-x-w; if(l>0){ const k=1-sst(58,122,z); y+=k*(36*sst(-4,60,l)*(1+.1*Math.sin(z*.07))-9*sst(66,120,l)+n*.9*sst(4,20,l)); }
     if(r>0){ const k=1-sst(42,98,z+r*.12),c=sst(.35,.75,.5+.5*Math.sin(z*.105+1.1)); y+=k*(lerp(4,13,c)*sst(0,lerp(16,4.5,c),r)+52*sst(3,98,r)*(1+.06*Math.sin(z*.05))+n*1.1*sst(4,20,r)); }
     if(z<-88){ const b=-z-94+caveLine(x); if(b>0) y+=(13+3.5*Math.sin(x*.11+1)+1.6*Math.sin(x*.37))*sst(0,4.5+2*Math.sin(x*.19+2),b)+(n*1.6+34)*sst(4,85,b); }
-    if(z>7&&z<23){ const g=Math.abs(x+4)<3.2?.08:1,m=1-sst(w-1,w+5,Math.abs(x)); y+=m*(1.5*(1-sst(.5,2.1,Math.abs(z-15)))*g+.5*hum(9,13,3,z)*g-.8*hum(18,18.6,1,z)*g); }
+    if(z>7&&z<23){ const g=Math.abs(x+4)<3.2?.08:1,m=1-sst(w-1,w+5,Math.abs(x)); y+=m*(1.5*(1-sst(.5,2.1,Math.abs(z-15)))*g+Math.max(.5*hum(9,13,3,z)*g,.95*(1-sst(1.1,2.3,Math.hypot(x-3.5,z-11.7))))-.8*hum(18,18.6,1,z)*g); }
     if(z>172) y=lerp(y,-7-Math.max(0,z-190)*.05,sst(172,190,z)); return y; },
   green:(x,z)=>Math.abs(x+4-3*Math.sin(z*.04))<2.4&&z<172||z>9&&z<19&&Math.abs(x)<26||z>90&&x<-50||z>128?0:1,
   raw:(x,z)=>x-valleyW(z)>3&&z<112||-x-valleyW(z)>17&&z<98||z<-104?-.5:Math.max(z<174?.95*sst(3.4,1.8,Math.abs(x+4-3*Math.sin(z*.04))):.8,sst(20,23,z)?0:hum(10,18.6,1,z)*sst(valleyW(z)+4,valleyW(z),Math.abs(x)),.45*hum(-14,8,5,z)*sst(22,15,Math.abs(x)),.7*hum(122,170,8,z),.6*hum(97,104,2,z)*hum(-56,64,4,x),z<-82?.7*sst(-84,-88,z)*sst(20,12,Math.abs(x)):0),
@@ -238,7 +238,7 @@ LANDS.valley={lane:150,room:[40,84],late:172,span:z=>z>112?150:valleyW(z)+1,
   build(hi){ const K=new Kit(),hedge=(x0,z0,x1,z1,o={})=>{ const a=Math.atan2(-(z1-z0),x1-x0); rowOf(x0,z0,x1,z1,.5,(x,z,i)=>{ const y=H(x,z); if(Math.abs(H(x+.6,z)-H(x-.6,z))>1.3) return; /* not up a cliff */ K.at(x,y,z,a,rnd(-.06,.06),rnd(-.06,.06)); K.cyl('plank',.045,.02,-.2,o.h||rnd(1.25,1.6),5,o.c||0x6f6144,{j:.15}); if(i%2===0&&!o.bare) for(let j=0;j<5;j++) K.box('straw',-.55,.55,.14+j*.24,.3+j*.24,-.05,.05,0x6a5a38,{j:.25,u:rnd(9)}); if(i%2===0&&o.solid!==0) block(x,z,.45,y,1.25); }); };
     // the bank across the valley, faced with straw bags
     for(let r=0;r<3;r++) for(const[a,b]of[[-24,-7.6],[-.4,24]]) rowOf(a,15,b,15,.82,(x)=>{ const z=13.25+r*.28,y=H(x,15.2)-1.15+r*.36; K.at(x+(r%2)*.4,y,z,rnd(-.08,.08),0,rnd(-.05,.05)); K.box('straw',-.44,.44,0,.38,-.24,.24,pick([0x8f7f55,0x7d6e48,0x9a8b60]),{tx:.07,tz:.06,u:rnd(9),j:.15}); });
-    for(const[a,b]of[[-24,-7.6],[-.4,24]]) rowOf(a,15,b,15,.9,(x,z,i)=>{ if(i%5===2) return; const y=H(x,15)-.05; K.at(x,y,15+rnd(-.1,.1),rnd(-.1,.1)); K.box('straw',-.46,.46,0,.36,-.26,.26,pick([0x8f7f55,0x7d6e48,0x9a8b60]),{tx:.08,tz:.07,u:rnd(9),j:.15}); block(x,15,.42,y,.35); });
+    for(const[a,b]of[[-24,-7.6],[-.4,24]]) rowOf(a,15,b,15,.9,(x,z,i)=>{ if(i%5===2||Math.abs(x-3.5)<1.3) return; const y=H(x,15)-.05; K.at(x,y,15+rnd(-.1,.1),rnd(-.1,.1)); K.box('straw',-.46,.46,0,.36,-.26,.26,pick([0x8f7f55,0x7d6e48,0x9a8b60]),{tx:.08,tz:.07,u:rnd(9),j:.15}); block(x,15,.42,y,.35); });
     hedge(25,15,42,8); hedge(-25,15,-37,8); hedge(-17,-10,-6,-11); hedge(2,-11,16,-10);
     for(const[x,z]of[[12,7.6],[-13,9]]){ K.at(x,H(x,z)+.28,z,rnd(-.8,.8),0,.5); K.cyl('plain',.1,.08,-.5,.55,10,0x6b5427,{cap:0x080705}); for(const s of[-.5,.5]){ K.at(x+s,H(x,z)+.4,z,.3,0,1.5708+rnd(-.3,.3)); K.cyl('plank',.46,.46,-.05,.05,12,0x4a3a28,{cap:0x4a3a28}); } K.at(x+1.5,H(x,z),z-.6,rnd(6)); K.box('plank',-.5,.5,0,.45,-.28,.28,0x54442f); }
     // caves in the pale cliff, and huts of brushwood beside them

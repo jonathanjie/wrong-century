@@ -14,7 +14,7 @@ const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248||T.L?.seaY
 const spaceOf=d=>d.gun?9:d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
-  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
+  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2)*(b.even?.[kitId]||1),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
   let q=b.custom?1:SHARE(),sum=0; for(const[e,side]of all) sum+=e.n*(beast(e)?1:q*(side?big:1)); if(sum>HOST()) q*=HOST()/sum;
   const out=[],waves=[],used={},more=b.custom?0:({marine:.12,gunner:.25,tank:.5,apache:.9}[kitId]*(b.whip&&kitId==='gunner'?1.5:1)+(1-SHARE())*1.1)*({pass:{tank:2.7,apache:1.9},woods:{tank:2,apache:1.9}}[b.terrain]?.[kitId]||(b.terrain==='pass'||b.terrain==='woods'?1.3:1));
   // Battles from the builder only say how many. They are drawn up in companies of about 130, in as many lines as it takes, each group behind the last.
