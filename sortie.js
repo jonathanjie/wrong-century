@@ -29,6 +29,5 @@ const SORTIE=(()=>{
   /* ---------- for the menu ---------- */
   const say=m=>loadOf(m).say,rounds=m=>loadOf(m).mag+loadOf(m).res;
   function arms(m){ const L=loadOf(m),k=KITS[kitId],o=[[k.p.n,L.mag+L.res]]; if(L.q) o.push([k.q.n,L.q]); if(L.stones) o.push(['Stones to throw',L.stones]); if(L.charges) o.push(['Charges',L.charges]); if(L.f) o.push([k.f.n,L.f]); o.push([kitId==='sniper'?'Spotting scope':'Binoculars','']); return o; }
-  function tally(m){ const g=grades(m),l=m.kits.filter(k=>g[k]).map(k=>KITS[k].n.toLowerCase()+' '+g[k]); return l.length?' Best grade: '+l.join(', ')+'.':''; }
   addEventListener('keydown',e=>{ if(e.code==='KeyB'&&ON()&&!paused&&P.alive&&!e.repeat&&K.glass&&!(P.rel>0&&kitId==='sniper')) SNIPER.glass(); });
-  return {begin,stop,people,ui,step,fell,off,shot,result,grades,bestOf,say,rounds,arms,tally,get mute(){ return mute(); },get day(){ return day(); },get on(){ return ON(); },get count(){ return C; },points}; })();
+  return {begin,stop,people,ui,step,fell,off,shot,result,grades,bestOf,say,rounds,arms,get mute(){ return mute(); },get day(){ return day(); },get on(){ return ON(); },get count(){ return C; },points}; })();

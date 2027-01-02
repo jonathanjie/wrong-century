@@ -110,7 +110,7 @@ const FIELD=(()=>{
         const L=this.left(); if(J.saved>=J.need) done(goal('away')); if((L===0||time>J.clock)&&!ending){ if(goal('away').done) end(true); else end(false,`${J.saved} of ${J.tot} came away.`); } } },
     leave(s,t){ s.off2=time+t; s.g&&(s.g.hh=0); },
     dry(s,dd){ if(s.d.gun||s.who) return false; if(dd>M.fireAt||J.pow<=0) return true; J.pow-=1/M.shots; return false; },
-    down(s,o){ if(s.side&&o.p&&s.was_==='off'){ J.off++; if(s.g) s.g.scare=Math.min(.34,s.g.scare+M.scare); } },
+    down(s,o){ if(s.side&&o.p&&s.was_==='off'){ J.off++; if(s.g) s.g.scare=Math.min(.55,s.g.scare+(M.load[kitId].scare||M.scare)); } },
     fell(s){ if(s.who==='warren') lose(goal('warren')); },
     meter(){ return J.st==='hold'?['powder',J.pow,J.n]:['neck',J.saved/Math.max(1,J.need),J.saved]; },
     marks(f){ if(J.st==='away') f('neck','neck',M.neck.x,H(M.neck.x,-90)+3,M.neck.z,'key'); const w=who('warren'); if(w&&J.st==='away') f('w','warren',w.x,w.y+2.6,w.z); } };
