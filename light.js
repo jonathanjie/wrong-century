@@ -13,7 +13,8 @@ const HZ={hzA:{value:new THREE.Vector3(1,1,1)},hzS:{value:new THREE.Vector3(1,1,
 const LGU={lgA:{value:null},lgG:{value:null},lgO:{value:new THREE.Vector4(0,0,1,0)},lgY:{value:new THREE.Vector4(0,0,0,0)},lgC0:{value:new THREE.Color()},lgCx:{value:new THREE.Color()},lgCy:{value:new THREE.Color()},lgCz:{value:new THREE.Color()},
   lgS0:{value:null},lgS1:{value:null},lgS2:{value:null},lgF:{value:null},lgM0:{value:new THREE.Matrix4()},lgM1:{value:new THREE.Matrix4()},lgM2:{value:new THREE.Matrix4()},
   lgT:{value:new THREE.Vector4(.02,.08,1,0)}, // pushed off the surface near and wide, smoke shade on, gun shadow on
-  lgL:{value:Array.from({length:4},()=>new THREE.Vector4())},lgLc:{value:Array.from({length:4},()=>new THREE.Vector3())},lgK:{value:0}};
+  lgL:{value:Array.from({length:4},()=>new THREE.Vector4())},lgLc:{value:Array.from({length:4},()=>new THREE.Vector3())},lgK:{value:0},
+  lgE:{value:null},lgEk:{value:new THREE.Vector4(0,0,1,0)},lgEt:{value:0}}; // camp fires that stay put, seen from above (night.js): the picture, where it lies and how strong, the time
 
 /* ---------- the shared text ---------- */
 const HAZE=`uniform float hzY; uniform vec2 hzM; uniform vec3 hzA,hzS,hzG,hzD;
@@ -61,8 +62,11 @@ float lgSun(vec3 P,vec3 N,float far){ float d=distance(P,cameraPosition),s=far; 
  if(gun){ vec3 g=(lgM2*vec4(P+N*.004,1.)).xyz; if(lgEdge(g.xy)<.49) s*=lgTap2(vec3(g.xy,g.z-.002),.0018); }
  return s; }`;
 
-const LG_LAMPS=`uniform vec4 lgL[4]; uniform vec3 lgLc[4]; uniform float lgK;
-vec3 lgLamps(vec3 P,vec3 N,float soft){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ if(float(i)<lgK){ vec3 d=lgL[i].xyz-P; float r=dot(d,d),q=r/(lgL[i].w*lgL[i].w); if(q<1.){ q=1.-q*q; c+=lgLc[i]*(q*q/(1.+r*.12))*max(0.,(dot(N,d)*inversesqrt(r+.01)+soft)/(1.+soft)); } } } return c; }`;
+const LG_LAMPS=`uniform vec4 lgL[4]; uniform vec3 lgLc[4]; uniform float lgK,lgEt; uniform sampler2D lgE; uniform vec4 lgEk;
+vec3 lgLamps(vec3 P,vec3 N,float soft){ vec3 c=vec3(0.);
+ // thirty fires cost one reading: r = how bright here, gba = where from, weighted by how bright
+ if(lgEk.w>0.){ vec4 m=textureLod(lgE,(P.xz-lgEk.xy)*lgEk.z+.5,0.); if(m.r>.002){ vec3 d=vec3(m.g,m.a,m.b)/m.r-vec3(0.,P.y,0.); vec2 a=floor((P.xz+d.xz)*.5+.5); float h=dot(a,vec2(1.7,3.1)),q=dot(d.xz,d.xz)+1.,w=.88+.07*sin(lgEt*9.+h)+.05*sin(lgEt*17.3+h*2.)+.05*sin(lgEt*5.1+h*3.);
+  c+=vec3(1.,.43,.13)*(m.r*lgEk.w*w*q/(q+d.y*d.y*.6)*max(0.,(dot(N,d)*inversesqrt(dot(d,d)+.3)+soft)/(1.+soft))); } } for(int i=0;i<4;i++){ if(float(i)<lgK){ vec3 d=lgL[i].xyz-P; float r=dot(d,d),q=r/(lgL[i].w*lgL[i].w); if(q<1.){ q=1.-q*q; c+=lgLc[i]*(q*q/(1.+r*.12))*max(0.,(dot(N,d)*inversesqrt(r+.01)+soft)/(1.+soft)); } } } return c; }`;
 
 const LG_LIT=`uniform vec3 lgC0,lgCx,lgCy,lgCz; varying vec4 vLs; varying vec4 vLb; varying float vCl; float lgCl=0.,lgSk=0.,lgSh=1.,lgV=1.; vec3 lgW;
 ${LG_LAMPS}
@@ -324,7 +328,9 @@ const LIGHT=(()=>{
   const flash=(x,y,z,power,range=18,life=.09,c)=>{ const o=lamps[li]; li=(li+1)%lamps.length; Object.assign(o,{x,y,z,p:power,r:range,l:life,L:life,c:c||[1,.66,.34],fire:0}); return o; };
   const fire=(x,y,z,power,range,life)=>{ const o=flash(x,y,z,power,range,life,[1,.5,.17]); o.fire=1; return o; };
   let hearths=[],hearthsN=[]; const hearth=(x,y,z,p,r)=>hearthsN.push({x,y,z,p,r,c:[1,.47,.16]}); // fires that burn all day
+  const carried=[]; // torches in men's hands, filled by night.js: {x,y,z,i,r,c,on}
   const pick4=[]; function lampsFrame(dt){ pick4.length=0; for(const o of hearths){ o.now=o.p*(.8+.14*Math.sin(time*11+o.x)+.1*Math.sin(time*23+o.z)); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z))*.6; if(o.w>.15) pick4.push(o); } for(const o of lamps){ if(o.l<=0) continue; o.l-=dt; if(o.l<=0) continue; const u=o.l/o.L; o.now=o.p*(o.fire?Math.min(1,u*2.5)*(.75+.25*Math.sin(time*31+o.x)*Math.sin(time*17+o.z)):u*u); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z)); pick4.push(o); }
+    for(const o of carried) if(o.on){ o.now=o.i*5.2*(.86+.09*Math.sin(time*10+o.x)+.08*Math.sin(time*19+o.z)); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z)); if(o.w>.1) pick4.push(o); }
     if(muzzle&&muzzle.intensity>.05){ muzzle.getWorldPosition(pc); pick4.push({x:pc.x,y:pc.y,z:pc.z,r:13,now:muzzle.intensity*.55,c:[1,.7,.38],w:99}); } pick4.sort((a,b)=>b.w-a.w); const n=Math.min(4,pick4.length); for(let i=0;i<n;i++){ const o=pick4[i]; LGU.lgL.value[i].set(o.x,o.y,o.z,o.r); LGU.lgLc.value[i].set(o.c[0]*o.now,o.c[1]*o.now,o.c[2]*o.now); } LGU.lgK.value=n; }
 
   /* ---------- eyes ---------- */
@@ -338,4 +344,4 @@ const LIGHT=(()=>{
   const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };
-  const api={land,hearth,sky,shade,level,shadows,shadowX:bx,shadowY:by,place,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh=true; },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();
+  const api={land,hearth,sky,shade,level,shadows,shadowX:bx,shadowY:by,place,frame,step,flash,fire,meter,less,more,beyond,lamps,carried,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh=true; },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();

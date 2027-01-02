@@ -275,7 +275,8 @@ const GRADE={
     lgR:{value:new THREE.Matrix3()},shaft:{value:0},
     tDiffuse:{value:null},tG:{value:null},tZ:{value:null,depth:true},tA:{value:null},
     px:{value:new THREE.Vector2(1,1)},pj:{value:new THREE.Vector2(1,1)},
-    ao:{value:1},t:U.t,hurt:{value:0},shock:{value:0},adm:{value:1}
+    ao:{value:1},t:U.t,hurt:{value:0},shock:{value:0},adm:{value:1},
+    nv:{value:0},gl:{value:0} // night vision: how far it is switched on, and how much a flame blinds it (night.js)
   },
   // Read the exposure meter once per corner of the screen triangle.
   vertexShader:`uniform sampler2D tE; uniform float adm; varying float ev; varying vec2 u;
@@ -286,7 +287,7 @@ const GRADE={
       gl_Position=vec4(position.xy,0.,1.);
     }`,
   fragmentShader:`uniform sampler2D tDiffuse,tG,tZ,tA; uniform vec2 px,pj;
-    uniform float ao,t,hurt,shock,adm,con,col,shaft;
+    uniform float ao,t,hurt,shock,adm,con,col,shaft,nv,gl;
     uniform vec3 shc,hic; uniform mat3 lgR;
     varying vec2 u; varying float ev;
     ${HAZE}
@@ -325,7 +326,7 @@ const GRADE={
         k*=mix(shade.x,1.,.45*smoothstep(.25,1.1,dot(k,vec3(.3,.59,.11))*ev));
         if(shaft>.5){
           vec3 v=normalize(lgR*vec3((u*2.-1.)*pj,-1.));
-          k=max(k*(1.-clamp(shade.y,0.,.5)*.4)+(hzG*(hazeP(dot(v,hzD))+.03)+hzS*.1)*shade.y*1.5,0.);
+          k=max(k*(1.-clamp(shade.y,0.,.5)*.4)+(hzG*(hazeP(dot(v,hzD))+.03)+hzS*.1)*shade.y*1.5,k*.72); // shade may dim what is there, never turn a dark wall blue
         }
       }
       k=develop(k*ev,con);
@@ -335,6 +336,13 @@ const GRADE={
       k=mix(vec3(l),k,1.-shock*.6-hurt*.45);
       k*=1.-r*(.34+hurt*.9);
       k=mix(k,vec3(.3,.01,.01),hurt*smoothstep(.1,.6,r)*.85);
+      if(nv>.01){
+        // white phosphor: one colour, a grain that swarms, and a round field
+        float w=pow(max(dot(k,vec3(.25,.6,.15)),0.),.82);
+        w+=(fract(sin(dot(floor(u/px*.5)+floor(fract(t)*97.),vec2(12.9898,78.233)))*43758.5453)-.5)*.16*(1.1-w)+gl*(.5-.7*r);
+        float e=length(c*vec2(px.y/px.x,1.))/max(1.,px.y/px.x*.62);
+        k=mix(k,mix(vec3(.02,.07,.06),vec3(.78,1.,.9),clamp(w,0.,1.))*smoothstep(.72,.5,e),nv);
+      }
       k+=(fract(sin(dot(u*(1.+fract(t)),vec2(12.9898,78.233)))*43758.5453)-.5)*.022*(1.1-l*.7);
       gl_FragColor=vec4(k,1.);
     }`

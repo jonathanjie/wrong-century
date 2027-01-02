@@ -45,7 +45,7 @@ const KEY=(()=>{
       const cap=c.cap-(c.flag?W.std:0); c.cap=Math.min(1-c.perm,c.cap+.0022*h); if(!c.off.length&&c.offT>0&&(c.offT-=h)<=0){ for(const q of c.all) if(q.jx!==undefined){ q.jx*=.35; q.jz*=.35; } }
       const slack=!c.off.length&&c.offT>0; if(cap>.95&&!slack) continue;
       for(const s of c.all){ if(!live(s)) continue; if(cap<.95) s.nv=Math.min(s.nv,Math.max(0,cap+(s.seed-.5)*.3)); if(slack){ s.rcd+=h*.5; s.th+=h*.3; } if(!c.mus&&c.musT&&(s.st==='flee'||s.st==='cower')) s.nv-=.018; } } }
-  function take(f,s){ s.fetch=null; const c=f.c; if(c.flag!==f) return; c.flag=null; hand(f.from,s); give(c,'std',s); if(c.side) for(const q of c.all) if(live(q)) q.nv=Math.min(1,q.nv+.16); }
+  function take(f,s){ s.fetch=null; const c=f.c; if(c.flag!==f) return; c.flag=null; hand(f.from,s); give(c,'std',s); if(c.side) for(const q of c.all) if(live(q)) q.nv=Math.min(1,q.nv+(K.hush?.16:.02)); } // never more than the loss took (lose): for the louder kits both are small
   // Where a man goes who has something else on his mind than his place in the ranks: fetch the colours, look for the sniper, hug the ground. Null if nothing.
   const to={x:0,z:0,v:0}; function errand(s){ if(!inRank(s)) return null; const go=(x,z,v,near)=>{ const d=Math.hypot(x-s.x,z-s.z); if(d<near) return false; to.x=x; to.z=z; to.v=v*clamp(d,.3,1); return true; };
     if(s.fetch){ if(go(s.fetch.x,s.fetch.z,s.spd*1.15,.9)) return to; s.fetch.got=s; return null; } // the change of hands waits for step(): it may swap what kind of soldier he is, and he is in the middle of his own step now

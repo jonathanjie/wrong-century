@@ -1,7 +1,7 @@
 /* The sniper's picture: scope, marks, how close they are to finding you. Pictures and numbers only. */
 #sn{position:absolute;inset:0;overflow:hidden}#sn canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 #sn-sh{position:absolute;left:50%;top:50%;width:4000px;height:4000px;display:none;background:radial-gradient(circle closest-side,#0000 0 23.5%,#0005 25%,#000c 27%,#000 29%)}
-#sn-hud{display:none;position:absolute;left:64px;bottom:50px;align-items:center;gap:12px;font-size:27px}.snipe #sn-hud{display:flex}
+#sn-hud{display:none;position:absolute;left:64px;bottom:50px;align-items:center;gap:12px;font-size:27px}.snipe #sn-hud,.lent #sn-hud{display:flex}.lent #sn-q{display:none}.quiet.lent #sn-hud{display:none}
 #sn-eye{--h:0;position:relative;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(closest-side,#000a 84%,#0000 86%),conic-gradient(#ffd24a calc(var(--h)*360deg),#0007 0);color:#fff;transition:color .3s}#sn-eye.calm{opacity:.6}#sn-eye.warm{color:#ffd24a}#sn-eye.bad{color:#ff4a36;background:radial-gradient(closest-side,#000a 84%,#0000 86%),conic-gradient(#ff4a36 calc(var(--h)*360deg),#0007 0);animation:blink 1s steps(2) infinite}
 #sn-q{opacity:.75}#sn-q.ok{color:var(--hi);opacity:1}#sn-q:not(.ok):not(.on){opacity:.3}#sn-q.on{animation:blink .4s steps(2) infinite}
 #sn-marks i{font-style:normal;position:absolute;left:0;top:0;width:0;height:0;color:#ffd24a}#sn-marks u{position:absolute;left:-11px;top:-26px;font-size:22px;text-decoration:none}#sn-marks b{position:absolute;left:-30px;width:60px;top:-44px;text-align:center;font-size:15px;line-height:1}

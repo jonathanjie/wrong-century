@@ -45,6 +45,12 @@ Open [localhost](http://localhost:8000/). It uses Three.js r188. It selects WebG
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `stance.js` | Standing, crouched, lying: eye height, pace, accuracy, what can hit you. A kit changes its numbers in `STANCE.KIT` |
 | `hero.js` | The man on the title screen, one for each foot kit: loads him apart from the battle, lights him, and lets him breathe, look about and blink |
+| `missions.js` | Missions as plain data: place, people, goals, what each kit carries and what each deed changes, and the few soldiers met only there |
+| `sortie.js` | What all missions share: the small load, glasses for every kit, what is counted, grades and the result page |
+| `field.js` | Plays the missions by day, in the middle of a battle: persons with a part of their own, and the three plays `cloak`, `helmet` and `powder` |
+| `stealth.js` | Plays the mission by night: what guards see and hear, their moods, finding the way, knife, stones, charges, the mission display, and the switch to the full battle |
+| `night.js` | The night sky, fire light on everything, flames, night vision, and the grid that says what blocks sight |
+| `siege.js` | The ground of the mission: the land walls near the gate of Saint Romanus, the camp and the great gun. The day battle has its own stretch of wall in `lands.js` |
 | `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
@@ -62,6 +68,48 @@ The sniper carries five rounds in the rifle and forty more, and the crate beside
 Nobody aims at the sniper until he is found. Each shot tells them a little: less with the suppressor, from further off, lying down, or from a new place. When the ring around the eye is full, their archers, guns and horse come for him. Smoke or a quiet move shakes them off. Bullets drop and drift: the scope shows the distance, the wind and the marks to hold by. Walls, banks and rocks stop his rounds and theirs alike.
 
 What is invented: a real company did not fall apart on a count of three named men, and the numbers in `KEY.W` are ours. What is behind it: the British return after [Bunker Hill](https://www.battlefields.org/learn/primary-sources/bunker-hill-acquaint-your-lordship-action-17th) lists 19 officers killed and 70 wounded, about one in twelve of all who fell, and a drummer among the dead; and at Fredericksburg men won the [Medal of Honor](https://www.battlefields.org/learn/articles/medals-honor-slaughter-pen-farm) for taking up colours whose bearers had been shot down one after another. We have not checked who was aimed at on purpose. Who carries a drum, a horn, a bugle or nothing is our choice by army, kept to peoples known to have used something of the kind: the curved horn for the legions, a cow's horn in 1066, a straight trumpet for Greeks, Persians (Curtius Rufus 3.3 has Darius's army set off to one) and the fifteenth century, drums for powder armies and the Ottomans. The shapes are simple. The plumes and sashes that mark officers are there so that you can tell them apart, not copied from regulations. The rifle is no particular make.
+
+## Missions
+
+Battles that have an entry in `missions.js` offer two buttons under their text in the menu: Battle and Mission. Arrow up and down switch between them. In a mission you carry a small load that is counted, and that is all there is: no crate, no refills, no aircraft, no mortar. There is one main goal and two to four others, and each changes what follows. Constantinople is played by night (`stealth.js`), the others by day (`field.js`).
+
+Three kits can go, each with his own load and his own way: the sniper far off and quiet, the marine with a suppressor and close, the gunner loud, with a belt or two and a few rockets. Tank and helicopter have no missions. B raises the glasses for everybody (the marine and the gunner also have them on F). In the glasses officers, colours and musicians get a mark after a moment; a hidden man gets his crown only after you have watched him long enough to know.
+
+The grade is out of 100: main goal 50, the others 25 together, never found 15, half the rounds brought back 10. A machine gun cannot go unnoticed, so for the gunner the rounds count 25. From 85 it is an A, from 68 a B, from 50 a C. A lost mission has no grade. The best one is kept on this device for each mission and kit, and shown in the menu. The numbers are in `sortie.js`, the loads in `missions.js`.
+
+Guards add up what they see (your light, stance and movement, the distance, where they look, what stands between) and what they hear. They grow curious, then search, then raise the alarm by running to a horn. They notice bodies if there is light enough, and a sentry who is missing. A man who is sure of you shouts, which sends those within fifteen metres searching; they must still see you themselves. The one nearest a horn runs for it, with a red horn over his head: stop him and the camp sleeps on. Nine seconds out of sight and a pursuer goes back to searching.
+
+Be found and the army comes at night, from behind the tents, with torches in front. Get home with the great gun gone and it comes at first light, without its gun. What you did not spend in the night is what you have in the morning. Once the gun is gone they attack for a while and then give up; while it stands there is no end but theirs or yours. Walking up to it with a charge is one way. A rocket is another, but from straight in front the earthwork stops it.
+
+### Constantinople, 1453: what is true and what is not
+
+- The great gun was cast in bronze by Orban: about 8.2 m long with a bore of about 76 cm. Accounts of the ball differ, from about 270 to 540 kg. It fired about seven times a day, lay in a timber cradle, was soaked in oil after firing, cracked early and was hooped with iron. Smaller guns stood beside it.
+- The inner wall was about 12 m high and 5 m thick with brick bands through the limestone and towers of 15 to 20 m, the outer wall about 8.5 m, and the moat about 20 m wide. Where the guns had broken the outer wall, Giustiniani's men raised a stockade of stakes, earth, hides and barrels. Defenders did slip out at night to clear the moat.
+- Mehmed's tent was red and gold and stood near this gate. Karadja Pasha commanded the European troops; he did not die that night, and nobody destroyed the gun.
+- Invented: the postern in the stockade at this spot, the routes of the watch, the horns, the ladder yard, and everything you do there. The assault of 29 May began some hours before sunrise; here it waits for first light if you get home.
+- Shortened to fit: the open ground in front of the moat. Moved together: the camp, its powder and its horses. About 470 defenders and 1,400 attackers stand for some 7,000 to 8,000 defenders and 50,000 to 100,000 besiegers.
+
+Sources: Wikipedia, [Fall of Constantinople](https://en.wikipedia.org/wiki/Fall_of_Constantinople), [Walls of Constantinople](https://en.wikipedia.org/wiki/Walls_of_Constantinople) and [Basilic (cannon)](https://en.wikipedia.org/wiki/Basilic_(cannon)); Roger Crowley, *1453: The Holy War for Constantinople*. Nothing was copied from them and no new assets were downloaded: walls, tents, guns, sky and moon are drawn by the code.
+
+### Heraclea, 280 BC: what is true and what is not
+
+- Plutarch (*Pyrrhus* 16 and 17): the king was easy to pick out by his splendid armour. A horseman named Oplax went for him and both their horses fell. He then gave his cloak and armour to his friend Megacles and rode among the others. Megacles was struck down, his helmet and cloak were shown to the Romans, and both armies took the king for dead until he rode along his line with his face uncovered and called out to them.
+- In the game: everybody cheers the man in the purple cloak, but the messengers ride to another and two men never leave his side. Shoot the cloak and you get what Dexous got: dismay, half a minute without a king, then the king bareheaded.
+- Invented: the parade before the battle, the messengers, the two guards, the mounted man who signals to the elephants. Plutarch has the exchange happen in the middle of the fighting. About 420 Romans and 780 of Pyrrhus' men stand for 20,000 to 30,000 on each side.
+
+### Hastings, 1066: what is true and what is not
+
+- William of Poitiers: part of the army fled when word went round that the duke was dead. He rode at them, bared his head and shouted that he was alive and would win with God's help. The Bayeux Tapestry shows him lifting his helmet and a knight beside him pointing, perhaps Eustace of Boulogne with the banner. Odo carries a club in the same picture.
+- That a small group of horsemen rode for Harold and cut him down is told in the [*Carmen de Hastingae Proelio*](https://en.wikipedia.org/wiki/Carmen_de_Hastingae_Proelio), probably written in 1067. It speaks of four knights, and later readers have counted Duke William and Eustace among them; here the four are nobody in particular. The [arrow in the eye](https://www.medievalists.net/2022/10/arrow-king-harold-eye) is the other version. Nobody knows.
+- Invented: that the rumour can be made, and its size on a dial; the moment the group sets out; a duke who shows himself twice. Here the left wing gives way after about two minutes. When exactly it did is not known.
+
+### Bunker Hill, 1775: what is true and what is not
+
+- The men in the redoubt were very short of powder and were told to hold their fire. Two assaults failed. In the third the powder ran out and the redoubt was taken with the bayonet. The men at the rail fence covered the retreat over Charlestown Neck. British officers fell in great numbers.
+- Dr Joseph Warren, a general by appointment, came as a volunteer and was killed as the redoubt fell, one of the last to leave it. In the game he may get away.
+- Invented: how much powder there is, that it is shared by all, and the share of men who must come away. If you walk off the hill before the others are sent home, the mission is lost after twelve seconds. The Neck is nearer than it was. About 330 colonists and 1,200 British stand for some 1,500 and 3,000.
+
+Sources: Plutarch, [Life of Pyrrhus](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pyrrhus%2A.html); English Heritage on [what happened at Hastings](https://www.english-heritage.org.uk/visit/places/1066-battle-of-hastings-abbey-and-battlefield/history-and-stories/what-happened-battle-hastings/); the Bayeux Museum; the [US National Park Service](https://www.nps.gov/articles/000/the-battle-of-bunker-hill.htm), the [Massachusetts Historical Society](https://masshist.org/revolution/bunkerhill.php) and the [American Battlefield Trust](https://www.battlefields.org/learn/revolutionary-war/battles/bunker-hill) on Bunker Hill. The *Carmen* itself was not read, only what others write about it.
 
 ## How thousands of men fit
 
@@ -92,6 +140,7 @@ Each sky in `battles.js` is an hour and a weather: where the sun stands, how str
 - **Shadows.** One sharp map close to you, one wide map for everybody drawn in detail, a tight one for the gun in your hands. Beyond them men get a painted shadow with the same darkness. Low quality has only the stored light and the painted shadows.
 - **Air.** `hazeC` and `hazeF` are used by everything. On high, light shafts are added near you from the shadow map, in the same half-size pass as the contact shade. Smoke throws soft shade.
 - **Moments.** `LIGHT.flash(x,y,z,power,range,seconds)` for a flash, `LIGHT.fire` for a fire. The four that matter most to you are lit.
+- **Night.** A sky marked `dark` turns on `night.js`. Fires that stay put are added up once into a picture of the ground seen from above, which every material reads, so thirty fires cost the same as one. Torches that move go to `LIGHT.carried`. Night vision is exposure plus one step in the final pass; on low quality, where there is no final pass, the browser tints the picture.
 - **A new material** needs nothing: any standard three.js material gets all of it. `#define LG_LEAF .5` in front of a fragment shader lets the sun shine through; `lgCl=1.` (cloth) and `lgSk=1.` (skin) may be set in the colour part; `#define LG_FLOOR` in front of a vertex shader saves reads for things that lie on the ground.
 - When a machine falls behind, Auto takes away the shafts, then the shade of smoke, before it blurs the picture.
 
