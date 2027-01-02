@@ -5,7 +5,7 @@ button,select,input,textarea{font:inherit;color:inherit}button{min-height:44px;p
 .main,.card button{padding:8px 22px;font:700 24px/1 var(--big);text-transform:uppercase;letter-spacing:.02em;text-align:center;background:#f4f2ee1f}.card button:hover{background:#f4f2ee38}
 .main,.card .main{background:var(--go);color:#fff}.main:hover,.card .main:hover{background:#ff6a58}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 
-#menu{position:fixed;inset:0;padding:clamp(20px,5vh,52px) var(--gut) clamp(16px,4vh,40px);display:flex;flex-direction:column;isolation:isolate;text-shadow:0 1px 12px #0008}
+#menu{position:fixed;inset:0;padding:clamp(20px,5vh,52px) var(--gut) clamp(16px,4vh,40px);display:flex;flex-direction:column;isolation:isolate;text-shadow:0 1px 12px #0008;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #menu::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#07090bd9,#07090b8c 30%,#07090b00 58%),linear-gradient(0deg,#07090b99,#07090b00 34%)}
 #menu[data-t=battles]::before{background:linear-gradient(0deg,#07090bf0,#07090b99 24%,#07090b00 48%),linear-gradient(90deg,#07090bd1,#07090b80 34%,#07090b00 60%)}
 #menu[data-t=set]::before{background:#07090bd1}
