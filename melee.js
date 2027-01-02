@@ -10,7 +10,7 @@ const STRIKERS = {
   gunner:{style:'heavy',butt:-.47,tip:.87}
 };
 const MELEE=(()=>{
-  const BASE={style:'rifle',butt:-.31,tip:.56,wrist:[[-.06,-.055,-.17],[.035,-.06,.1]]};
+  const BASE={style:'rifle',butt:-.31,tip:.56,wrist:VIEW_WRISTS};
   const spec=()=>({...BASE,...STRIKERS[kitId]}),can=()=>!!K&&!!K.eye;
   // Tap and hold. The first FORK seconds are the same for both, so a strike starts the moment the key goes down.
   const FORK=.16,STYLE={rifle:{tap:['butt','jab'],hold:'thrust'},heavy:{tap:['shove'],hold:'shove'}};
@@ -41,9 +41,12 @@ const MELEE=(()=>{
       out[j-1]=(2*u3-3*u2+1)*a[j]+(u3-2*u2+u)*h*ma+(3*u2-2*u3)*b[j]+(u3-u2)*h*mb; } return out; }
 
   /* ---------- state ---------- */
-  const M={on:false,t:0,n:0,kind:null,veto:[()=>LN.firing()],sneak:null}; let reels=[],hush=null;
+  const M={on:false,t:0,n:0,kind:null,veto:[()=>LN.firing()],sneak:null}; let reels=[];
   const held=()=>!!keys.KeyV;
-  function reset(){ M.on=false; M.n=0; M.fixed=false; M.noMag=false; M.re=M.re0=false; M.next=0; M.fx=0; reels=[]; rest(); const b=document.getElementById('t-mel'); if(b) b.hidden=!can(); for(const k in ARMS) if(ARMS[k].knife) ARMS[k].knife.visible=false; }
+  function reset(){ M.on=false; M.n=0; M.fixed=false; M.noMag=false; M.re=M.re0=false; M.next=0; M.fx=0; reels=[]; rest();
+    // The gunner prepares his own arms. Cache the rifleman's during deployment too.
+    if(mode==='play'&&kitId==='marine') build();
+    const b=document.getElementById('t-mel'); if(b) b.hidden=!can(); for(const k in ARMS) if(ARMS[k].knife) ARMS[k].knife.visible=false; }
 
   /* ---------- who is in reach ---------- */
   // The man nearest the crosshair, close by, in a narrow cone, with nothing solid between. A wounded man comes second to one who can still fight.
@@ -72,12 +75,12 @@ const MELEE=(()=>{
   // Lands a strike on a man. Also the way in for other close work: MELEE.land(s,'knife') from behind drops him without a sound from the gun.
   function land(s,how,o={}){ const h=HOW[how],d=o.d||ahead(s),R={x:-d.z,z:d.x},bx=d.x-R.x*h.left,bz=d.z-R.z*h.left,dir=Math.atan2(bx,bz),hy=Math.min(h.y,s.d.h*(s.cr>.5?.66:.9)),at=[s.x-d.x*s.d.r*.7,s.y+hy,s.z-d.z*s.d.r*.7],dv={x:bx,y:0,z:bz}; let dead=false,hit=cover(s,how,d);
     const force=h.throw&&!o.light?{v:[d.x*h.throw,1.1,d.z*h.throw]}:{dir,bx,bz,hy,f:h.f};
-    if(s.side===0){ shove(s,d.x,d.z,h.push*.45); reel(s,dir,.16); s.flinch=Math.max(s.flinch||0,.6); s.nv-=.04; Snd.clash(s.x,s.z,true); if(opts.ff&&!o.light) dead=hurt(s,.4,{p:1,...force}); return {dead,hit:'friend'}; }
+    if(s.side===0){ shove(s,d.x,d.z,h.push*.45); reel(s,dir,.16); s.flinch=Math.max(s.flinch||0,.6); s.nv-=.04; Snd.strike('wood',s.x,s.z); if(opts.ff&&!o.light) dead=hurt(s,.4,{p:1,...force}); return {dead,hit:'friend'}; }
     if(!o.light&&unaware(s)||how==='knife'){ dry(()=>kill(s,{p:1,...force})); blood(at,dv,how,true); hit='back'; dead=true; }
-    else if(hit==='gun'){ Snd.clash(s.x,s.z,false); }
+    else if(hit==='gun'){ Snd.strike('metal',s.x,s.z); }
     else if(hit==='hide'){ Snd.strike('flesh',s.x,s.z); s.tp=true; s.th=Math.max(s.th,2.6); s.cd=Math.min(s.cd,rnd(.15,.35)); if(s.st!=='flee') s.st='adv'; } // an elephant notices, and takes it personally
     else if(hit==='horse'){ blood(at,dv,how); shove(s,d.x,d.z,1.2); s.flinch=Math.max(s.flinch||0,.3); dry(()=>{ dead=hurt(s,how==='thrust'?.8:.25,{p:1,dir,bx,bz,hy:1.3}); }); if(!dead&&s.d.horse&&!s.boss&&!s.veer&&Math.random()<(how==='thrust'?.4:.16)) baulk(s,Math.atan2(d.x,d.z)+rnd(-.8,.8),rnd(1.2,2)); }
-    else { const dmg=hit==='shield'?.12:h[hit]*(faces(s,d)>.2?2:1); if(hit==='shield') strike('wood',...at,dv),Snd.clash(s.x,s.z,true); else if(hit==='bare') blood(at,dv,how); else { Snd.clash(s.x,s.z,false); sparks(...at,d,2,3); }
+    else { const dmg=hit==='shield'?.12:h[hit]*(faces(s,d)>.2?2:1); if(hit==='shield') strike('wood',...at,dv); else if(hit==='bare') blood(at,dv,how); else { Snd.strike('metal',s.x,s.z); sparks(...at,d,2,3); }
       dry(()=>{ dead=hurt(s,o.light?dmg*.3:dmg,{p:1,...force}); }); if(!dead) stagger(s,d,h.push*(o.light?.75:1)*(hit==='shield'?.85:1),dir,hit==='shield'?.75:1); }
     // those beside him see it
     for(const q of men) if(q!==s&&q.side===s.side&&live(q)){ const e=(q.x-s.x)**2+(q.z-s.z)**2; if(e<12){ q.nv-=(dead?.045:.015)*(1.3-q.disc); if(dead&&e<5&&q.d.h<2) q.flinch=Math.max(q.flinch||0,rnd(.1,.3)); } }
@@ -94,7 +97,7 @@ const MELEE=(()=>{
   /* ---------- the clock ---------- */
   function start(){ if(mode!=='play'||paused||!P||!P.alive||!can()) return false; if(M.on){ M.next=time; return false; } for(const f of M.veto) if(f()) return false; if(!build()) return false;
     const o=VM[kitId],g=vm[kitId]; M.on=true; M.t=0; M.kind=null; M.done=false; M.hitting=false; M.stop=0; M.next=0; M.fx=0; M.w=0; M.from=snap(g,o); M.e=pick({reach:2.5,cone:.6});
-    if(P.rel>0){ const u=1-P.rel/K.p.rel; M.re=true; P.rel=0; if(o.mag&&u>=.19&&u<.6) M.noMag=true; if(hush){ hush(); hush=null; } } // the reload is lost and starts over afterwards
+    if(P.rel>0){ const u=1-P.rel/K.p.rel; M.re=true; P.rel=0; if(o.mag&&u>=.19&&u<.6) M.noMag=true; } // the reload is lost and starts over afterwards
     return true; }
   // Called at the end of the player's step. True while the hands are busy, so neither trigger nor reload runs.
   function step(dt){ if(!M.on) return false; if(!P.alive){ stop(); return false; } const st=STYLE[spec().style]; P.run=false; P.qcd=Math.max(P.qcd,.05); P.fcd=Math.max(P.fcd,.05);
@@ -140,7 +143,9 @@ const MELEE=(()=>{
     const{p,nn,id,P0,N0,al,over,ax}=c,x=p.array,y=nn.array; Qa.setFromUnitVectors(ax,dir); const ang=2*Math.acos(clamp(Math.abs(Qa.w),0,1)); if(ang>1.35) Qa.slerp(Qb.identity(),1-1.35/ang); Q.identity().slerp(Qa,w); const X=Q.x,Y=Q.y,Z=Q.z,S=Q.w,nx=va.copy(ax).applyQuaternion(Q).x,ny=va.y,nz=va.z,half=(A.dir??=V(0,0,0)).copy(va)&&Math.acos(clamp(S,-1,1)),sn=Math.sin(half),W=c.w;
     for(let i=0;i<id.length;i++){ const j=id[i]*3,k=i*3,a=al[i],t=clamp((a+.03)/.13,0,1); if(!c.a&&w>.03&&(a>CUFF||over[i])){ vb.set(P0[k]-W.x-ax.x*a,P0[k+1]-W.y-ax.y*a,P0[k+2]-W.z-ax.z*a).clampLength(0,over[i]?0:.02).applyQuaternion(Q); x[j]=W.x+nx*CUFF+vb.x; x[j+1]=W.y+ny*CUFF+vb.y; x[j+2]=W.z+nz*CUFF+vb.z; continue; } if(t<=0){ for(let n=0;n<3;n++){ x[j+n]=P0[k+n]; y[j+n]=N0[k+n]; } continue; } const u=t*t*(3-2*t); let qx=X,qy=Y,qz=Z,qw=S; if(u<1&&sn>1e-4){ const f=Math.sin(half*u)/sn; qx*=f; qy*=f; qz*=f; qw=Math.cos(half*u); }
       const g=Math.max(0,a-.12)*c.grow*w; for(let n=0;n<2;n++){ const s=n?N0:P0,o=n?y:x,ox=n?0:W.x,oy=n?0:W.y,oz=n?0:W.z,px=s[k]-ox,py=s[k+1]-oy,pz=s[k+2]-oz,tx=2*(qy*pz-qz*py),ty=2*(qz*px-qx*pz),tz=2*(qx*py-qy*px); o[j]=px+qw*tx+qy*tz-qz*ty+ox+(n?0:nx*g); o[j+1]=py+qw*ty+qz*tx-qx*tz+oy+(n?0:ny*g); o[j+2]=pz+qw*tz+qx*ty-qy*tx+oz+(n?0:nz*g); } }
-    for(const e of[p,nn]){ e.updateRange.offset=0; e.updateRange.count=(Math.max(c.hi,A.hi||0)+1)*3; A.hi=Math.max(c.hi,A.hi||0); e.needsUpdate=true; } return true; }
+    A.hi=Math.max(c.hi,A.hi||0);
+    GPU.updatePrefix(p,A.hi+1);
+    GPU.updatePrefix(nn,A.hi+1); return true; }
   function rest(){ for(const k in ARMS){ const A=ARMS[k]; if(!A||!A.moved||A.at===time) continue; A.moved=false; A.lining.visible=false; for(const c of A.arms){ for(let i=0;i<c.id.length;i++) for(let j=0;j<3;j++){ c.p.array[c.id[i]*3+j]=c.P0[i*3+j]; c.nn.array[c.id[i]*3+j]=c.N0[i*3+j]; } c.p.needsUpdate=c.nn.needsUpdate=true; } } }
   // Two bones from shoulder to wrist; returns the way from the wrist to the elbow.
   function elbow(w,i,out){ const s=SH[i],d=va.copy(w).sub(s),l=Math.min(d.length(),UP+FO-.004); d.normalize(); const a=(UP*UP-FO*FO+l*l)/(2*l),h=Math.sqrt(Math.max(0,UP*UP-a*a)),p=vb.copy(POLE[i]); p.addScaledVector(d,-p.dot(d)).normalize(); return out.copy(s).addScaledVector(d,a).addScaledVector(p,h).sub(w).normalize(); }
@@ -180,7 +185,4 @@ const MELEE=(()=>{
   addEventListener('keydown',e=>{ if(e.code==='KeyV'&&!e.repeat&&mode==='play'&&!paused) start(); });
   { const host=document.getElementById('touch'),b=document.createElement('button'); b.id='t-mel'; b.type='button'; b.setAttribute('aria-label','Strike'); b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.800 2.200C16 3.300 11 7.200 8.300 11.700l4 4C16.800 13 20.700 8 21.800 2.200zM5.600 11.300l1.500-1.500 7.100 7.100-1.500 1.500-2.300-2.300-4.900 4.900c-.8.800-2 .8-2.700 0s-.8-1.900 0-2.700l4.900-4.900z"/></svg>'; b.hidden=true; if(host) host.append(b);
     b.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); if(mode!=='play'||paused) return; keys.KeyV=true; start(); },{passive:false}); for(const k of['touchend','touchcancel']) b.addEventListener(k,e=>{ e.preventDefault(); e.stopPropagation(); keys.KeyV=false; }); }
-  // The clicks of a reload are laid out in advance. They go through one tap, so that they stop when the reload does; nothing else about them changes.
-  const rs=reloadSound; reloadSound=function(){ const c=Snd.ctx; if(!c) return rs(); const tap=c.createGain(); tap.connect(Snd.muf); hush=()=>{ tap.gain.value=0; tap.disconnect(); }; const N=Snd.noise,T=Snd.tone; Snd.noise=(a,b,d,e,v,t,q,to)=>N.call(Snd,a,b,d,e,v,t,q,to||tap); Snd.tone=(a,b,d,e,v,t,to)=>T.call(Snd,a,b,d,e,v,t,to||tap); try{ rs(); } finally{ Snd.noise=N; Snd.tone=T; } };
-
   return {reset,start,step,pose,reach,pick,land,unaware,clear,stagger,cover,spec,MOVES,get on(){ return M.on; },get s(){ return M; },later:()=>{ M.re=true; }}; })();

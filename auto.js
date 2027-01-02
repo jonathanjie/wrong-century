@@ -1,8 +1,21 @@
-// The Auto graphics setting. It guesses from what the browser says about the machine, times a real battle once behind the
-// arrival flash, and then follows the frame rate in both directions: sharpness first, the detail of the men next (perf.js),
-// a lower level last. All of it stays on this device. A level chosen by hand switches it off.
+// Auto picks an initial level from the device, checks the simulation at deployment,
+// then adjusts sharpness and detail to the frame rate. A manual level disables Auto.
+// The device name and measurements stay on this device.
 const AUTO=(()=>{
-  const LV=['low','medium','high'],name=(()=>{ try{ const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)); }catch{ return ''; } })();
+  const LV=['low','medium','high'];
+  // A browser can switch backends on the same device. Keep their timings separate.
+  function deviceName(){
+    const backend=renderer.backend;
+    if(GPU.webgpu){
+      const info=backend.device.adapterInfo??backend.adapter?.info;
+      if(info?.isFallbackAdapter) return 'webgpu software';
+      return ['webgpu',info?.vendor,info?.architecture,info?.device,info?.description].filter(Boolean).join(' ');
+    }
+    const gl=backend.gl;
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    return 'webgl2 '+gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
+  }
+  const name=deviceName();
   const cores=navigator.hardwareConcurrency||4,ram=navigator.deviceMemory||8,small=COARSE&&Math.min(screen.width,screen.height)<700;
   function guess(){ const n=name; if(/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; if(COARSE) return 'low'; if(cores<4||ram<4) return 'low';
     if(/apple/i.test(n)||/(RTX|Tesla|Quadro|Arc)\b/i.test(n)||/GTX\s?(10[6-9]|16|20)/i.test(n)||/RX\s?([5-9]\d{3}|Vega)/i.test(n)) return 'high';
@@ -16,26 +29,109 @@ const AUTO=(()=>{
   const label=()=>{ const o=document.querySelector('#o-gfx option[value=auto]'); if(o) o.textContent=on?'Auto · '+gfx[0].toUpperCase()+gfx.slice(1):'Auto'; const s=document.getElementById('o-gfx'); if(s) s.value=on?'auto':gfx; };
   function set(v){ on=v==='auto'; store.set('gfx',v); gfx=on?m.lv:v; reset(); label(); }
   // Seconds per frame this screen asks for, learnt from the quiet menu. Screens held at 30 or 50 pictures a second are not slow machines.
-  let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false,shed=0; // shed: how often the dear light has come back in this battle
-  function reset(){ avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; shed=0; }
-  const sync=()=>{ const g=renderer.getContext(); g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4)); };
-  function once(){ const a=performance.now(); draw(); sync(); return performance.now()-a; }
-  function menu(raw){ if(raws===null) return; raws.push(raw); if(raws.length<100) return; const q=raws.slice(20).sort((a,b)=>a-b)[24]; raws=null; once(); const c=Math.min(once(),once())/1000; beat=clamp(c<q*.7?q:1/60,1/60,1/29); avg=beat; }
-  // Time the real battle, hidden by the flash. Returns true when it has changed the level, so the battle must be drawn up again.
-  function probe(){ if(!on||window.__noauto||m.timed.includes(gfx)) return false; const v=[],T=performance.now(); once(); once(); while(v.length<7&&performance.now()-T<700) v.push(once()); v.sort((a,b)=>a-b); const ms=v.length?v[v.length>>1]:999; m.timed.push(gfx);
-    // and our own code on this many men, while they still stand in their ranks: in the thick of it each step costs two or three times as much
-    const c=[]; for(let i=0;i<6;i++){ const a=performance.now(); update(1/120); if(i>1) c.push(performance.now()-a); } c.sort((a,b)=>a-b); const own=c[1]; const room=beat*1000*.8;
-    if(ms>room) m.k=clamp(Math.sqrt(room/ms),LOW,1); const i=LV.indexOf(gfx); let down=false; if(i&&(ms*LOW*LOW>room||own>beat*500)){ m.lv=m.most=LV[i-1]; gfx=m.lv; m.k=1; down=true; } save(); resize(); label(); return down; }
+  let initialFrames=null, lightRestores=0;
+  let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false;
+  function reset(){ initialFrames=null; lightRestores=0; avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; }
+  function menu(raw,c){
+    code=lerp(code||c,c,.1);
+    if(!raws) return;
+    raws.push(raw);
+    if(raws.length<100) return;
+    // Ignore startup and use the quicker frames to avoid counting an occasional missed refresh.
+    const interval=raws.slice(20).sort((a,b)=>a-b)[8];
+    raws=null;
+    avg=beat=1/60;
+    if(interval>1/55) checkScreen(clamp(interval,1/60,1/29));
+  }
+  // Long intervals: a screen held at 30 or 50 pictures a second, or a machine that cannot do better?
+  // Only if a picture is finished well within the interval is it the screen.
+  let code=0;
+  async function checkScreen(interval){
+    let cost=1;
+    for(let i=0;i<4;i++){
+      await new Promise(requestAnimationFrame);
+      if(mode!=='menu'||GPU.lost) return;
+      const start=performance.now();
+      draw();
+      if(GPU.webgpu) await renderer.backend.device.queue.onSubmittedWorkDone();
+      else { const gl=renderer.backend.gl; gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); }
+      if(i) cost=Math.min(cost,code+(performance.now()-start)/1000);
+    }
+    if(mode==='menu'&&cost<interval*.7) avg=beat=interval;
+  }
+
+  // Check simulation cost before the player takes control. A smaller army must be
+  // drawn up here, never in the middle of a battle.
+  function probe(){
+    if(!on||window.__noauto||m.timed.includes(gfx)) return false;
+    const costs=[];
+    for(let i=0;i<6;i++){
+      const start=performance.now();
+      update(1/120);
+      if(i>1) costs.push((performance.now()-start)/1000);
+    }
+    const level=LV.indexOf(gfx);
+    // The first ranks are standing still. Combat can cost twice as much CPU time.
+    if(level>0&&costs.sort((a,b)=>a-b)[1]>beat*.5){
+      m.lv=m.most=gfx=LV[level-1];
+      m.k=1;
+      save();
+      resize();
+      label();
+      return true;
+    }
+    initialFrames=[];
+    return false;
+  }
+
+  // WebGPU submits work asynchronously. Measure presented frames, without waiting
+  // on the GPU or reading pixels back to the CPU. Skip eight startup frames, then
+  // use the median of the next 24 to reduce the effect of brief stalls.
+  function calibrate(raw){
+    initialFrames.push(raw);
+    if(initialFrames.length<32) return;
+    const interval=initialFrames.slice(8).sort((a,b)=>a-b)[12];
+    initialFrames=null;
+    m.timed.push(gfx);
+    avg=interval;
+    if(interval>beat*1.16&&js<beat*.72&&m.k>LOW){
+      if(LIGHT.less()){
+        wait=1.5;
+        save();
+        return;
+      }
+      bet={avg,k:m.k};
+      // Pixel count changes with the square of the linear resolution.
+      scale(m.k*Math.sqrt(beat/interval));
+    }
+    save();
+  }
   function scale(k){ m.k=clamp(k,LOW,1); rescale(); wait=2.5; calm=0; }
   // Every frame of a battle. raw: seconds since the last one; code: seconds of it spent in our own code.
-  function tick(raw,code){ const a=raw>.08?.12:.035; avg=lerp(avg,raw,a); js=lerp(js,code,.05); PERF.pace(raw,avg/beat/60); if(!on) return; played+=raw; if((wait-=raw)>0) return;
+  function tick(raw,code){ const a=raw>.08?.12:.035; avg=lerp(avg,raw,a); js=lerp(js,code,.05); PERF.pace(raw,avg/beat/60); if(!on) return;
+    played+=raw;
+    if(initialFrames){ calibrate(raw); return; }
+    if((wait-=raw)>0) return;
     // Fewer pixels must pay for themselves. If the last step bought nothing, the graphics card is not what is short: take it back.
     if(bet){ const b=bet; bet=null; if(avg>b.avg*.95&&avg>beat*1.1){ idle=true; roof=1; scale(b.k); return; } }
     const late=avg>beat*1.16,code1=js>beat*.72; if(avg<beat*1.06) good+=raw;
-    if(late){ calm=0; if(!code1&&LIGHT.less()){ wait=1.5; return; } /* shafts of light and the like go first */ if(!code1&&!idle&&m.k>LOW+.01){ bet={avg,k:m.k}; roof=Math.min(roof,Math.max(LOW,m.k*STEP+.001)); scale(m.k*STEP); return; }
+    if(late){
+      calm=0;
+      // Drop shafts and smoke shading before cutting resolution.
+      if(!code1 && LIGHT.less()){ wait=1.5; return; }
+      if(!code1&&!idle&&m.k>LOW+.01){ bet={avg,k:m.k}; roof=Math.min(roof,Math.max(LOW,m.k*STEP+.001)); scale(m.k*STEP); return; }
       // as blurred and as plain as it goes and still far behind: one level down
       if(avg>beat*1.9&&(slow+=raw*(avg>beat*2.6?2.5:1))>3&&gfx!=='low'){ m.lv=m.most=gfx=LV[LV.indexOf(gfx)-1]; m.k=1; reset(); wait=4; PERF.dropped(); save(); resize(); label(); } return; }
-    slow=Math.max(0,slow-raw); if(avg<beat*1.06&&(calm+=raw)>9){ if(m.k<roof-.01) scale(Math.min(roof,m.k/STEP)); else if(shed<2&&LIGHT.more()){ shed++; calm=0; wait=2.5; } } }
+    slow=Math.max(0,slow-raw);
+    if(avg<beat*1.06 && (calm+=raw)>9){
+      if(m.k<roof-.01) scale(Math.min(roof,m.k/STEP));
+      else if(lightRestores<2 && LIGHT.more()){
+        lightRestores++;
+        calm=0;
+        wait=2.5;
+      }
+    }
+  }
   // Between battles: a machine that was never troubled may try the next level, once.
   function next(){ if(!on||window.__noauto) return; if(played>60&&good>played*.95&&m.k>.99&&js<beat*.4&&PERF.ease>.97){ const i=LV.indexOf(m.lv)+1; if(i<=LV.indexOf(m.most)){ m.lv=gfx=LV[i]; resize(); label(); } } save(); reset(); }
   const forget=()=>{ m={...fresh(),lv:gfx}; on=true; reset(); }; // for tests

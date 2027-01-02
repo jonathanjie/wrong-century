@@ -9,7 +9,10 @@ const GUNNER=(()=>{
   const cut=(b,pts,w,col,x=0,e=.004,m=3)=>{ const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1]))),g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0004,w-2*e),bevelEnabled:true,bevelThickness:e,bevelSize:e*.8,bevelOffset:-e*.8,bevelSegments:3,curveSegments:8}); g.translate(0,0,-(w-2*e)/2); g.rotateY(-1.5708); b.add(g,col,x,0,0,{m}); };
   const turned=(b,pts,col,m,y=0,x=0)=>b.add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),40),col,x,y,0,{rx:Math.PI/2,m});
   const part=f=>{ const b=new Build(2); f(b); return b.done(); };
-  const click=(t,f,v=.3,d=.05)=>Snd.noise(t,d,f,f*.45,v,'bandpass',3);
+  const click=(delay,frequency,level=.3,length=.05)=>{
+    if(length<.03) Snd.noise(delay,length,frequency,frequency*.45,level,'bandpass',3);
+    else Snd.mechanism(length>.06?'slide':'latch',delay,frequency,level,length);
+  };
   const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler(),v1=V(0,0,0),v2=V(0,0,0),m1=new THREE.Matrix4(),one=V(1,1,1);
 
   /* ---------- the machine gun, in parts ---------- */
@@ -96,11 +99,13 @@ const GUNNER=(()=>{
     if(sprint||turning||T.use||MELEE.on){ hold(); return; } const t0=B.last,t1=E.end-P.rel; B.last=t1;
     // while the old belt still lies in the tray he can drop everything and shoot; once it is out there is nothing to shoot
     if(keys.fire&&P.mag>0&&(t1<E.sweep[0]||t1>E.shut[1]+.05)){ if(t1>E.shut[1]){ B.on=false; P.rel=0; } else hold(); return; }
-    if(has(E.pull[0]+.02,t0,t1)) click(0,2600,.28); if(has(E.pull[1],t0,t1)) click(0,1500,.3,.07); if(has(E.push[1],t0,t1)) click(0,2100,.2,.04); if(has(E.latch,t0,t1)) click(0,3400,.16,.03); if(has(E.up[1]-.06,t0,t1)) click(0,1100,.18,.06);
+    if(has(E.pull[0]+.02,t0,t1)) Snd.mechanism('rack',0,2600,.28); if(has(E.pull[1],t0,t1)) click(0,1500,.3,.07); if(has(E.push[1],t0,t1)) click(0,2100,.2,.04); if(has(E.latch,t0,t1)) click(0,3400,.16,.03); if(has(E.up[1]-.06,t0,t1)) click(0,1100,.18,.06);
     if(has(E.sweep[0]+.1,t0,t1)){ if(B.part&&P.mag>0){ P.res+=P.mag; P.mag=0; B.pulled=true; } else { const g=vm.gunner; g.updateWorldMatrix(true,false); for(let i=0;i<4;i++){ const p=v1.set(.02+i*.008,.036,.07+i*.01).applyMatrix4(g.matrixWorld),s=rnd(.5,1.1); toss(p,Math.cos(P.yaw)*s+P.vx,rnd(.2,.7),-Math.sin(P.yaw)*s+P.vz); } for(let i=0;i<3;i++) click(i*.05,rnd(3000,5200),.08,.025); } }
     if(has(E.unclip,t0,t1)) click(0,2400,.16,.04); if(has(E.off-.06,t0,t1)&&!B.part) drop(G.bag,null,Math.cos(P.yaw)*.35,-.2,-Math.sin(P.yaw)*.35,rnd(.5,1.4),[.055,700,[0,0,1.5708]]);
-    if(has(E.hung,t0,t1)){ click(0,1900,.26,.05); click(.06,2600,.16,.04); } for(let i=0;i<8;i++) if(has(E.lay[0]+.06+i*.045,t0,t1)) Snd.noise(0,.025,rnd(3000,5200),2400,.1,'bandpass',4);
-    if(has(E.shut[1],t0,t1)){ click(0,1900,.4,.06); o.vp-=.5; o.vx-=1.5; const n=Math.min(K.p.mag-P.mag,P.res); P.mag+=n; P.res-=n; } if(has(E.pat[0],t0,t1)||has(E.pat[1],t0,t1)){ click(0,1500,.2,.04); o.vx-=.7; }
+    if(has(E.hung,t0,t1)){ click(0,1900,.26,.05); click(.06,2600,.16,.04); }
+    if(has(E.lay[0],t0,t1)) Snd.play('link',.33,1.12);
+    for(let i=0;i<8;i++) if(has(E.lay[0]+.06+i*.045,t0,t1)) Snd.noise(0,.025,rnd(3000,5200),2400,.1,'bandpass',4);
+    if(has(E.shut[1],t0,t1)){ Snd.mechanism('cover',0,1900,.45,.06); o.vp-=.5; o.vx-=1.5; const n=Math.min(K.p.mag-P.mag,P.res); P.mag+=n; P.res-=n; } if(has(E.pat[0],t0,t1)||has(E.pat[1],t0,t1)){ click(0,1500,.2,.04); o.vx-=.7; }
     if(has(E.back+.1,t0,t1)) click(0,2600,.16,.05); if(t1>=E.end-dt*1.5) B.on=false; }
   function shot(g){ sync(); B.adv=1; B.sv+=rnd(-.5,1.1)*2.2; B.heat=Math.min(1.25,B.heat+.0125); B.hot=time; const rx=-Math.cos(P.yaw),rz=Math.sin(P.yaw),s=rnd(1.2,2.1); toss(v1.set(-.034,.026,.085).applyMatrix4(g.matrixWorld),rx*s+P.vx,rnd(.3,1.1),rz*s+P.vz); }
   // A hot barrel smokes when it stops firing.

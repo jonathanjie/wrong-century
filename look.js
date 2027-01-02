@@ -15,15 +15,47 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 
 /* ---------- contact shade ---------- */
 // How closed-in each point is, at half size: r = light let in, g = depth. The film pass smooths it, so the sampling pattern never shows.
-let aoRT=null,aoQ=null; function aoPass(W,Hh){ const w=W>>1,h=Hh>>1; if(!aoRT){ aoRT=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false}); aoQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{tZ:{value:null},px:{value:new THREE.Vector2()},pj:{value:new THREE.Vector2()},...HZ,...LGU,lgR:{value:new THREE.Matrix3()},cam:{value:new THREE.Vector3()},shaft:{value:0},dns:{value:0}},vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader:`uniform sampler2D tZ; uniform vec2 px,pj; uniform highp sampler2DShadow lgS1; uniform mat4 lgM1; uniform mat3 lgR; uniform vec3 cam; uniform float shaft,dns; float lz(vec2 p){ float d=texture2D(tZ,p).r; return .04*900./(900.-d*(900.-.04)); } vec3 vp(vec2 p){ float z=lz(p); return vec3((p*2.-1.)*pj*z,-z); }
+let aoRT=null,aoQ=null;
+function aoPass(width,height){
+  if(!aoRT){
+    aoRT=new THREE.RenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
+    aoQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({
+      depthTest:false,depthWrite:false,toneMapped:false,
+      uniforms:{
+        tZ:{value:null,depth:true},px:{value:new THREE.Vector2()},pj:{value:new THREE.Vector2()},
+        lgS1:LGU.lgS1,lgM1:LGU.lgM1,lgR:{value:new THREE.Matrix3()},cam:{value:new THREE.Vector3()},
+        shaft:{value:0},dns:{value:0}
+      },
+      vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader:`uniform sampler2D tZ; uniform vec2 px,pj; uniform highp sampler2DShadow lgS1; uniform mat4 lgM1; uniform mat3 lgR; uniform vec3 cam; uniform float shaft,dns; float lz(vec2 p){ float d=texture2D(tZ,p).r; return .04*900./(900.-d*(900.-.04)); } vec3 vp(vec2 p){ float z=lz(p); return vec3((p*2.-1.)*pj*z,-z); }
   // ten steps out to 46 m: sunlit dust adds light, shade takes some away
   float air(vec3 P){ if(shaft<.5) return 0.; vec3 v=lgR*P; float d=length(v),m=min(d,46.),s=0.,o=0.; v/=max(d,.001); vec2 g=mod(floor(gl_FragCoord.xy),4.); float j=fract(.0625*(mod(g.x*5.+g.y*7.+g.x*g.y*3.,16.)+.5)); for(int i=0;i<10;i++){ float a=(float(i)+j)*.1,t=m*a*(.35+.65*a),w=m*(.35+1.3*a)*.1; vec3 q=(lgM1*vec4(cam+v*t,1.)).xyz; vec2 e=abs(q.xy-.5); float l=max(e.x,e.y)<.49?textureLod(lgS1,vec3(q.xy,q.z-.0006),0.):1.; s+=w*(l*1.7-.9)*smoothstep(0.,3.,t); } return s*dns; }
   void main(){ vec2 u=(floor(gl_FragCoord.xy)*2.+.5)*px; vec3 P=vp(u); float z=-P.z,A=air(P); if(z>90.){ gl_FragColor=vec4(1.,z,A,1.); return; } vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y); vec3 xa=vp(u+ex)-P,xb=P-vp(u-ex),ya=vp(u+ey)-P,yb=P-vp(u-ey); vec3 N=normalize(cross(abs(xa.z)<abs(xb.z)?xa:xb,abs(ya.z)<abs(yb.z)?ya:yb)); float R=.7*smoothstep(.15,2.,z)+.03,s=min(R/(z*pj.y*2.),.14),o=0.;
    vec2 g=mod(floor(gl_FragCoord.xy),4.); float n=g.x+g.y*4.,a=n*.3927,ph=fract(n*.618); for(int i=0;i<12;i++){ float f=(float(i)+ph)/12.; a+=2.4; vec2 q=u+vec2(cos(a)*pj.y/pj.x,sin(a))*s*f; vec3 d=vp(q)-P; float l=dot(d,d); o+=max(0.,dot(d,N)-.012*z*.3-.01)/(l+.02*R)*step(l,R*R*2.)*R; }
-   float thin=max(min(abs(xa.z),abs(xb.z)),min(abs(ya.z),abs(yb.z)))/z; gl_FragColor=vec4(mix(clamp(1.-o*.17,.25,1.),1.,max(smoothstep(40.,90.,z),smoothstep(.006,.03,thin))),z,A,1.); }`})); } else aoRT.setSize(w,h); aoQ.material.uniforms.px.value.set(1/W,1/Hh);
-  const p=new THREE.Pass(); p.needsSwap=false; p.render=(r,wb,rb)=>{ const q=aoQ.material.uniforms; q.tZ.value=rb.depthTexture; q.pj.value.copy(grade.uniforms.pj.value); q.shaft.value=LIGHT.shafts?1:0; q.dns.value=hazeD*1.6+HZ.hzM.value.x; q.lgR.value.setFromMatrix4(camera.matrixWorld); camera.getWorldPosition(q.cam.value); r.setRenderTarget(aoRT); aoQ.render(r); const g=grade.uniforms; g.tE.value=LIGHT.meter(r,rb); g.shaft.value=q.shaft.value; g.lgR.value.copy(q.lgR.value); g.con.value=FILMS.con; g.col.value=FILMS.sat; g.shc.value.copy(FILMS.cool); g.hic.value.copy(FILMS.warm); }; return p; }
-aoPass.size=(W,Hh)=>{ aoRT.setSize(W>>1,Hh>>1); aoQ.material.uniforms.px.value.set(1/W,1/Hh); };
+   float thin=max(min(abs(xa.z),abs(xb.z)),min(abs(ya.z),abs(yb.z)))/z; gl_FragColor=vec4(mix(clamp(1.-o*.17,.25,1.),1.,max(smoothstep(40.,90.,z),smoothstep(.006,.03,thin))),z,A,1.); }`
+    }));
+  }
+  aoPass.size(width,height);
+  return {
+    render(r,sceneTarget){
+      const q=aoQ.material.uniforms;
+      q.tZ.value=sceneTarget.depthTexture;
+      q.pj.value.copy(grade.uniforms.pj.value);
+      q.shaft.value=LIGHT.shafts?1:0;
+      q.dns.value=hazeD*1.6+HZ.hzM.value.x;
+      q.lgR.value.setFromMatrix4(camera.matrixWorld);
+      camera.getWorldPosition(q.cam.value);
+      r.setRenderTarget(aoRT);
+      aoQ.render(r);
+      grade.uniforms.shaft.value=q.shaft.value;
+      grade.uniforms.lgR.value.copy(q.lgR.value);
+    }
+  };
+}
+aoPass.size=(width,height)=>{
+  aoRT.setSize(Math.max(1,width>>1),Math.max(1,height>>1));
+  aoQ.material.uniforms.px.value.set(1/width,1/height);
+};
 
 /* ---------- haze ---------- */
 // The haze itself is in light.js: one function for everything. Here it is given its colours.
@@ -48,10 +80,10 @@ const scarM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transpare
   fragmentShader:`varying vec4 c; varying float r; uniform sampler2D tN; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p)*2.,n=texture2D(tN,p*.14+vec2(r,r*1.7)).g,w=texture2D(tN,p*.03+vec2(r*2.3,r)).r; float s=smoothstep(.95,.1,d+(.5-w)*.7+(.5-n)*.5)*smoothstep(1.,.85,d); gl_FragColor=vec4(c.rgb*s,c.a*max(0.,1.-d*(1.+(w-.5)*.35))); }`});
 const scarS=new THREE.Scene(),scarP=new THREE.Points(scarG,scarM),scarCam=new THREE.Camera(); scarP.frustumCulled=false; scarS.add(scarP);
 function stain(x,z,size,r,g,b,a){ if(scarI>=scarN) return; const i=scarI++*4; scarB[i]=x; scarB[i+1]=z; scarB[i+2]=size; scarB[i+3]=Math.random(); scarT[i]=r; scarT[i+1]=g; scarT[i+2]=b; scarT[i+3]=a; }
-function paintScars(dt){ gU.hq.value=gfx==='low'?0:1; const px=gfx==='low'?512:1024; if(!scarRT||scarRT.width!==px){ scarRT?.dispose(); scarRT=new THREE.WebGLRenderTarget(px,px,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}); scarRT.texture.anisotropy=4; gU.tS.value=scarRT.texture; scarClear=true; }
+function paintScars(dt){ gU.hq.value=gfx==='low'?0:1; const px=gfx==='low'?512:1024; if(!scarRT||scarRT.width!==px){ scarRT?.dispose(); scarRT=new THREE.RenderTarget(px,px,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}); scarRT.texture.anisotropy=4; gU.tS.value=scarRT.texture; scarClear=true; }
   for(let i=scarLater.length-1;i>=0;i--){ const q=scarLater[i]; if((q.t-=dt)<=0){ scarLater[i]=scarLater[scarLater.length-1]; scarLater.pop(); stain(...q.a); } }
   if(!scarI&&!scarClear||!scarClear&&++scarF%3) return; const o=renderer.getRenderTarget(),ac=renderer.autoClear,ca=renderer.getClearAlpha(); renderer.getClearColor(mC); renderer.setRenderTarget(scarRT); renderer.autoClear=false; if(scarClear){ renderer.setClearColor(0,0); renderer.clear(); renderer.setClearColor(mC,ca); scarClear=false; }
-  scarM.uniforms.px.value=px; scarG.setDrawRange(0,scarI); scarG.attributes.sA.needsUpdate=scarG.attributes.sC.needsUpdate=true; scarI=0; renderer.render(scarS,scarCam); renderer.setRenderTarget(o); renderer.autoClear=ac; }
+  scarM.uniforms.px.value=px; scarP.setActive(scarI); scarI=0; renderer.render(scarS,scarCam); renderer.setRenderTarget(o); renderer.autoClear=ac; }
 // Dark red soaks in and spreads; anything else is a blast: a burnt bowl, thrown earth, and smoke that hangs about.
 function mark(x,z,s,col){ if(col===0x2a0303){ stain(x,z,s*.8,.5,0,.08,0); for(let i=1;i<4;i++) scarLater.push({t:i*1.7,a:[x+rnd(-.1,.1),z+rnd(-.1,.1),s*(.8+i*.25),.22,0,.03,0]}); for(let i=0;i<4;i++) stain(x+rnd(-1.1,1.1)*s,z+rnd(-1.1,1.1)*s,rnd(.3,.7),.35,0,0,0); return; }
   stain(x,z,s*1.25,0,.75,.5,1); stain(x,z,s*2.3,0,.22,.35,0); for(let i=0;i<9;i++){ const a=rnd(6.28),r=s*rnd(.5,1.5); stain(x+Math.cos(a)*r,z+Math.sin(a)*r,s*rnd(.15,.5),0,.3,.3,0); }

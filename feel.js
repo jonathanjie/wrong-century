@@ -18,31 +18,195 @@ function cutParts(g,name){ const p=g.attributes.position.array,ix=g.index?g.inde
   const r={}; for(const k in out){ const q=new THREE.BufferGeometry(); for(const a in g.attributes) q.setAttribute(a,g.attributes[a]); q.setIndex(out[k]); r[k]=q; } return r; }
 // The left arm is its own piece, so that it can leave the gun.
 function pickLeft(g){ const sd=g.userData.side,n=g.attributes.position.count,out={left:[],rest:[]},r={}; for(let i=0;i<n;i+=3) out[sd[i]===1?'left':'rest'].push(i,i+1,i+2); for(const k in out){ const q=r[k]=new THREE.BufferGeometry(); for(const a in g.attributes) q.setAttribute(a,g.attributes[a]); q.setIndex(out[k]); } return r; }
-function dressGun(){ const sides=vm.marine.geometry.userData.side; for(const k in vm){ const g=vm[k],A=pickLeft(g.geometry),o=VM[k]={kick:new THREE.Group(),rx:0,ry:0,rz:0,pz:0,vx:0,vy:0,vz:0,vp:0}; g.geometry=A.rest; if(A.left){ o.left=new THREE.Mesh(A.left,g.material); g.add(o.left); } if(k==='gunner') GUNNER.dress(g,o,A);
+function resetGun(o){
+  o.rx=o.ry=o.rz=o.pz=0;
+  o.vx=o.vy=o.vz=o.vp=0;
+  o.swayX=o.swayY=o.lagX=o.lagY=0;
+  o.stride=o.lean=o.run=0;
+  o.ft=0;
+  o.out=false;
+  o.lit=0;
+}
+
+// Use the title model's four-colour print wrapped around the forearm.
+// Only the player's arms need this shader. Guns keep their regular surface treatment.
+function viewMaterial(){
+  const material=patch(new THREE.MeshStandardMaterial({
+    map:getT('sleeve.webp',true,true),vertexColors:true,envMapIntensity:.9
+  }));
+  const prepare=material.onBeforeCompile;
+  material.onBeforeCompile=shader=>{
+    prepare(shader);
+    const varying='varying vec3 vFabric;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <uv_vertex>',
+      '#include <uv_vertex>\nvFabric=aW;');
+    shader.fragmentShader=varying+shader.fragmentShader.replace('#include <map_fragment>',`
+      if(vFabric.z>1.5){
+        float along=vFabric.x,turn=vFabric.y;
+        vec3 dye=texture2D(map,vec2(turn,along*3.2)).rgb;
+        float cuff=1.-smoothstep(.016,.018,abs(along-.023));
+        float seam=1.-smoothstep(.001,.0025,abs(along-.039));
+        float stitch=smoothstep(-.2,.4,cos(turn*402.12));
+        diffuseColor.rgb*=mix(dye,vec3(.045,.045,.028),cuff*.78)*1.05;
+        diffuseColor.rgb*=1.-seam*(.65-.5*stitch);
+        float fold=sin(along*131.+sin(turn*12.57)*1.6);
+        float crease=sin(along*212.+sin(turn*18.85)*2.7);
+        diffuseColor.rgb*=1.+smoothstep(.045,.085,along)*(.17*fold+.08*crease);
+      } else if(vFabric.z>.5){
+        float across=vFabric.x;
+        float joint=abs(across-.035);
+        float pad=1.-smoothstep(.009,.012,joint);
+        float seam=1.-smoothstep(.0004,.0016,abs(joint-.013));
+        float rib=.5+.5*cos(across*1100.);
+        float top=smoothstep(-.009,.012,vFabric.y);
+        vec3 leather=mix(vec3(1.),vec3(.98,.93,.83),top);
+        diffuseColor.rgb*=leather*(1.-.65*seam-top*pad*(.13+.51*rib));
+      }
+    `);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+      if(vFabric.z>.5&&vFabric.z<1.5) roughnessFactor=.78;
+      #include <normal_fragment_begin>
+    `);
+  };
+  return material;
+}
+
+function dressGun(){
+  const sides=vm.marine.geometry.userData.side,material=viewMaterial();
+  for(const k in vm){
+    const g=vm[k],arms=pickLeft(g.geometry),o=VM[k]={kick:new THREE.Group()};
+    resetGun(o);
+    g.geometry=arms.rest;
+    g.material=material;
+    o.left=new THREE.Mesh(arms.left,material);
+    g.add(o.left);
+    if(k==='gunner') GUNNER.dress(g,o,arms);
     if(k==='marine'){ const gun=g.children.find(c=>c!==o.left),M=cutParts(gun.geometry,b=>b.lo[1]<-.15&&b.hi[1]<.03?'mag':'rest'); gun.geometry=M.rest; o.mag=new THREE.Mesh(M.mag,gun.material); o.mag.rotation.y=Math.PI; g.add(o.mag); }
     const len=k==='marine'?.545:.89,y=k==='marine'?.02:.018; o.flash=new THREE.Group(); o.flash.position.set(0,y,len); const front=new THREE.Mesh(new THREE.PlaneGeometry(1,1),flashMat(5)),side=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.55).translate(.5,0,0).rotateY(-Math.PI/2),flashMat(3.2)); const s2=new THREE.Mesh(side.geometry,side.material); s2.rotation.z=Math.PI/2; o.flash.add(front,side,s2); o.flash.visible=false; for(const m of o.flash.children) m.renderOrder=6; g.add(o.flash); } LN.build(sides); }
 // One shot: kick the springs, light the flash, throw the case.
-function shotFeel(mo,d){ const o=VM[kitId]; if(!o) return; const mg=kitId==='gunner',a=1-P.ads*.45; o.vp+=(mg?1.15:1.35)*a; o.vx+=(mg?1.5:2.3)*a*rnd(.75,1.2); o.vy+=rnd(-1,1)*(mg?1.3:1.1)*a; o.vz+=rnd(-.5,1)*(mg?2.6:2.2)*a; o.ft=.028; const s=rnd(.15,.27)*(mg?1.25:1); o.flash.scale.setScalar(s); o.flash.rotation.z=rnd(6.283); cellUV(o.flash.children[0].geometry,Math.random()*4|0); camKick(rnd(.1,.16)*(mg?1.2:1)*a,rnd(-.1,.1),rnd(-.16,.16));
+function shotFeel(mo,d){ const o=VM[kitId]; if(!o) return; const mg=kitId==='gunner',a=(1-P.ads*.45)*STANCE.kick(); o.vp+=(mg?1.15:1.35)*a; o.vx+=(mg?1.5:2.3)*a*rnd(.75,1.2); o.vy+=rnd(-1,1)*(mg?1.3:1.1)*a; o.vz+=rnd(-.5,1)*(mg?2.6:2.2)*a; o.ft=.028; const s=rnd(.15,.27)*(mg?1.25:1); o.flash.scale.setScalar(s); o.flash.rotation.z=rnd(6.283); cellUV(o.flash.children[0].geometry,Math.random()*4|0); camKick(rnd(.1,.16)*(mg?1.2:1)*a,rnd(-.1,.1),rnd(-.16,.16));
   const g=vm[kitId]; g.updateWorldMatrix(true,false); if(mg) GUNNER.shot(g); const q=V(mg?-.03:-.02,mg?-.045:.018,mg?.05:.045).applyMatrix4(g.matrixWorld),rx=-Math.cos(P.yaw),rz=Math.sin(P.yaw),f=rnd(-.5,.3),v=rnd(2.4,3.6); throwCase(q,rx*v+P.vx+Math.sin(P.yaw)*f,rnd(1,1.9),rz*v+P.vz+Math.cos(P.yaw)*f);
   if(stats.shots%2) puff(mo.x+d.x*1.5,mo.y+d.y*1.5,mo.z+d.z*1.5,d.x*3.2+rnd(-.3,.3),rnd(.1,.5),d.z*3.2+rnd(-.3,.3),{c:[.55,.54,.52],s:.14,gr:.8,l:rnd(.5,1.1),a:.2,k:3}); }
 const bump=(u,a,b,c,d)=>u<a||u>d?0:u<b?ease(a,b,u):u>c?1-ease(c,d,u):1;
-// Where the gun sits this frame: springs for recoil, a little lag behind your eyes, breath, steps and the reload.
-function gunPose(g,v,dt){ const o=VM[kitId],a=P.ads,sw=1-a*.85,mg=kitId==='gunner'; dt=Math.min(dt,.034); for(let i=0,h=dt/2;i<2;i++){ const S=330,D=23; o.vx+=(-o.rx*S-o.vx*D)*h; o.rx+=o.vx*h; o.vy+=(-o.ry*S-o.vy*D)*h; o.ry+=o.vy*h; o.vz+=(-o.rz*S*.7-o.vz*D*.75)*h; o.rz+=o.vz*h; o.vp+=(-o.pz*420-o.vp*29)*h; o.pz+=o.vp*h; }
-  P.rn=lerp(P.rn||0,P.run&&!LN.steady()?1:0,1-Math.exp(-dt*9)); const tx=clamp((P.mx||0)*.0011,-.06,.06),ty=clamp((P.my||0)*.0011,-.06,.06); P.mx=P.my=0; o.lx=(o.lx||0)+((tx-(P.sx||0))*150-(o.lx||0)*17)*dt; o.ly=(o.ly||0)+((ty-(P.sy||0))*150-(o.ly||0)*17)*dt; P.sx=(P.sx||0)+o.lx*dt; P.sy=(P.sy||0)+o.ly*dt;
-  const u=P.rel>0?clamp(1-P.rel/K.p.rel,0,1):1,b1=Math.sin(time*1.55)*.0028*(1-a*.8),b2=Math.sin(time*.83+1)*.0022*(1-a*.8),s1=Math.sin(P.bob),c1=Math.abs(Math.cos(P.bob)),top=mg?-.104:-.098,R=u<1&&!mg?bump(u,0,.16,.84,1):0,jolt=u<1&&!mg?bump(u,.6,.625,.635,.72)+bump(u,.78,.795,.8,.87)*.7:0; // the gunner's reload is in gunner.js
-  g.position.set(lerp(.13,0,a)+s1*.036*v*sw-P.sx*sw+b2-R*.05,lerp(-.155,top,a)+c1*.029*v*sw+P.sy*sw-P.rn*.05+b1+(P.land||0)*-.25*sw+R*.035+jolt*.014,lerp(-.36,-.24,a)+o.pz+P.rn*.05-R*.07);
-  g.rotation.set(o.rx*.55-P.rn*.25+R*.2-b1*1.5+P.sy*.5,Math.PI+P.sx*1.3+o.ry*.28+P.rn*.7-R*.12,o.rz*.35+R*.38+s1*.02*v*sw+P.sx*.9-jolt*.03);
-  // the left hand: forward grip, down to the old magazine, away for a new one, up, a slap, the bolt catch, and back
-  if(o.left&&!mg){ const L=o.left; if(u>=1){ L.position.set(0,0,0); L.rotation.set(0,0,0); } else { const t1=bump(u,.05,.17,.24,.36),t2=bump(u,.24,.38,.42,.58),t3=bump(u,.42,.56,.66,.74),t4=bump(u,.68,.77,.82,.95); L.position.set(.03*t2+.022*t4,-.085*(t1+t3)-.36*t2-.005*t4,-.075*(t1+t3)-.2*t2-.11*t4); L.rotation.set(-.12*t2,0,-.15*(t1+t3)); }
-    if(o.mag){ if(u>=1||u<.19){ o.mag.visible=true; o.mag.position.set(0,0,0); o.mag.rotation.x=0; o.out=false; } else { if(!o.out){ o.out=true; g.updateWorldMatrix(true,false); dropMag(o.mag); } const k=1-ease(.42,.6,u); o.mag.visible=u>.38; o.mag.position.set(.03*k,-.3*k-.012*(1-ease(.6,.63,u)),-.13*k); o.mag.rotation.x=.25*k; } } }
-  o.ft=(o.ft||0)-dt; o.flash.visible=o.ft>-.008&&o.lit!==stats.shots; if(o.ft<=0) o.lit=stats.shots; LN.pose(g,o,dt); }
-function reloadSound(){ const t=K.p.rel; Snd.noise(t*.17,.03,3800,2200,.22,'bandpass',4); Snd.noise(t*.2,.14,1500,700,.12,'bandpass',1.5); Snd.noise(t*.55,.06,1800,900,.14,'bandpass',2); Snd.noise(t*.615,.045,2200,700,.45,'bandpass',2); Snd.tone(t*.615,.05,190,90,.2,'triangle'); Snd.noise(t*.79,.025,4200,2400,.3,'bandpass',4); Snd.noise(t*.81,.05,2500,900,.42,'bandpass',2); }
+// Exact damped spring step. A shot imparts the same kick at 30, 60 or 120 Hz.
+// decay and frequency describe the motion after damping, in inverse seconds and radians per second.
+function gunSpring(o,position,velocity,target,decay,frequency,dt){
+  const x=o[position]-target,v=o[velocity],fall=Math.exp(-decay*dt);
+  const c=Math.cos(frequency*dt),s=Math.sin(frequency*dt)/frequency;
+  o[position]=target+fall*(x*c+(v+decay*x)*s);
+  o[velocity]=fall*(v*c-(decay*v+(frequency*frequency+decay*decay)*x)*s);
+}
+
+// u is the fraction of the reload clock. Keep release, seating and bolt motion on the sound cues.
+function reloadCarbine(g,o,u){
+  const mag=o.mag,hand=o.left;
+  if(u<.19||u>=1){
+    mag.visible=true;
+    mag.position.set(0,0,0);
+    mag.rotation.x=0;
+    o.out=false;
+  } else {
+    if(!o.out){
+      o.out=true;
+      g.updateWorldMatrix(true,false);
+      dropMag(mag);
+    }
+    mag.visible=u>.38;
+  }
+
+  // Curve out to the pouch, then guide the fresh magazine straight up the last few centimetres.
+  const grip=bump(u,.04,.165,.65,.745),bolt=bump(u,.665,.779,.806,.95);
+  const reach=bump(u,.195,.36,.403,.587),out=bump(u,.19,.32,.425,.552);
+  const seat=bump(u,.205,.35,.595,.62);
+  const x=.072*out,y=-.32*reach-.018*seat,z=-.109*out;
+  const tilt=.22*out;
+  if(u>=.19&&u<1){
+    mag.position.set(x,y,z);
+    mag.rotation.x=tilt;
+  }
+  // The palm and the magazine share a path and a pivot until the catch engages.
+  hand.position.set(x+.009*grip+.032*bolt,y-.093*grip+.022*bolt,z-.103*grip-.174*bolt);
+  hand.rotation.set(tilt,.048*bolt,-.11*grip-.18*bolt);
+}
+
+function gunPose(g,v,dt){
+  const o=VM[kitId],aim=P.ads,mg=kitId==='gunner';
+  // gunner.js owns both of the gunner's reload clocks and all their hand poses.
+  const u=!mg&&P.rel>0?clamp(1-P.rel/K.p.rel,0,1):1;
+  dt=Math.min(dt,.068); // Match the two 34 ms simulation steps allowed per frame.
+  gunSpring(o,'rx','vx',0,13,17,dt);
+  gunSpring(o,'ry','vy',0,12,16,dt);
+  gunSpring(o,'rz','vz',0,10,13,dt);
+  gunSpring(o,'pz','vp',0,17,21,dt);
+
+  const mx=clamp((P.mx||0)*.0011,-.06,.06),my=clamp((P.my||0)*.0011,-.06,.06);
+  P.mx=P.my=0;
+  gunSpring(o,'swayX','lagX',mx,10,9,dt);
+  gunSpring(o,'swayY','lagY',my,10,9,dt);
+
+  // Shoulder the gun when firing on the move. Let the weight settle after a stop or a strafe.
+  const sprint=P.run&&!keys.fire&&!LN.steady()&&P.rel<=0;
+  o.run=lerp(o.run,sprint?1:0,1-Math.exp(-dt*(sprint?8:17)));
+  o.stride=lerp(o.stride,P.ground?v:0,1-Math.exp(-dt*14));
+  const lateral=(-P.vx*Math.cos(P.yaw)+P.vz*Math.sin(P.yaw))/6.6;
+  o.lean=lerp(o.lean,lateral,1-Math.exp(-dt*8));
+  const reload=bump(u,0,.165,.835,1),run=o.run*(1-aim)*(1-reload);
+  const brace=STANCE.rested?.22:1-STANCE.low*.21;
+  const sway=(1-aim*.91)*(1-reload*.65)*brace,pace=o.stride*sway;
+  const step=Math.sin(P.bob-.37)*pace,bounce=Math.cos(P.bob*2-.83)*pace;
+  const breath=Math.sin(time*1.55)*.0028*(1-aim*.85)*brace;
+  const drift=Math.sin(time*.83+1)*.0022*(1-aim*.85)*brace;
+  const seat=bump(u,.594,.62,.63,.708),bolt=bump(u,.778,.795,.81,.875);
+  const jolt=seat+.58*bolt;
+  const lift=reload*.066-.012*bump(u,.2,.36,.418,.55);
+  g.position.set(
+    lerp(.13,0,aim)+step*.022-(o.swayX+.014*o.lean)*sway+drift-reload*.012,
+    lerp(-.155,mg?-.104:-.098,aim)+bounce*.011+o.swayY*sway-run*.038+breath-(P.land||0)*.18*sway+lift+jolt*.012,
+    lerp(-.36,-.24,aim)+o.pz+run*.043-reload*.066-bounce*.007
+  );
+  g.rotation.set(
+    o.rx*.55-run*.245+reload*.146-breath*1.5+(o.swayY*.5)*sway+bounce*.013+jolt*.018,
+    Math.PI+o.swayX*1.3*sway+o.ry*.28+run*.63+reload*.53+step*.026,
+    o.rz*.35+reload*.49+step*.037+(o.swayX*.9+o.lean*.075)*sway-jolt*.044
+  );
+
+  if(!mg) reloadCarbine(g,o,u);
+  o.flash.visible=o.ft>0&&o.lit!==stats.shots;
+  o.ft-=dt;
+  if(o.ft<=0) o.lit=stats.shots;
+  LN.pose(g,o,dt);
+  if(mg){
+    // At rest the palm sits on the heat shield, 145 mm ahead of its reload anchor.
+    // Turn the elbow around that palm to leave room for the belt and pouch.
+    const hold=1-GUNNER.B.w,turn=-.2*hold;
+    o.left.rotation.y+=turn;
+    o.left.position.x-=.165*Math.sin(turn);
+    o.left.position.z+=.145*hold;
+  } else if(!MELEE.on&&reload>0){
+    // Solve the elbows after the launcher's hand offsets.
+    MELEE.reach(kitId,g,o,reload);
+  }
+}
+// Cross each carbine contact on the same clock as the hand. Pausing or
+// interrupting a reload leaves no future clicks scheduled on the sound bus.
+function reloadSound(remaining,dt){
+  const before=1-remaining/K.p.rel, after=before+dt/K.p.rel;
+  const crossed=at=>before<at && after>=at;
+  if(crossed(.17)) Snd.mechanism('latch',0,3200,.22,.03);
+  if(crossed(.20)) Snd.mechanism('slide',0,1500,.18,.14);
+  if(crossed(.55)) Snd.mechanism('slide',0,2800,.20,.06);
+  if(crossed(.615)){
+    Snd.mechanism('latch',0,1800,.45);
+    Snd.tone(0,.06,186,85,.13,'triangle');
+  }
+  if(crossed(.79)) Snd.mechanism('rack',0,2200,.35);
+}
 
 /* ---------- brass and the dropped magazine ---------- */
 const CN=44,brass=new THREE.InstancedMesh(new THREE.CylinderGeometry(.0042,.0048,.044,9),new THREE.MeshStandardMaterial({color:0xa87f3a,metalness:1,roughness:.34,envMapIntensity:1}),CN); brass.frustumCulled=false; brass.castShadow=false; scene.add(brass); const cases=Array.from({length:CN},()=>({l:0})); let cI=0;
 function throwCase(p,vx,vy,vz){ const c=cases[cI]; cI=(cI+1)%CN; Object.assign(c,{x:p.x,y:p.y,z:p.z,vx,vy,vz,l:7,a:rnd(6.3),b:rnd(6.3),wa:rnd(-28,28),wb:rnd(-22,22),n:0}); }
 let magD=null; function dropMag(m){ if(!magD){ magD=new THREE.Mesh(m.geometry.clone().translate(0,.09,.06),m.material); scene.add(magD); } m.getWorldPosition(magD.position); const e=V(0,-.09,.06).applyMatrix4(vm[kitId].matrixWorld); magD.position.copy(e); m.getWorldQuaternion(magD.quaternion); magD.visible=true; magD.userData={vy:-.4,vx:P.vx,vz:P.vz,w:rnd(2,5),l:25}; }
-function stepBrass(dt){ let n=0; for(const c of cases){ if(c.l<=0) continue; c.l-=dt; if(c.n<4){ c.vy-=9.8*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.z+=c.vz*dt; c.a+=c.wa*dt; c.b+=c.wb*dt; const g=H(c.x,c.z)+.008; if(c.y<g){ c.y=g; if(c.n===0&&Math.random()<.5) Snd.brass(); c.n++; c.vy*=-.32; c.vx*=.45; c.vz*=.45; c.wa*=.4; c.wb*=.4; if(c.n>3||Math.abs(c.vy)<.3){ c.n=4; c.a=Math.PI/2; } } } tmpE.set(c.a,c.b,0); q4.setFromEuler(tmpE); m4.compose(tv.set(c.x,c.y,c.z),q4,ts.set(1,1,1)); brass.setMatrixAt(n++,m4); } brass.count=n; brass.visible=n>0; if(n) brass.instanceMatrix.needsUpdate=true;
+function stepBrass(dt){ let n=0; for(const c of cases){ if(c.l<=0) continue; c.l-=dt; if(c.n<4){ c.vy-=9.8*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.z+=c.vz*dt; c.a+=c.wa*dt; c.b+=c.wb*dt; const g=H(c.x,c.z)+.008; if(c.y<g){ c.y=g; if(c.n===0&&Math.random()<.5) Snd.brass(c.x,c.z); c.n++; c.vy*=-.32; c.vx*=.45; c.vz*=.45; c.wa*=.4; c.wb*=.4; if(c.n>3||Math.abs(c.vy)<.3){ c.n=4; c.a=Math.PI/2; } } } tmpE.set(c.a,c.b,0); q4.setFromEuler(tmpE); m4.compose(tv.set(c.x,c.y,c.z),q4,ts.set(1,1,1)); brass.setMatrixAt(n++,m4); } GPU.instances(brass,n);
   if(magD&&magD.visible){ const u=magD.userData,p=magD.position,g=H(p.x,p.z)+.03; if((u.l-=dt)<0) magD.visible=false; if(p.y>g){ u.vy-=9.8*dt; p.y+=u.vy*dt; p.x+=u.vx*dt; p.z+=u.vz*dt; magD.rotateX(u.w*dt); if(p.y<=g){ p.y=g; magD.rotation.set(0,rnd(6),Math.PI/2); Snd.noise(0,.05,900,300,.12,'bandpass',2); } } } }
 const tmpE=new THREE.Euler();
 
@@ -87,4 +251,4 @@ const CK={x:{p:0,v:0},y:{p:0,v:0},z:{p:0,v:0}};
 function camKick(x,y,z){ CK.x.v+=x; CK.y.v+=y; CK.z.v+=z; }
 const tremor=i=>.55*Math.sin(time*43+i*2.1)+.35*Math.sin(time*71+i*4.7)+.25*Math.sin(time*109+i*1.3);
 function headKnock(){ camera.rotateX(CK.x.p); camera.rotateY(CK.y.p); camera.rotateZ(CK.z.p); }
-function clearFeel(){ LN.clear(); for(const c of cases) c.l=0; pkN=pkI=0; pocks.count=0; if(magD) magD.visible=false; for(const f of flashes) f.visible=false; for(const k in CK) CK[k].p=CK[k].v=0; }
+function clearFeel(){ LN.clear(); for(const k in VM) resetGun(VM[k]); for(const c of cases) c.l=0; pkN=pkI=0; pocks.count=0; if(magD) magD.visible=false; for(const f of flashes) f.visible=false; for(const k in CK) CK[k].p=CK[k].v=0; }

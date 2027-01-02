@@ -1,7 +1,7 @@
 // What keeps the frame rate up without being seen: only the grass in view is drawn, men close by cast their
 // shadow from a simpler body, the finest bodies have a fixed budget, and shaders are prepared before a battle starts.
 const PERF=(()=>{
-  let tiles=[],proxies=[]; const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
+  let tiles=[]; const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),ball=new THREE.Sphere(),near={k:1},mid={k:1};
   // Grass wraps round the camera in a square of `box` metres. Cut it into squares that can be skipped or simplified.
   function tile(mesh,sets,far){
     const g=mesh.geometry,O=g.attributes.gO.array; for(const{box,n,use}of sets){ const bins=Array.from({length:n*n},()=>[]); for(let i=0;i<O.length;i+=4){ if(use&&!use(O[i+3])) continue; bins[Math.min(n-1,O[i+1]*n|0)*n+Math.min(n-1,O[i]*n|0)].push(O[i],O[i+1],O[i+2],O[i+3]); }
@@ -14,12 +14,7 @@ const PERF=(()=>{
       const xs=Math.abs(x0-c.x)>B/2-h?[x0,x0+(x0>c.x?-B:B)]:[x0],zs=Math.abs(z0-c.z)>B/2-h?[z0,z0+(z0>c.z?-B:B)]:[z0];
       for(const x of xs) for(const z of zs){ const e=Math.hypot(Math.max(0,Math.abs(x-c.x)-h),Math.max(0,Math.abs(z-c.z)-h)); if(e>B/2) continue; ball.center.set(x,H(x,z)+.2,z); ball.radius=h*1.42+1.2; if(fr.intersectsSphere(ball)) d=Math.min(d,e); }
       if(d<1e9){ t.m.visible=true; t.m.geometry=d<9?t.near:t.far; } } }
-  // Shadows: same men, same places, next simpler body. Only switched on while the shadow map is drawn.
-  function crowd(u,near,caster){
-    near.forEach((m,i)=>{ if(i===2&&!caster) return; /* the shadow map is too coarse to show a finer body */ m.castShadow=false; const src=i&&caster?caster:near[2].geometry,g=new THREE.BufferGeometry(); for(const a in src.attributes) g.setAttribute(a,src.attributes[a]); g.setIndex(src.index); const p=new THREE.InstancedMesh(g,crowdMat,1); p.customDepthMaterial=crowdDepth; p.castShadow=true; p.frustumCulled=p.visible=false; p.userData.of=m; p.userData.ring=1; p.userData.near=i>0; scene.add(p); proxies.push(p); relink(m); });
-    }
-  function relink(m){ const p=proxies.find(p=>p.userData.of===m); if(!p) return; p.instanceMatrix=m.instanceMatrix; for(const a of['iA','iB']) p.geometry.setAttribute(a,m.geometry.attributes[a]); } // after its lists have grown
-  const sm=renderer.shadowMap,draw0=sm.render; sm.render=(...a)=>LIGHT.shadows((...b)=>draw0.apply(sm,b),proxies,a);
+  // LIGHT draws the layer 1 shadow proxies supplied by the crowd and tank.
   // A machine that falls behind first draws everybody a little simpler, and nobody is taken off the field. Only the next battle is fought with fewer men.
   // ease: share of the detail in use; room: share of the men the next battle may have; fought: seconds of battle measured so far.
   let ease=1,room=1,fought=0; function pace(dt,avg){ fought+=dt; if(avg>.0195) ease=Math.max(.5,ease-dt*.12); else if(avg<.0178) ease=Math.min(1,ease+dt*.02); }
@@ -27,8 +22,103 @@ const PERF=(()=>{
   // Keep the triangles in the two finest bodies under a budget by drawing their rings in when men crowd round.
   const BUD=()=>(gfx==='high'?[430e3,480e3]:gfx==='medium'?[240e3,260e3]:[75e3,75e3]).map(v=>v*ease);
   function rings(types){ const b=BUD(),sum=[0,0]; for(const k in types) for(let i=0;i<2;i++) sum[i]+=types[k][i].count*types[k][i].geometry.tri; [near,mid].forEach((r,i)=>{ const w=clamp(r.k*Math.sqrt(b[i]/Math.max(1,sum[i])),i?.22:.27,1); r.k+=(w-r.k)*(w<r.k?.25:.03); }); }
-  // Draw everything once, hidden things included, so no shader is built in the middle of a fight.
-  // A shader that has been built is kept when its battle ends, so fighting the same battle again never builds it a second time.
-  const keep=()=>{ for(const p of renderer.info.programs) if(!p.kept){ p.kept=true; p.usedTimes++; } };
-  const done=new Set(); function warm(){ LIGHT.reset(); const key=[battle.terrain,battle.sky,gfx].join(); if(done.has(key)) return keep(); done.add(key); const off=[]; scene.traverse(o=>{ if(!o.visible&&!o.isLight&&!proxies.includes(o)){ off.push(o); o.visible=true; } }); const cull=[],cnt=[]; scene.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ cull.push(o); o.frustumCulled=false; } if(o.isInstancedMesh&&!o.count){ cnt.push(o); o.count=1; } }); draw(); for(const o of off) o.visible=false; for(const o of cull) o.frustumCulled=true; for(const o of cnt) o.count=0; keep(); }
-  return {tile,crowd,pace,fewer,dropped(){ room=1; ease=.8; fought=0; },get ease(){ return ease; },get room(){ return room; },relink,warm,rings,near,mid,clearLand(){ for(const t of tiles){ t.near.dispose(); t.far.dispose(); } tiles=[]; },clear(){ near.k=mid.k=1; for(const p of proxies){ scene.remove(p); p.geometry.dispose(); } proxies=[]; },frame(){ camera.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)); grass(); },get tiles(){ return tiles; }}; })();
+  // Compile every effect, including blast sprites that start outside the camera view.
+  // Restore the scene immediately, even when the GPU is still building pipelines.
+  function showAll(f){
+    const hidden=[],culled=[],empty=[];
+    scene.traverse(o=>{
+      if(!o.visible&&!o.isLight){
+        hidden.push(o);
+        o.visible=true;
+      }
+      if((o.isMesh||o.isSprite)&&o.frustumCulled){
+        culled.push(o);
+        o.frustumCulled=false;
+      }
+      if(o.isInstancedMesh&&!o.count){
+        empty.push(o);
+        o.count=1;
+      }
+    });
+    try{
+      return f();
+    } finally {
+      for(const o of hidden) o.visible=false;
+      for(const o of culled) o.frustumCulled=true;
+      for(const o of empty) o.count=0;
+    }
+  }
+
+  // A full draw includes the film and shadow passes that compileAsync can miss.
+  const done=new Set();
+  function warm(){
+    LIGHT.reset();
+    const key=[battle.terrain,battle.sky,gfx].join();
+    if(done.has(key)) return;
+    showAll(draw);
+    done.add(key);
+  }
+
+  // If the player changes battles during preparation, prepare only the last choice next.
+  let busy=null,again=false;
+  function compileScene(){
+    const target=renderer.getRenderTarget();
+    const skyWasVisible=sky.visible,landWasVisible=land.visible;
+    try{
+      renderer.setRenderTarget(composer?.rt??null);
+      return showAll(()=>{
+        // Three skips pending pipelines. Build the sky and terrain on the first draw
+        // so the menu always has a complete backdrop, even after a quality change.
+        sky.visible=false;
+        land.visible=false;
+        return renderer.compileAsync(scene,camera);
+      });
+    } finally {
+      sky.visible=skyWasVisible;
+      land.visible=landWasVisible;
+      renderer.setRenderTarget(target);
+    }
+  }
+  async function prepare(){
+    do{
+      again=false;
+      try{
+        await compileScene();
+      } catch(e){
+        GPU.errors.push('prepare: '+e.message);
+      }
+    } while(again);
+  }
+  function ready(){
+    // Changing battles can dispose a WebGL program while the driver is still polling it.
+    // Use the deployment draw alone on that backend.
+    if(!GPU.webgpu) return Promise.resolve();
+    if(busy) again=true;
+    else busy=prepare().finally(()=>{ busy=null; });
+    return busy;
+  }
+
+  function frame(){
+    camera.updateMatrixWorld();
+    pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    fr.setFromProjectionMatrix(pm,camera.coordinateSystem);
+    grass();
+  }
+  function clearLand(){
+    for(const t of tiles){
+      t.near.dispose();
+      if(t.far!==t.near) t.far.dispose();
+    }
+    tiles=[];
+  }
+  return {
+    tile,pace,fewer,rings,near,mid,warm,ready,clearLand,frame,
+    dropped(){ room=1; ease=.8; fought=0; },
+    clear(){ near.k=mid.k=1; },
+    again(){ done.clear(); },
+    get ease(){ return ease; },
+    get room(){ return room; },
+    get busy(){ return busy; },
+    get tiles(){ return tiles; }
+  };
+})();
