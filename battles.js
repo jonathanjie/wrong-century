@@ -11,7 +11,7 @@
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.8,gunner:.9,low:1.1}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:280,c:2,w:17,d:7},{u:'hoplite',n:320,c:2,w:17,d:-12,res:1},{u:'hoplite',n:300,c:2,w:17,a:180,d:44}],
