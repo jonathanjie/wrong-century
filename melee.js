@@ -59,7 +59,7 @@ const MELEE=(()=>{
   const ahead=s=>{ const x=s.x-P.x,z=s.z-P.z,l=Math.hypot(x,z)||1; return {x:x/l,z:z/l}; };
   const faces=(s,d)=>Math.sin(s.yaw)*d.x+Math.cos(s.yaw)*d.z; // 1: his back is to you, -1: he looks at you
   // He has his back to you and something else on his mind. Mounted men and elephants feel you coming.
-  function unaware(s){ return live(s)&&s.d.h<2&&s.u!=='cannon'&&!s.tp&&s.st!=='flee'&&s.st!=='balk'&&(s.flinch||0)<.3&&faces(s,ahead(s))>.45; }
+  function unaware(s){ return live(s)&&s.d.h<2&&!s.d.gun&&!s.tp&&s.st!=='flee'&&s.st!=='balk'&&(s.flinch||0)<.3&&faces(s,ahead(s))>.45; }
 
   /* ---------- what it does to him ---------- */
   const SOFT={hood:1,cap:1,bicorne:1,shako:1,bear:1};
@@ -67,7 +67,7 @@ const MELEE=(()=>{
     butt:{bare:1.6,helm:.55,mail:.55,push:4.4,f:4.4,y:1.6,left:.55}, jab:{bare:1.6,helm:.4,mail:.4,push:3.6,f:3.4,y:1.55,left:0},
     thrust:{bare:1.9,helm:1.6,mail:.35,push:2.6,f:3.2,y:1.2,left:0}, shove:{bare:.85,helm:.4,mail:.4,push:6.6,f:0,y:1.3,left:0,throw:3.6}, knife:{bare:9,helm:9,mail:9,push:.5,f:1,y:1.45,left:0} };
   // What the strike meets: his shield, his helmet, his armour, or him. A blow on the shield knocks it aside, so the next one often gets past.
-  function cover(s,how,d){ const k=s.d.s||{},open=s.st==='flee'||s.st==='cower'||s.st==='hurt'||s.flinch>.75; if(s.u==='cannon') return 'gun'; if(s.d.h>4) return 'hide'; if(s.d.h>2) return 'horse';
+  function cover(s,how,d){ const k=s.d.s||{},open=s.st==='flee'||s.st==='cower'||s.st==='hurt'||s.flinch>.75; if(s.d.gun) return 'gun'; if(s.d.h>4) return 'hide'; if(s.d.h>2) return 'horse';
     if(k.shield&&!open&&faces(s,d)<-.3&&Math.random()>(time<(s.ajar||0)?.6:.16)) return 'shield'; if(how==='thrust') return s.d.def>=.35?'mail':'bare'; return k.helm&&!SOFT[k.helm]?'helm':'bare'; }
   // Lands a strike on a man. Also the way in for other close work: MELEE.land(s,'knife') from behind drops him without a sound from the gun.
   function land(s,how,o={}){ const h=HOW[how],d=o.d||ahead(s),R={x:-d.z,z:d.x},bx=d.x-R.x*h.left,bz=d.z-R.z*h.left,dir=Math.atan2(bx,bz),hy=Math.min(h.y,s.d.h*(s.cr>.5?.66:.9)),at=[s.x-d.x*s.d.r*.7,s.y+hy,s.z-d.z*s.d.r*.7],dv={x:bx,y:0,z:bz}; let dead=false,hit=cover(s,how,d);
