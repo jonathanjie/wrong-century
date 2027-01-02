@@ -12,7 +12,8 @@ Three.js, no build step. Serve the folder and open it:
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
-| `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
+| `light.js` | Light: the stored light of each field, the sun's shadows, haze, flashes and fires, the eye that opens and closes. One shader text for every material |
+| `look.js` | The overall picture: film curve, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
 | `auto.js` | The Auto graphics setting: a guess from the hardware, one hidden timing, then sharpness and level follow the frame rate. Nothing leaves the device |
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
@@ -54,6 +55,17 @@ Only the men who die near you fall with full physics. The rest take the pose of 
 With graphics on Auto (the default), a machine that falls behind first gets a slightly softer picture or slightly simpler soldiers, whichever it is short of, and then a lower level. It climbs back when it can. A level chosen by hand stays. Nobody is taken off the field in the middle of a battle. The next battle is drawn up with fewer men, and the numbers return once the machine keeps up.
 
 The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
+
+## Light
+
+Each sky in `battles.js` is an hour and a weather: where the sun stands, how strong it is against the sky, the haze, and how the film is exposed. A battle can change any of it with `light:{...}`.
+
+- **Stored light.** When a battle loads, `LIGHT.land` works out how much sky each place sees and from which side, whether the sun gets there, and what light the ground and the cliff throw back, in their own colour. It takes about a tenth of a second, so battles from the builder have it too. Every material reads it once per corner of a model. Trees, roofs and the like report themselves first with `LIGHT.shade([{x,z,r,y}])` (place, radius, height of the top).
+- **Shadows.** One sharp map close to you, one wide map for everybody drawn in detail, a tight one for the gun in your hands. Beyond them men get a painted shadow with the same darkness. Low quality has only the stored light and the painted shadows.
+- **Air.** `hazeC` and `hazeF` are used by everything. On high, light shafts are added near you from the shadow map, in the same half-size pass as the contact shade. Smoke throws soft shade.
+- **Moments.** `LIGHT.flash(x,y,z,power,range,seconds)` for a flash, `LIGHT.fire` for a fire. The four that matter most to you are lit.
+- **A new material** needs nothing: any standard three.js material gets all of it. `#define LG_LEAF .5` in front of a fragment shader lets the sun shine through; `lgCl=1.` (cloth) and `lgSk=1.` (skin) may be set in the colour part; `#define LG_FLOOR` in front of a vertex shader saves reads for things that lie on the ground.
+- When a machine falls behind, Auto takes away the shafts, then the shade of smoke, before it blurs the picture.
 
 ## Rebuilding the assets
 

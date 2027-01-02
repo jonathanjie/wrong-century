@@ -16,8 +16,8 @@ const AUTO=(()=>{
   const label=()=>{ const o=document.querySelector('#o-gfx option[value=auto]'); if(o) o.textContent=on?'Auto · '+gfx[0].toUpperCase()+gfx.slice(1):'Auto'; const s=document.getElementById('o-gfx'); if(s) s.value=on?'auto':gfx; };
   function set(v){ on=v==='auto'; store.set('gfx',v); gfx=on?m.lv:v; reset(); label(); }
   // Seconds per frame this screen asks for, learnt from the quiet menu. Screens held at 30 or 50 pictures a second are not slow machines.
-  let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false;
-  function reset(){ avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; }
+  let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false,shed=0; // shed: how often the dear light has come back in this battle
+  function reset(){ avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; shed=0; }
   const sync=()=>{ const g=renderer.getContext(); g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4)); };
   function once(){ const a=performance.now(); draw(); sync(); return performance.now()-a; }
   function menu(raw){ if(raws===null) return; raws.push(raw); if(raws.length<100) return; const q=raws.slice(20).sort((a,b)=>a-b)[24]; raws=null; once(); const c=Math.min(once(),once())/1000; beat=clamp(c<q*.7?q:1/60,1/60,1/29); avg=beat; }
@@ -32,10 +32,10 @@ const AUTO=(()=>{
     // Fewer pixels must pay for themselves. If the last step bought nothing, the graphics card is not what is short: take it back.
     if(bet){ const b=bet; bet=null; if(avg>b.avg*.95&&avg>beat*1.1){ idle=true; roof=1; scale(b.k); return; } }
     const late=avg>beat*1.16,code1=js>beat*.72; if(avg<beat*1.06) good+=raw;
-    if(late){ calm=0; if(!code1&&!idle&&m.k>LOW+.01){ bet={avg,k:m.k}; roof=Math.min(roof,Math.max(LOW,m.k*STEP+.001)); scale(m.k*STEP); return; }
+    if(late){ calm=0; if(!code1&&LIGHT.less()){ wait=1.5; return; } /* shafts of light and the like go first */ if(!code1&&!idle&&m.k>LOW+.01){ bet={avg,k:m.k}; roof=Math.min(roof,Math.max(LOW,m.k*STEP+.001)); scale(m.k*STEP); return; }
       // as blurred and as plain as it goes and still far behind: one level down
       if(avg>beat*1.9&&(slow+=raw*(avg>beat*2.6?2.5:1))>3&&gfx!=='low'){ m.lv=m.most=gfx=LV[LV.indexOf(gfx)-1]; m.k=1; reset(); wait=4; PERF.dropped(); save(); resize(); label(); } return; }
-    slow=Math.max(0,slow-raw); if(avg<beat*1.06&&m.k<roof-.01&&(calm+=raw)>9) scale(Math.min(roof,m.k/STEP)); }
+    slow=Math.max(0,slow-raw); if(avg<beat*1.06&&(calm+=raw)>9){ if(m.k<roof-.01) scale(Math.min(roof,m.k/STEP)); else if(shed<2&&LIGHT.more()){ shed++; calm=0; wait=2.5; } } }
   // Between battles: a machine that was never troubled may try the next level, once.
   function next(){ if(!on||window.__noauto) return; if(played>60&&good>played*.95&&m.k>.99&&js<beat*.4&&PERF.ease>.97){ const i=LV.indexOf(m.lv)+1; if(i<=LV.indexOf(m.most)){ m.lv=gfx=LV[i]; resize(); label(); } } save(); reset(); }
   const forget=()=>{ m={...fresh(),lv:gfx}; on=true; reset(); }; // for tests

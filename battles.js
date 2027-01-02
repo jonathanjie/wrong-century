@@ -78,14 +78,25 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] }
 ];
+// The hour and the weather. A battle may change any of these for itself: light:{el:.4,fog:.01}.
+//   az, el = where the sun stands (radians; az 0 is straight ahead of you, el is its height), sun, si = its colour and strength, disc = how much of it shows,
+//   amb, cool = strength and tint of the light from the whole sky, ex, sat = brightness and colour of the sky picture (pic: use another sky's picture),
+//   fog = haze per metre, mist = [what lies low in hollows, 1/its depth], hzk, hzt, hzh = haze brightness, tint and how far up the sky it climbs, glow = how it lights up round the sun,
+//   expo, con, col = film: exposure, contrast, colour; shc, hic = tint of its shadows and of its bright parts.
 const SKIES = {
-  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
-  noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.84,tint:0xe6e2b8,grass:0xd6d79c},
-  dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c},
-  overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
-  rain:{n:'Rain',top:0x5d7281,hor:0xaab7b8,sun:0xdfe6e6,si:.65,amb:.85,g1:0x7c6a4c,g2:0x6c7546,fog:.0095,az:.7,el:.7,tint:0xb5b49a,grass:0xa9ab84,rain:1},
-  smoke:{n:'Gun smoke',top:0x6f8fa6,hor:0xe7d3c0,sun:0xffe3bd,si:1.05,amb:.72,g1:0x8a9450,g2:0x66803f,fog:.0068,az:-1.2,el:.26,tint:0xd6d6ae,grass:0xc9c795},
-  snow:{n:'Snow',top:0x8fb2c9,hor:0xe9f0f3,sun:0xfff1dc,si:.95,amb:.85,g1:0xeef3f6,g2:0xd7e1e6,fog:.008,az:.8,el:.36,snow:1}
+  // Early morning. The sun has just cleared the sea and shines along the pass through the dust of two armies.
+  dawn:{n:'Dawn',sun:0xffc48a,si:3.3,amb:.44,cool:0xe4ecff,az:.66,el:.25,ex:1.15,sat:1.05,fog:.0042,mist:[.0022,.3],hzt:0xfff0dc,hzh:.1,glow:1.15,expo:.78,con:1.14,shc:0xf2f6ff,hic:0xfffaf0,tint:0xd8ccb0,grass:0xd9cf9a},
+  // Midday in summer, clear after the night, with fair-weather cloud.
+  noon:{n:'Clear noon',sun:0xfff0da,si:3.7,amb:.54,az:2.15,el:.92,ex:1.5,sat:1,fog:.0026,hzk:.8,hzh:.09,glow:.5,expo:.72,con:1.16,tint:0xe6e2b8,grass:0xd6d79c},
+  // August in Apulia: a hard white sun, and the wind that blew dust in the Romans' faces.
+  dust:{n:'Dust wind',pic:'noon',sun:0xfff4e2,si:3.9,amb:.56,cool:0xfff6ea,az:-.85,el:.98,ex:1.75,sat:.42,fog:.0042,mist:[.0045,.16],hzk:.92,hzt:0xffeccd,hzh:.17,glow:.45,expo:.6,con:1.2,col:.9,tint:0xe0d09c,grass:0xe0cd8c},
+  // October, grey, with a pale sun low in the south behind thin cloud.
+  overcast:{n:'Overcast',sun:0xfff2dc,si:1.3,disc:.06,amb:.86,cool:0xf1f5ff,az:.9,el:.5,ex:1.15,fog:.0042,mist:[.0012,.3],hzk:.85,glow:.14,expo:.92,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
+  // The morning after a night of rain, and more of it falling.
+  rain:{n:'Rain',sun:0xe6ecf2,si:.6,disc:0,amb:1.05,cool:0xeef4ff,az:.5,el:.55,ex:1.2,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.06,expo:1,con:1.12,col:.88,tint:0xb5b49a,grass:0xa9ab84,rain:1},
+  // September, six in the morning: a low clear sun that soon has to come through powder smoke.
+  smoke:{n:'Gun smoke',sun:0xffcf98,si:2.9,amb:.48,cool:0xf2f0ff,az:-.72,el:.25,ex:1.15,sat:.72,fog:.0048,mist:[.0035,.2],hzk:.86,hzt:0xfff2e0,hzh:.13,glow:1,expo:.8,con:1.13,tint:0xd6d6ae,grass:0xc9c795},
+  snow:{n:'Snow',sun:0xffe6c8,si:1.9,amb:.6,cool:0xe2ecff,az:.8,el:.34,ex:1.35,fog:.0052,mist:[.002,.3],hzk:.95,glow:.35,expo:.84,con:1.14,snow:1}
 };
 const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Between two woods',redoubt:'Earthwork fort'};
 const KITS = {

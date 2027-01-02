@@ -3,6 +3,9 @@
 On Google Colab, from your own terminal:  colab run --gpu T4 tools/bench.py
 On a Linux PC that has Chrome:            CHROME=/usr/bin/google-chrome python3 tools/bench.py
 
+Choose what to measure: SCENES="0:marine:look 2:apache:fight" (battle number, kit, look or fight) QUALITY="high medium" SECONDS_PER_SCENE=8.
+light_ms in each line: the drawing time with all the light on, then with its dear parts taken off one after another (see less() in light.js).
+
 Prints one line per scene and quality setting. It sends nothing anywhere.
 """
 import base64, functools, http.server, json, os, re, subprocess, sys, threading
@@ -65,7 +68,8 @@ SCENE = """async ([battle,kit,q,secs,what])=>{
   update(1/60); draw(); const c=document.createElement('canvas'); c.width=64; c.height=36; const g=c.getContext('2d'); g.drawImage(renderer.domElement,0,0,64,36); const d=g.getImageData(0,0,64,36).data; let lum=0; for(let i=0;i<d.length;i+=4) lum+=d[i]+d[i+1]+d[i+2];
   const pic=renderer.domElement.toDataURL('image/jpeg',.85); renderer.info.autoReset=false; renderer.info.reset(); draw(); const calls=renderer.info.render.calls,tris=renderer.info.render.triangles; renderer.info.autoReset=true;
   const s=(v,p)=>{ const o=[...v].sort((x,y)=>x-y); return +o[Math.min(o.length-1,o.length*p|0)].toFixed(1); };
-  return {frames:n,fps:Math.round(1000/s(all,.5)),median_ms:s(all,.5),p95_ms:s(all,.95),worst_ms:s(all,1),code_ms:s(js,.5),code_p95:s(js,.95),ragdolls:most,soldiers:men.length,calls,mtris:+(tris/1e6).toFixed(1),lum:Math.round(lum/6912),pic}; }"""
+  const light=[]; if(typeof LIGHT!=='undefined'){ do{ const v=[]; for(let i=0;i<45;i++){ const a=performance.now(); draw(); sync(); v.push(performance.now()-a); } light.push(s(v.slice(5),.5)); }while(LIGHT.less()); LIGHT.level(gfx); }
+  return {light_ms:light,load_light_ms:typeof LIGHT==='undefined'?0:Math.round(LIGHT.ms),frames:n,fps:Math.round(1000/s(all,.5)),median_ms:s(all,.5),p95_ms:s(all,.95),worst_ms:s(all,1),code_ms:s(js,.5),code_p95:s(js,.95),ragdolls:most,soldiers:men.length,calls,mtris:+(tris/1e6).toFixed(1),lum:Math.round(lum/6912),pic}; }"""
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
@@ -94,7 +98,10 @@ def main():
         print("Drawing with:", gpu)
         if re.search("swiftshader|llvmpipe", gpu, re.I):
             print("WARNING: this is software drawing, so the numbers below say nothing about a real GPU")
-        for battle, kit, what, name in [(0, "marine", "look", "Thermopylae, crowd"), (0, "marine", "fight", "Thermopylae, blasts"), (5, "marine", "fight", "Borodino, blasts"), (2, "apache", "fight", "Cannae, Apache")]:
+        scenes = [(0, "marine", "look", "Thermopylae, crowd"), (0, "marine", "fight", "Thermopylae, blasts"), (5, "marine", "fight", "Borodino, blasts"), (2, "apache", "fight", "Cannae, Apache")]
+        if "SCENES" in os.environ:
+            scenes = [(int(b), k, w, f"battle {b}, {k} {w}") for b, k, w in (s.split(":") for s in os.environ["SCENES"].split())]
+        for battle, kit, what, name in scenes:
             for q in os.environ.get("QUALITY", "high medium low").split():
                 r = page.evaluate(SCENE, [battle, kit, q, SECONDS, what])
                 with open(os.path.join(OUT, f"{name.replace(', ', '-').lower()}-{q}.jpg"), "wb") as f:

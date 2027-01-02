@@ -62,7 +62,7 @@ float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y
 float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 function patch(m,depth){
   m.onBeforeCompile=s=>{ s.uniforms.tDet=TEX.det; s.uniforms.tHorse=TEX.horse; s.uniforms.tSkin=TEX.skin; s.uniforms.tCloth=TEX.cloth; s.uniforms.tRag=RAGT; s.uniforms.tGear=TEX.gear; s.uniforms.tGearN=TEX.gearN;
-    s.vertexShader=POSE+'\n'+s.vertexShader;
+    s.vertexShader=POSE+'\n'+s.vertexShader; if(!depth) s.fragmentShader='#define LG_MAN\n'+s.fragmentShader;
     if(depth) s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position; pose(transformed);');
     else {
       s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 pP=position; pose(pP); vec3 objectNormal=normal; { float c=cos(pAng),q=sin(pAng); objectNormal.yz=vec2(normal.y*c-normal.z*q,normal.y*q+normal.z*c); if(dot(pN,pN)>.5) objectNormal=pN; }').replace('#include <begin_vertex>','vec3 transformed=pP;');
@@ -88,6 +88,7 @@ function patch(m,depth){
           // no two dyes alike: each man's cloth has faded and dirtied in its own way
           if(vDye>.5&&(mS()<.5||vM>11.5&&vM<12.5&&vTx.x>.25&&vTx.x<.5&&vTx.y<.25)){ float a=(fract(vSeed*31.7)-.5)*vDye*.5,c=cos(a),q=sin(a)*.57735,g=dot(diffuseColor.rgb,vec3(.33333))*(1.-c); diffuseColor.rgb=max(vec3(.01),diffuseColor.rgb*c+g+q*(diffuseColor.gbr-diffuseColor.brg)); } // home-dyed cloth, not a uniform
           if(vSeed>=0.&&(mS()<.5||vM>11.5&&vM<12.5)){ vec3 f=fract(vSeed*vec3(5.3,9.1,23.7)); diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*vec3(1.16,1.,.8),.16+.36*f.x*f.x+.14*smoothstep(.45,.8,sN))*mix(.7,1.12,f.y)*(1.+.2*(f.z-.5)*vec3(1.,.1,-1.)); }
+          lgCl=mS()<.5?1.:vM>11.5&&vM<12.5?.35:0.; lgSk=vM>10.5&&vM<11.5?1.:vM>12.5&&vM<13.5?1.-smoothstep(.1,.5,vColor.r):0.;
           float mud=vSeed<0.?0.:smoothstep(.75,.0,vO.y+sN*.5-.18); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.095,.06)*(.7+.5*sF),mud*.72);`)
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=mS()<.5?.95:mS()<1.5?.52+.12*sN:mS()<2.5?clamp(.2+.34*sN+.25*(dt.b-.8),.16,.9):mS()<3.5?.5+.2*sN:mS()<4.5?.48:.62; if(vM>11.5&&vM<13.5) roughnessFactor=cN.b; if(vM>13.5) roughnessFactor=.86; if(vM>9.5&&vM<10.5) roughnessFactor=.22; if(mS()>1.5&&mS()<2.5) roughnessFactor=clamp(roughnessFactor-.12*vTx.x+.3*vTx.y,.16,.95); roughnessFactor=mix(roughnessFactor,.95,mud*.7);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=(mS()>1.5&&mS()<2.5)?.72*(1.-mud*.8):(mS()>3.5&&mS()<4.5)?.6*(1.-mud):0.;')
@@ -101,25 +102,23 @@ const crowdDepth=patch(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepth
 let _mm; function machineMat(){ return _mm||(_mm=patch(new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.9}))); }
 
 /* ---------- sky and light ---------- */
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{map:{value:null},us:{value:0},az:{value:0},ex:{value:1},hor:{value:new THREE.Color()},sun:{value:new THREE.Color()},dir:{value:V(0,1,0)}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sat:{value:1},map:{value:null},us:{value:0},az:{value:0},ex:{value:1},hor:{value:new THREE.Color()},sun:{value:new THREE.Color()},dir:{value:V(0,1,0)}},
   vertexShader:'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-  fragmentShader:`varying vec3 d; uniform sampler2D map; uniform vec3 hor,sun,dir; uniform float us,az,ex;
-  void main(){ vec3 v=normalize(d); float a=atan(v.x,v.z); vec2 uv=vec2(us+(az-a)/6.28318,1.-acos(clamp(v.y,-1.,1.))/3.14159*1.7778); vec3 c=textureGrad(map,uv,vec2(.0003,0.),vec2(0.,.0006)).rgb; c=c*c*.35+c*.85; c=mix(hor,c,smoothstep(-.005,.1,v.y)); float s=max(dot(v,dir),0.); c=c*ex+sun*(pow(s,10.)*.12+pow(s,220.)*.5);
+  fragmentShader:`varying vec3 d; uniform sampler2D map; uniform vec3 hor,sun,dir; uniform float us,az,ex,sat;
+  void main(){ vec3 v=normalize(d); float a=atan(v.x,v.z); vec2 uv=vec2(us+(az-a)/6.28318,1.-acos(clamp(v.y,-1.,1.))/3.14159*1.7778); vec3 c=textureGrad(map,uv,vec2(.0003,0.),vec2(0.,.0006)).rgb; c=c*c*.35+c*.85; c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,sat),0.); c=mix(hor,c,smoothstep(-.005,.1,v.y)); float s=max(dot(v,dir),0.); c=c*ex+sun*(pow(s,10.)*.12+pow(s,220.)*.5);
    gl_FragColor=vec4(c,1.);
    #include <encodings_fragment>
   }`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,20),skyMat); sky.frustumCulled=false; sky.renderOrder=-1; scene.add(sky);
-const hemi=new THREE.HemisphereLight(0xffffff,0x665544,.6), sunL=new THREE.DirectionalLight(0xffffff,1); scene.add(hemi,sunL,sunL.target);
-Object.assign(sunL.shadow.camera,{left:-52,right:52,top:52,bottom:-52,near:10,far:330}); sunL.shadow.bias=-.0006; sunL.shadow.normalBias=.05;
-const flashL=new THREE.PointLight(0xffb060,0,70,1.6); scene.add(flashL);
+const sunL=new THREE.DirectionalLight(0xffffff,1); scene.add(sunL,sunL.target); // its shadows, the sky's light and the flash of guns are in light.js
 const pmrem=new THREE.PMREMGenerator(renderer); let envRT;
 function setSky(k){
-  const s=SKIES[k],D=SKYDATA[k],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
-  u.map.value=getT('sky_'+k+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.rain||k==='overcast'?.1:1); u.ex.value=s.ex||1;
+  const s={...SKIES[k],...(battle.sky===k&&battle.light)},pic=s.pic||k,D=SKYDATA[pic],u=skyMat.uniforms,hz=new THREE.Color(D.hz[0]/255,D.hz[1]/255,D.hz[2]/255).convertSRGBToLinear();
+  u.map.value=getT('sky_'+pic+'.jpg',1); u.map.value.wrapT=THREE.ClampToEdgeWrapping; u.us.value=D.u; u.az.value=s.az; u.hor.value.copy(hz); u.sun.value.set(s.sun).multiplyScalar(s.disc??1); u.ex.value=s.ex||1; u.sat.value=s.sat??1;
   const d=V(Math.sin(s.az)*Math.cos(s.el),Math.sin(s.el),Math.cos(s.az)*Math.cos(s.el)); u.dir.value.copy(d); sunL.userData.d=d;
-  scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si*1.75; hemi.intensity=.1; hemi.color.copy(hz); hemi.groundColor.set(s.g2);
+  scene.fog=new THREE.FogExp2(hz.clone().multiplyScalar(s.ex||1),s.fog*.8); sunL.color.set(s.sun); sunL.intensity=s.si;
   // light everything with the photographed sky itself
-  const b=Uint8Array.from(atob(D.env),c=>c.charCodeAt(0)),f=new Float32Array(128*64*4),g=new THREE.Color(s.g2).multiplyScalar(.35),K=(s.amb||.7)*.85/D.mean,ut=.75-s.az/6.28318; for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const q=((Math.round(x+(D.u-ut)*128))%128+128)%128,i=(y*128+q)*4,o=((63-y)*128+x)*4,e=Math.pow(2,b[i+3]-136)*K; if(y<33){ f[o]=Math.min(6,b[i]*e); f[o+1]=Math.min(6,b[i+1]*e); f[o+2]=Math.min(6,b[i+2]*e); } else { f[o]=g.r; f[o+1]=g.g; f[o+2]=g.b; } f[o+3]=1; }
+  const b=Uint8Array.from(atob(D.env),c=>c.charCodeAt(0)),f=new Float32Array(128*64*4),L=LIGHT.sky(k,s,D,b),K=L.K,top=L.most*1.5,low=LIGHT.now.glow,ut=.75-s.az/6.28318; for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const q=((Math.round(x+(D.u-ut)*128))%128+128)%128,i=(y*128+q)*4,o=((63-y)*128+x)*4,e=Math.pow(2,b[i+3]-136)*K; if(y<33){ f[o]=Math.min(top,b[i]*e)*L.tint[0]; f[o+1]=Math.min(top,b[i+1]*e)*L.tint[1]; f[o+2]=Math.min(top,b[i+2]*e)*L.tint[2]; } else { f[o]=low[0]; f[o+1]=low[1]; f[o+2]=low[2]; } f[o+3]=1; }
   const t=new THREE.DataTexture(f,128,64,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; envRT?.dispose(); envRT=pmrem.fromEquirectangular(t); t.dispose(); scene.environment=envRT.texture; lookSky(k,s,D,b,hz);
 }
 
@@ -175,6 +174,7 @@ function setLand(b){
   if(b.stakes){ const st=[]; for(let i=0;i<150;i++){ const q=i%2?1:-1; st.push({x:q*rnd(16,50),z:rnd(76,79),s:1,ry:0,rx:-.85,c:0x7a5a3a}); } plant(new THREE.CylinderGeometry(.01,.06,2.2,6).translate(0,.6,0),new THREE.MeshStandardMaterial({roughness:1}),st,1); }
   if(k==='redoubt'){ const gb=[]; for(let a=-1.15;a<1.15;a+=.075){ if(Math.abs(a)<.17) continue; gb.push({x:Math.sin(a)*21.5/.62,z:-10+Math.cos(a)*21.5,s:1,c:0x8a6a44}); for(const o of gb) o.y=drawnH(o.x,o.z)-.12; } for(const o of gb) T.solid.push({k:'drum',x:o.x,y:o.y+.55,z:o.z,h:1.15,r:.54}); const cv=document.createElement('canvas'); cv.width=cv.height=512; const c=cv.getContext('2d'); c.fillStyle='#1d140b'; c.fillRect(0,0,512,512); for(let y=0;y<32;y++) for(let x=0;x<16;x++){ const o=(x+y)%2,g=c.createLinearGradient(0,y*16,0,y*16+15),l=rnd(.6,1.1)*(o?1:.5); g.addColorStop(0,`rgb(${70*l},${50*l},${30*l})`); g.addColorStop(.4,`rgb(${168*l},${128*l},${80*l})`); g.addColorStop(1,`rgb(${50*l},${34*l},${18*l})`); c.fillStyle=g; c.fillRect(x*32-(o?5:0),y*16,o?42:32,14); }
     const wt=new THREE.CanvasTexture(cv); wt.encoding=THREE.sRGBEncoding; wt.wrapS=wt.wrapT=THREE.RepeatWrapping; wt.repeat.set(3,1); wt.anisotropy=AN; const side=new THREE.MeshStandardMaterial({map:wt,bumpMap:wt,bumpScale:.02,roughness:1}),earth=new THREE.MeshStandardMaterial({map:getT('g_mud.webp',1),normalMap:getT('g_mud_n.jpg'),roughness:1}); plant(rough(new THREE.CylinderGeometry(.55,.5,1.15,28,3).translate(0,.55,0),.02),[side,earth,earth],gb.map(o=>({...o,c:0xffffff})),1); }
+  LIGHT.land(b);
 }
 
 /* ---------- particles ---------- */
@@ -196,21 +196,23 @@ const mC=new THREE.Color();
 let composer=null,bloom=null,grade=null;
 // A film-like curve (AgX): bright things fade towards white gently instead of turning neon.
 const FILM=`vec3 film(vec3 c){ c=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*max(c,vec3(1e-6)); c=clamp((log2(c)+12.47393)/16.5,0.,1.); vec3 a=c*c,b=a*a; c=15.5*b*a-40.14*b*c+31.96*b-6.868*a*c+.4298*a+.1191*c-.00232;
- c=pow(max(c,vec3(0.)),vec3(1.34)); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(l+(c-l)*1.34,vec3(0.)); return max(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.1519031,-.0980435,-.0990297,-.0989612,1.1510737)*c,vec3(0.)); }`;
-const GRADE={uniforms:{tDiffuse:{value:null},tZ:{value:null},tA:{value:null},px:{value:new THREE.Vector2(1,1)},pj:{value:new THREE.Vector2(1,1)},ao:{value:1},t:U.t,hurt:{value:0},shock:{value:0},adm:{value:1}},vertexShader:'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
- fragmentShader:`uniform sampler2D tDiffuse,tZ,tA; uniform vec2 px,pj; uniform float ao,t,hurt,shock,adm; varying vec2 u; ${FILM}
+ c=pow(max(c,vec3(0.)),vec3(1.34)); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(l+(c-l)*1.34,vec3(0.)); return max(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.1519031,-.0980435,-.0990297,-.0989612,1.1510737)*c,vec3(0.)); }
+// con: how steeply it is printed. The last step lets sunlit white come close to paper white.
+vec3 develop(vec3 c,float con){ c=film(pow(max(c,vec3(0.))/.2,vec3(con))*.2); return c*(1.+.22*c*c); }`;
+const GRADE={uniforms:{...HZ,tE:{value:null},con:{value:1.1},col:{value:1},shc:{value:new THREE.Color(1,1,1)},hic:{value:new THREE.Color(1,1,1)},lgR:{value:new THREE.Matrix3()},shaft:{value:0},tDiffuse:{value:null},tZ:{value:null},tA:{value:null},px:{value:new THREE.Vector2(1,1)},pj:{value:new THREE.Vector2(1,1)},ao:{value:1},t:U.t,hurt:{value:0},shock:{value:0},adm:{value:1}},vertexShader:'uniform sampler2D tE; uniform float adm; varying float ev; varying vec2 u; void main(){ u=uv; float m=exp2(texture2D(tE,vec2(.5)).r); ev=adm*clamp(pow(.2/max(.02,m*adm),.4),.74,1.4); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+ fragmentShader:`uniform sampler2D tDiffuse,tZ,tA; uniform vec2 px,pj; uniform float ao,t,hurt,shock,adm; varying vec2 u; varying float ev; uniform float con,col,shaft; uniform vec3 shc,hic; uniform mat3 lgR; ${HAZE} ${FILM} float air=0.;
  // contact shade is worked out at half size by aoPass in look.js; four soft taps smooth it, keeping to surfaces at the same depth
- float occ(){ float d=texture2D(tZ,u).r,z=.04*900./(900.-d*(900.-.04)),s=.002,w=.002; if(z>90.) return 1.; for(int i=0;i<4;i++){ vec2 q=texture2D(tA,u+px*2.*vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)).rg; float k=exp(-abs(q.g-z)/(z*.02+.01)); s+=q.r*k; w+=k; } return s/w; }
+ float occ(){ float d=texture2D(tZ,u).r,z=.04*900./(900.-d*(900.-.04)),s=.002,w=.002,a=0.; for(int i=0;i<4;i++){ vec3 q=texture2D(tA,u+px*2.*vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)).rgb; float k=exp(-abs(q.g-z)/(z*.02+.01)); s+=q.r*k; w+=k; a+=q.b*.25; } air=a; return z>90.?1.:s/w; }
  void main(){ vec2 c=u-.5; float r=dot(c,c); vec2 o=c*(.0012+shock*.03)*(.3+r*3.); vec3 k=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); if(shock>.02){ for(int i=1;i<5;i++) k+=texture2D(tDiffuse,u-c*shock*.05*float(i)).rgb; k/=5.; }
- if(ao>.5){ vec3 nb=texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb; k=max(k+clamp((k-nb*.25)*.3,-k*.15,k*.15),0.); k*=occ(); } k=film(k*adm); float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,1.-shock*.6-hurt*.45); k*=mix(vec3(.985,1.,1.02),vec3(1.012,1.,.975),l); k*=1.-r*(.3+hurt*.9); k=mix(k,vec3(.3,.01,.01),hurt*smoothstep(.1,.6,r)*.85);
- k+=(fract(sin(dot(u*(1.+fract(t)),vec2(12.9898,78.233)))*43758.5453)-.5)*.02; gl_FragColor=vec4(k,1.); }`};
+ if(ao>.5){ vec3 nb=texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb; k=max(k+clamp((k-nb*.25)*.3,-k*.15,k*.15),0.); float oc=occ(); k*=mix(oc,1.,.45*smoothstep(.25,1.1,dot(k,vec3(.3,.59,.11))*ev)); if(shaft>.5){ vec3 v=normalize(lgR*vec3((u*2.-1.)*pj,-1.)); k=max(k*(1.-clamp(air,0.,.5)*.4)+(hzG*(hazeP(dot(v,hzD))+.03)+hzS*.1)*air*1.5,0.); } } k*=ev; k=develop(k,con); { float y=dot(k,vec3(.3,.59,.11)); k=mix(vec3(y),k,col)*mix(shc,hic,smoothstep(.1,.75,y)); } float l=dot(k,vec3(.3,.59,.11)); k=mix(vec3(l),k,1.-shock*.6-hurt*.45); k*=1.-r*(.34+hurt*.9); k=mix(k,vec3(.3,.01,.01),hurt*smoothstep(.1,.6,r)*.85);
+ k+=(fract(sin(dot(u*(1.+fract(t)),vec2(12.9898,78.233)))*43758.5453)-.5)*.022*(1.1-l*.7); gl_FragColor=vec4(k,1.); }`};
 const sharp=()=>Math.min(devicePixelRatio,gfx==='high'?1.5:gfx==='medium'?1:COARSE?1.1:.8)*AUTO.k;
 // Same picture with more or fewer pixels: nothing is built anew, so it can happen in the middle of a battle.
 function rescale(){ const w=innerWidth,h=innerHeight,pr=sharp(); renderer.setPixelRatio(pr); pMat.uniforms.h.value=h*pr*.9; if(!composer) return; const W=Math.round(w*pr),Q=Math.round(h*pr); composer.setSize(W,Q); aoPass.size(W,Q); grade.uniforms.px.value.set(1/W,1/Q); }
 function resize(){ const w=innerWidth,h=innerHeight,pr=sharp(); renderer.setPixelRatio(pr); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); pMat.uniforms.h.value=h*pr*.9; if(composer){ composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); bloom.dispose(); composer=null; }
-  if(gfx!=='low'&&THREE.EffectComposer){ const rt=new THREE.WebGLRenderTarget(w*pr,h*pr,{type:THREE.HalfFloatType,samples:gfx==='high'?4:2}); rt.depthTexture=new THREE.DepthTexture(rt.width,rt.height,THREE.UnsignedIntType); composer=new THREE.EffectComposer(renderer,rt); composer.addPass(new THREE.RenderPass(scene,camera)); composer.addPass(aoPass(rt.width,rt.height)); bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w/2,h/2),.32,.55,1); composer.addPass(bloom); grade=new THREE.ShaderPass(GRADE); composer.addPass(grade); grade.uniforms.px.value.set(1/(w*pr),1/(h*pr)); grade.uniforms.tA.value=aoRT.texture; }
-  renderer.toneMapping=composer?THREE.NoToneMapping:THREE.CustomToneMapping; renderer.toneMappingExposure=EXPO;
-  const sm=gfx!=='low'; if(renderer.shadowMap.enabled!==sm){ renderer.shadowMap.enabled=sm; scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); } sunL.castShadow=sm; const ms=gfx==='high'?2048:1024; if(sunL.shadow.mapSize.x!==ms){ sunL.shadow.mapSize.set(ms,ms); sunL.shadow.map?.dispose(); sunL.shadow.map=null; } }
+  if(gfx!=='low'&&THREE.EffectComposer){ const rt=new THREE.WebGLRenderTarget(w*pr,h*pr,{type:THREE.HalfFloatType,samples:gfx==='high'?4:2}); rt.depthTexture=new THREE.DepthTexture(rt.width,rt.height,THREE.UnsignedIntType); composer=new THREE.EffectComposer(renderer,rt); composer.addPass(new THREE.RenderPass(scene,camera)); composer.addPass(aoPass(rt.width,rt.height)); bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w/2,h/2),.2,.6,1.6); composer.addPass(bloom); grade=new THREE.ShaderPass(GRADE); Object.assign(grade.uniforms,HZ,{t:U.t}); composer.addPass(grade); grade.uniforms.px.value.set(1/(w*pr),1/(h*pr)); grade.uniforms.tA.value=aoRT.texture; }
+  LIGHT.level(gfx); renderer.toneMapping=composer?THREE.NoToneMapping:THREE.CustomToneMapping; renderer.toneMappingExposure=EXPO;
+  const sm=gfx!=='low'; if(renderer.shadowMap.enabled!==sm){ renderer.shadowMap.enabled=sm; scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); } }
 
 /* ---------- sound (all synthesised) ---------- */
 const Snd={on:store.get('sound',true),ctx:null,
