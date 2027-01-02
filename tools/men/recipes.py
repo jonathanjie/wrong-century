@@ -1,0 +1,37 @@
+# Every soldier as a list of pieces. 'name' or ('name',{slot:colour}); colours per slot: 1 main cloth, 2 crest or plume, 3 trim, 4 sash, 5 white straps, 6 black, 7 blanket.
+# heads: which of the six faces this army draws from, and the beards they wear. hide: 'hood' when the hair is covered.
+U={
+ 'hoplite':dict(era='A',pose='shield',skin='skin',c={1:0x9c2620,2:0xa8231c,3:0x6b1a14},p=['tunic_s','muscle','pteryx','pteryx_s','greave','sandal','corinth','corinth_crest','aspis','spear_dory','scab_xiphos',('cape',{1:0x8d1f1a}),('brooches',{1:0x8d1f1a})],heads='spartan',legs=1),
+ 'legionary':dict(era='A',pose='shield',c={1:0x93301f,2:0x2b2422},p=['tunic_s','hamata','hamata_y','hamata_h','belt_a','sandal','montef','feathers','scutum','gladius','scab_gladius'],heads='roman',legs=1),
+ 'phalangite':dict(era='A',pose='rifle',c={1:0x2c568f,2:0xd8d0ba,3:0x5c2a22},p=['tunic_r','linoth','pterug','greave','sandal','phryg','pelta','sarissa'],heads='greek',legs=1),
+ 'celt':dict(era='A',pose='shield',c={1:0xffffff,2:0x2b2422},p=[('trousers',{1:0xa9b58c}),'turnshoe','belt_celt','torc',('cloak',{1:0x8a7a9c}),'montef_iron','thureos','la_tene','scab_celt'],heads='celt',bare=1),
+ 'african':dict(era='A',pose='shield',dark=1,c={1:0xd9cfb8,2:0x5b2f78,3:0x5b2f78},p=['tunic_s','linoth','pterug','belt_a','sandal','montef','tail','moon','spear_dory'],heads='african',legs=1),
+ 'cavalry':dict(era='A',pose='ride',c={1:0x5f3480,2:0xd8d0ba,3:0x5f3480},p=['tunic_d','linoth_d','pterug_d','belt_a_d','sandal_d','boeot','lance_xyston','scab_xiphos'],heads='greek',legs=1),
+ 'pcommander':dict(era='A',pose='ride',c={1:0x6b2160,2:0xe6dfcc,3:0xc89a3c},p=['tunic_d','muscle_d','pteryx_d','pteryx_s','sandal_d','corinth','corinth_crest','kopis',('cape_d',{1:0x6b2160}),('brooches',{1:0x6b2160}),('flag',{1:0x6b2160})],heads='greek',legs=1),
+ 'persian':dict(era='B',pose='shield',c={1:0x6f4590,3:0xc79a45,4:0xc79a45,2:0xe2d4b0},p=['robe_s','trim_s',('trousers_b',{1:0xd09a45}),'softboot','sash_s',('tiara',{1:0xddcda6,3:0xc08a3c}),'gerrhon','spear_persian'],heads='persian'),
+ 'immortal':dict(era='B',pose='shield',c={1:0x23807c,3:0xd2a440,4:0x8d2448,2:0xe2d4b0},p=['robe_s','scales',('trousers_b',{1:0x23807c}),'softboot','sash_s',('tiara',{1:0xeadfc6,3:0x8d2448}),'gerrhon_gilt','spear_persian'],heads='persian'),
+ 'parcher':dict(era='B',pose='rifle',c={1:0x2f858b,3:0xb5652e,4:0x8d2f2a,2:0xe2d4b0},p=['robe_r',('trousers_b',{1:0xbe6f34}),'softboot','sash_r',('tiara',{1:0xddcda6,3:0xb5652e}),'bow_recurve','string_recurve','arrow_recurve','quiver_recurve'],heads='persian'),
+ 'huscarl':dict(era='C',pose='shield',c={1:0x7c4a2c,3:0xb08a3c},p=['hauberk_s','under_s',('hose',{1:0x75664a}),('bindings',{1:0x9a8a66}),'turnshoe','belt_h','nasal','coif_mail','round_huscarl','axe_dane'],heads='saxon',hide='hood'),
+ 'norman':dict(era='C',pose='shield',c={1:0x5b6a48,3:0xb08a3c},p=['hauberk_s','under_s',('hose',{1:0x7a4630}),('bindings',{1:0xa89a78}),'turnshoe','belt_h','nasal','coif_mail','kite_norman','spear_winged','scab_arming'],heads='norman',hide='hood'),
+ 'narcher':dict(era='C',pose='rifle',c={1:0x527a8c,3:0x9a7440},p=['tunic_mr',('hose',{1:0x7a4630}),('bindings',{1:0xa89a78}),'turnshoe','belt_m',('hood',{0:0x93703f}),'bow_long','string_long','arrow_long','quiver_long'],heads='norman',hide='hood'),
+ 'knight':dict(era='C',pose='ride',c={1:0x6a3a2c,3:0xb08a3c},p=['hauberk_d','under_d',('hose_d',{1:0x6d5a48}),('bindings_d',{1:0x8a8068}),'turnshoe_d','belt_h_d','nasal','coif_mail','kite_cross','lance_norman','scab_arming'],heads='norman',hide='hood'),
+ 'longbow':dict(era='C',pose='rifle',c={1:0xded3ba,3:0xa82a24},p=['gamb_r',('hose',{1:0x8c3c2e}),'turnshoe','belt_g',('hood',{0:0x5b6f42}),'kettle','bow_long','string_long','arrow_long','quiver_long','scab_arming'],heads='late',hide='hood'),
+ 'manatarms':dict(era='C',pose='rifle',c={1:0x2c4a9c,3:0xd2a440},p=['arming_r','jupon_r','breast','fauld','H_rifle','hose','cuisse','poleyn','greave_full','sabaton','belt_j','basc','aventail','axe_poll'],heads='late',hide='hood',over={'arming_r':{1:0x5a4636},'hose':{1:0x4a3c30}}),
+ 'english':dict(era='C',pose='rifle',c={1:0xe2dccb,3:0xa82a24},p=['arming_r','jupon_r','breast','fauld','H_rifle','hose','cuisse','poleyn','greave_full','sabaton','belt_j','basc_open','aventail','axe_poll','scab_arming'],heads='late',hide='hood',over={'arming_r':{1:0x5a4636},'hose':{1:0x4a3c30}}),
+ 'ncommander':dict(era='C',pose='ride',c={1:0xa82a24,3:0xd2a440},p=['arming_d','jupon_d','breast_d','H_shield','hose_d','cuisse_d','poleyn_d','greave_full_d','sabaton_d','basc','aventail','kite_bend','arming',('cape_d',{1:0xcfa03c}),('flag',{1:0xa82a24})],heads='late',hide='hood',over={'arming_d':{1:0x5a4636},'hose_d':{1:0x4a3c30}}),
+ 'russian':dict(era='D',pose='rifle',c={1:0x2d5c40,2:0xe6e0d0,3:0xa02a22,5:0xe4ddca,6:0x17171a,7:0x7c7468},p=['coat_r','collar_ru','stock_ru','cuffs_ru','buttons_ru','straps_ru','tails_s','turnbacks_s',('trousers_w',{1:0xe2dccb}),'ammo','shako_ru','shako_ru_cord','plume_ru','crossbelts','beltplate','boxes','pack','musket','sling','bayonet'],heads='russian'),
+ 'french':dict(era='D',pose='rifle',c={1:0x28447c,2:0xa02a22,3:0xa02a22,5:0xe4ddca,6:0x17171a,7:0x8a8478},p=['coat_r','collar_fr','stock_fr','cuffs_fr','lapels_fr','buttons_fr','straps_fr','tails_s','turnbacks_s',('breeches',{1:0xe2dccb}),('gaiter',{1:0x1b1b1d}),'ammo','shako_fr','pompon_fr','crossbelts','beltplate','boxes','pack','haversack','musket','sling','bayonet'],heads='french',over={'turnbacks_s':{3:0xe4ddca}}),
+ 'guard':dict(era='D',pose='rifle',c={1:0x28447c,2:0xa02a22,3:0xa02a22,5:0xe4ddca,6:0x2a2420,7:0x8a8478},p=['coat_r','collar_gd','stock_gd','cuffs_gd','lapels_gd','waistcoat','buttons_gd','epaulettes_gd','tails_l','turnbacks_l',('breeches',{1:0xe2dccb}),('gaiter_long',{1:0x1b1b1d}),'ammo','bearskin','bear_fit','crossbelts','beltplate','boxes','pack','musket','sling','bayonet'],heads='guard',over={'collar_gd':{3:0x28447c},'bear_fit':{5:0xe4ddca}}),
+ 'cannon':dict(era='D',pose='rifle',crew=1,c={1:0x28447c,2:0xa02a22,3:0xa02a22,5:0xe4ddca,6:0x17171a,7:0x8a8478},p=['coat_r','collar_fr','stock_fr','cuffs_fr','buttons_ru','straps_fr','tails_s','turnbacks_s',('breeches',{1:0x28447c}),('gaiter',{1:0x1b1b1d}),'ammo','shako_fr','pompon_fr','boxes'],heads='french'),
+ 'cuirassier':dict(era='D',pose='ride',c={1:0x28447c,2:0xa02a22,3:0xa02a22,5:0xe4ddca,6:0x17171a},p=['coat_d','collar_cu','stock_cu','cuffs_cu','epaulettes_cu','tails_cu_d','turnbacks_cu_d',('breeches_d',{1:0xe2dccb}),'jackboot_d','jackshaft_d','cuirass','cuirass_edge','cuir_helm','cuir_mane','cuir_plume','sabrebelt','sabre','scab_sabre'],heads='guard'),
+ 'fcommander':dict(era='D',pose='ride',c={1:0x74777a,2:0xa02a22,3:0x74777a,5:0xe4ddca,6:0x17171a},p=['great_d','collar_em','stock_em','cuffs_em','buttons_em','capelet',('breeches_d',{1:0xe2dccb}),'jackboot_d','ridingshaft_d','bicorne','sabre','scab_sabre',('flag',{1:0x28447c})],heads='emperor'),
+}
+def parts(u):
+    o=[]
+    for q in U[u]['p']:
+        n,c=(q,{}) if isinstance(q,str) else q; c={**U[u]['c'],**U[u].get('over',{}).get(n,{}),**c}
+        if n=='H_rifle' or n=='H_shield': ps=n[2:]; o+=[(f'{a}_{ps}_{s}',c) for a in('rere','vamb','cop','pauld','gaunt') for s in'LR']
+        elif n.startswith('turnbacks'): b=n[9:]; d=b.endswith('_d'); b=b[:-2] if d else b; o+=[(f'turnbacks{b}{s}'+('_d' if d else ''),c) for s in'LR']
+        elif n=='trim_s': pass
+        else: o.append((n,c))
+    return o
