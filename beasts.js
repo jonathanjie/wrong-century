@@ -20,6 +20,7 @@ const BEAST=(()=>{
     slip:.07,                                               // share of its own side in its path that a driven elephant at a run does not miss
     wild:.27,nervy:.62,steady:.05,                         // nerve below which it bolts or shows fear; what a driver gives back each second
     crush:{go:[.28,.11],wild:[.5,.24]},                    // chance that a man squarely under it, or at its side, is killed at a full run; the rest are knocked aside
+    rotor:[42,.22],                                         // how near the helicopter frightens it, and how much each second right beneath it
     tyres:[15,27],bolts:2 };                                       // seconds it can run wild, and how many times before its driver gives up and takes it off the field
   // Where things are on the standing animal, and which bone carries them: ell = ellipsoid, cap = capsule, disc = flat ear, box.
   const Z=[
@@ -137,6 +138,7 @@ const BEAST=(()=>{
     s.flinch=Math.max(0,(s.flinch||0)-dt); b.t-=dt; b.blood-=b.drain*dt; if(b.blood<=0){ die(s,'bled',{p:b.mine?1:0}); return; } if(opts.blood&&b.drain>.012&&Math.random()<dt*(2+b.drain*60)){ const a=rnd(-1,1); puff(s.x+rnd(-.7,.7),s.y+1.3,s.z+rnd(-.7,.7),0,-.5,0,{c:[.2,.012,.01],s:.1,gr:.4,l:.5,a:.7,g:7}); if(Math.random()<.3) mark(s.x+a,s.z+rnd(-1,1),rnd(.3,.7),0x2a0303); }
     if(s.st==='hurt'){ b.v=lerp(b.v,0,1-Math.exp(-dt*2.5)); b.sink=Math.min(.62,b.sink+dt*.7); walkOn(s,b,dt); s.ph+=dt*.6; b.up=lerp(b.up,.5+.5*Math.sin(time*1.3+s.seed*9),dt*2); b.ear=lerp(b.ear,1,dt*3); b.hy=.3*Math.sin(time*1.7+s.seed*9); b.head=-.15+.12*Math.sin(time*2.1); b.drain=Math.max(b.drain,.012); if(b.t<0) die(s,'bled',{}); return; }
     // nerve
+    if(kitId==='apache'&&mode==='play'){ const l=Math.hypot(P.x-s.x,P.z-s.z,P.y-s.y); if(l<B.rotor[0]){ s.nv-=B.rotor[1]*(1-l/B.rotor[0])*dt; b.jolt=time; b.fx=(s.x-P.x)/(l||1); b.fz=(s.z-P.z)/(l||1); if(s.side){ b.mine=true; b.mineT=time; } } } // it runs from the helicopter
     const own=b.men[0]; if(own&&!(time-(b.jolt||-9)<1)) s.nv=Math.min(1,s.nv+B.steady*dt*(.3+.7*Math.max(0,s.hp/s.d.hp))*b.blood*(s.st==='flee'?.9:1)); if(s.nv<B.wild&&s.st!=='flee') bolt(s); const wild=s.st==='flee';
     b.ear=lerp(b.ear,wild||b.m==='charge'?1:s.nv<B.nervy?.75:0,1-Math.exp(-dt*3)); const upW=wild?(b.wind>3?.75+.25*Math.sin(time*1.1+s.seed*20):0):b.m==='charge'?.45:s.nv<B.nervy?.35+.3*Math.sin(time*.8+s.seed*20):0; b.up=lerp(b.up,Math.max(0,upW)*(b.swing?.4:1),1-Math.exp(-dt*3.5)); b.head=lerp(b.head,wild?-.16:b.m==='charge'?-.02:s.nv<B.nervy?-.1:.03,1-Math.exp(-dt*3));
     b.swT=Math.max(0,(b.swT||0)-dt); b.swing=b.swT>0?Math.sin((1-b.swT/.9)*2*PI)*1.3:0; b.hy=lerp(b.hy,clamp(b.turn*.5,-.4,.4)+b.swing*.25,1-Math.exp(-dt*6));

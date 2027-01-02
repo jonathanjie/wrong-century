@@ -10,10 +10,10 @@ const HEDGE=(()=>{
   /* ---- plain data ---- */
   // gap, rank: metres between files and ranks. ranks: how many can use their weapons. zone: how far from the front man's toes an enemy is held. reach, atk, cd: a thrust from the ranks.
   const FRONTS={ phalangite:{k:'pike',gap:.95,rank:.95,ranks:5,zone:3.7,reach:4.9,atk:1,cd:1.4},
-    hoplite:{k:'wall',gap:.9,rank:1.0,ranks:2,zone:1.75,reach:2.9,atk:.4,cd:1.5},
+    hoplite:{k:'wall',gap:.9,rank:1.0,ranks:2,zone:1.75,reach:2.9,atk:.3,cd:1.5},
     huscarl:{k:'wall',gap:1.0,rank:1.1,ranks:1,zone:1.5} };
   const R={ cone:.42,draw:1.55,push:2.3,       // how far to the side a pike can be pointed; how near an enemy is when the pike is dropped; how fast men are pressed back
-    wheel:13,about:18,side:{pike:2.2,wall:1.5},inside:1.5,knife:.7, // nearer than this, lowered pikes cannot wheel, nor face about in time; how much easier a man in the ranks dies to a blow from the side or behind, and with only his short sword; what that sword is worth
+    wheel:13,about:18,side:{pike:3.5,wall:1.5},inside:3,knife:.7, // nearer than this, lowered pikes cannot wheel, nor face about in time; how much easier a man in the ranks dies to a blow from the side or behind, and with only his short sword; what that sword is worth
     leak:k=>1.3*(1-sm(.25,.75,k)),              // metres a second that a man gets in between the points, for a front this strong
     edge:k=>sm(.12,.5,k) };                    // share of the zone that is left
   const sm=ease,PI=Math.PI; for(const u in UNITS){ const f=FRONTS[UNITS[u].of||u]; if(f) UNITS[u].front=f; } // men of the same kind in other colours too
