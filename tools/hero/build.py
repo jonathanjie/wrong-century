@@ -61,7 +61,7 @@ def build():
         a,b,c=w((.028,.03,.215)),w((.0,-.02,-.25)),None; S=[w((.030,.030,.215)),w((.055,-.03,.13))+[.05,.0,.03],*over(k,tob)]
     else:
         for n,m in gun.mg().items(): k.add('mg_'+n,(np.concatenate([w(m[0][:,:3]),m[0][:,3:]],1),m[1]),dict(metal='gunmetal',steel='gunsteel',polymer='gunpoly',brass='brass',link='gunmetal',copper='copper',pouch='cordura',webtab='web')[n],'gun')
-        S=[w((.030,.0,.30)),w((.09,.10,.18)),*over(k,tob)]
+        o=over(k,tob); A=w((.030,.0,.30)); S=[A,A*.66+o[0]*.34+[.030,-.050,.035],A*.3+o[0]*.7+[.030,-.040,.035],*o] # hangs in a slack bow
     L=spline(S,46); ctr=tob('spine01',[0.02,1.33,-.0]); N=nrm(L-ctr); k.add('sling',strap(L,N,.028,.0026),'web','sling')
     # cargo pockets laid on the trousers
     pk=[q for q in k.p if q['name']=='pants']
@@ -108,7 +108,44 @@ def outward(ps):
         if m.any():
             names[q['name']]=names.get(q['name'],0)+1; q['T']=q['T'].copy(); q['T'][m]=q['T'][m][:,::-1]
             if q.get('uv') is not None: q['uv']=q['uv'].copy(); q['uv'][m]=q['uv'][m][:,::-1]
-    print(names)
+    print(names); settle(ps)
+def settle(ps):
+    "what an eye outside meets first must face it: neighbours are wound alike, then every sheet is turned by what the eyes saw"
+    from collections import defaultdict
+    V=np.concatenate([q['V'] for q in ps]); o=0;Ts=[];own=[]
+    for i,q in enumerate(ps): Ts.append(q['T']+o);o+=len(q['V']);own.append(np.full(len(q['T']),i))
+    T=np.concatenate(Ts);own=np.concatenate(own); n=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); vote=np.zeros(len(T)); t=bvh(V,T); c=V.mean(0)
+    for e in(-.3,.15,.7):
+        for a in np.linspace(0,2*np.pi,32,endpoint=False):
+            f=np.array([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)]); x=np.array([np.cos(a),0,-np.sin(a)]); y=np.cross(f,x)
+            for i in np.arange(-.42,.42,.009):
+                for j in np.arange(-.95,1.0,.011):
+                    r=t.ray_cast(Vector(c+f*3+x*i+y*j),Vector(-f))
+                    if r[0] is not None: vote[r[2]]+=np.sign(n[r[2]]@f)
+    _,w=np.unique(V.round(6),axis=0,return_inverse=True); w=w.ravel()[T]; o=0
+    for q in ps:
+        m=len(q['T']); g=w[o:o+m]; vt=vote[o:o+m]; o+=m
+        if q['name'] in('shirt','pants','glove','m4'): continue
+        E=defaultdict(list)
+        for i,f in enumerate(g):
+            for k in range(3): a,b=f[k],f[(k+1)%3]; E[(min(a,b),max(a,b))].append((i,a<b))
+        nb=defaultdict(list)
+        for l in E.values():
+            if len(l)==2: (i,a),(j,b)=l; nb[i].append((j,a==b)); nb[j].append((i,a==b)) # a seam crossed the same way means that one of the two is wound wrongly
+        fl=np.zeros(m,int)-1
+        for s0 in range(m):
+            if fl[s0]>=0: continue
+            fl[s0]=0; st=[s0]; comp=[]
+            while st:
+                i=st.pop(); comp.append(i)
+                for j,d in nb[i]:
+                    if fl[j]<0: fl[j]=fl[i]^int(d); st.append(j)
+            comp=np.array(comp); v=(vt[comp]*(1-2*fl[comp])).sum()
+            if v<0: fl[comp]^=1
+            elif v==0: fl[comp]=0
+        b=fl==1
+        if b.any(): print('turned',q['name'],b.sum(),'of',m); q['T']=q['T'].copy(); q['T'][b]=q['T'][b][:,::-1]
+        if b.any() and q.get('uv') is not None: q['uv']=q['uv'].copy(); q['uv'][b]=q['uv'][b][:,::-1]
 def paint(k,man=True):
     ms=[];
     for q in k.p: ms.append((q['V'],q['T'],C.get(q['mat'],dict(camo=(.42,.45,.32),m4=(.2,.2,.21),gunmetal=(.2,.2,.21),gunpoly=(.15,.15,.15),gunsteel=(.3,.3,.3),tan=(.5,.42,.3),brass=(.7,.5,.2),copper=(.6,.35,.2)).get(q['mat'],(.5,.5,.5)))))

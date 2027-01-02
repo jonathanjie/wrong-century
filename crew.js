@@ -11,6 +11,8 @@ const CREW=(()=>{
   // One man less. The last one leaves a silent gun.
   function lost(q,o={}){ const s=q.gc; q.gc=null; if(!s||s.st==='dead'||!live(s)||serving(s)) return; s.hp=0; kill(s,{p:o.p}); }
   // The gun itself, once a step: it runs back when it fires, and two men put their shoulders to it.
+  // Nothing but its own recoil moves a gun: no crowd, no blast, no crew leaning on it. It is heavy to turn as well, and one that lies in a bed of timber hardly turns at all.
+  function bolted(s,dt){ if(s.done||s.st==='dead') return; const b=s.back||0,bed=s.d.bed; s.aim0??=s.yaw; s.yw??=s.yaw; s.yw+=clamp(turnBy(s.yaw,s.yw),-dt*(bed?.04:.3),dt*(bed?.04:.3)); if(bed) s.yw=s.aim0+clamp(turnBy(s.yw,s.aim0),-.35,.35); s.yaw=s.yw; s.x=s.gx-Math.sin(s.yaw)*b; s.z=s.gz-Math.cos(s.yaw)*b; s.y=H(s.x,s.z); s.kx=s.kz=0; s.sp=0; }
   function stepGuns(dt){ for(const s of guns){ if(s.done||!s.hands) continue; if(s.shotAt===undefined) continue; const q=time-s.shotAt; if(q>6&&!s.back) continue; const bed=s.d.bed,far=bed?.1:.85,off=q<.16?far*q/.16:far*(1-sm(bed?.4:1.3,bed?1.2:3.6,q)); s.back=off>.002?off:0; s.x=s.gx-Math.sin(s.yaw)*s.back; s.z=s.gz-Math.cos(s.yaw)*s.back; s.y=H(s.x,s.z); s.pitch=q<.5?-.05*Math.sin(q*6.28):0; } }
   // Where this man should be now, in the gun's own ground, which way he looks, and what he does there.
   const at={x:0,z:0,a:0,duck:0,hit:false};
@@ -29,5 +31,5 @@ const CREW=(()=>{
     q.ph+=dt*6.2832*ANIM.rate(q.sp,false,q.seed)/q.sc; q.stride=lerp(q.stride,Math.min(1.15,q.sp*.27),.15); if(w.hit&&at0&&q.st==='stand'&&!(time-q.hitAt<1.25)) q.hitAt=time; const cr=q.st==='cower'?.95:Math.max(q.dk>time?.82:0,at0?w.duck:0,q.flinch*.6); q.cr=lerp(q.cr,cr,1-Math.exp(-dt*8)); q.fear=lerp(q.fear,q.st==='cower'?1:0,1-Math.exp(-dt*6)); q.atk=Math.max(0,q.atk-dt*3.2); }
   // Fewer hands load more slowly.
   const pace=s=>s.hands?Math.min(2.6,s.cn/Math.max(1,serving(s))*.5+.5):1;
-  return {enrol,reset,serving,lost,stepGuns,step,pace};
+  return {enrol,reset,serving,lost,bolted,stepGuns,step,pace};
 })();
