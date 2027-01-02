@@ -11,7 +11,7 @@
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,low:{tank:.7,apache:.75}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,low:{tank:.7,apache:.68}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:200,least:72,c:2,w:17,d:7},{u:'hoplite',n:210,least:76,c:2,w:17,d:-12,res:1},{u:'hoplite',n:200,least:72,c:2,w:17,a:180,d:44}],
@@ -23,7 +23,7 @@ const BATTLES = [
   win:['Xerxes cancels Greece','The Great King went home and told everyone the weather was bad. The 300 retired to Sparta, where they complained about the noise for forty years. Herodotus wrote it all down and nobody believed a word.'],
   lose:['The pass falls','Go tell the Spartans, stranger passing by, that the one with the strange helmet ran out of luck.'] },
 { id:'heraclea', name:'Heraclea', year:'280 BC', place:'Lucania, Italy', side:'the Romans', foe:'Epirus',
-  terrain:'plain', sky:'noon', even:{marine:.9},
+  terrain:'plain', sky:'noon', even:{marine:.83},
   fact:'Rome met war elephants for the first time when King Pyrrhus brought about twenty of them to Italy. Roman horses bolted and the line broke. Pyrrhus won, at a price that gave us the phrase.',
   goal:'Drop the elephants before they reach the line.',
   allies:[{u:'legionary',n:1140,c:6,w:28,d:6},{u:'legionary',n:700,c:5,w:28,d:-15,res:1},{u:'legionary',n:320,c:3,w:28,d:-34,res:1}],
@@ -48,7 +48,7 @@ const BATTLES = [
   win:['Hannibal reconsiders','Military academies now teach Cannae as the classic example of surrounding the wrong man. Rome named a month after you. Nobody can pronounce it.'],
   lose:['The ring closes','Hannibal got his masterpiece, with one extra helmet in the trophy pile that no scholar has ever been able to explain.'] },
 { id:'hastings', name:'Hastings', year:'1066', place:'Senlac Hill, England', side:'the English', foe:'the Normans',
-  terrain:'hill', sky:'overcast',
+  terrain:'hill', sky:'overcast', even:{marine:.88},
   fact:'King Harold’s shield wall held a ridge for most of a day, after a forced march from another battle in the north. The Normans feigned retreat, drew men off the hill, and Harold fell. England changed languages.',
   goal:'Keep the shield wall on the hill alive.',
   allies:[{u:'huscarl',n:1260,c:6,w:30,d:-6},{u:'huscarl',n:600,c:4,w:28,d:-26,res:1}],
@@ -59,7 +59,7 @@ const BATTLES = [
   win:['England keeps its spelling','Harold died in bed at 81, both eyes intact. English never picked up ten thousand French words, so this page is being shown to you in a wordbook that got out of hand.'],
   lose:['William conquers','The tapestry has a strange figure near the end, in green, holding what scholars insist is a crossbow.'] },
 { id:'agincourt', name:'Agincourt', year:'1415', place:'Artois, France', side:'the French', foe:'the English',
-  terrain:'woods', sky:'rain', even:{marine:.92,low:1.15},
+  terrain:'woods', sky:'rain', even:{marine:.85,low:{marine:1.25,gunner:1.15,tank:1.15,apache:1.15}},
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
   allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
