@@ -7,7 +7,7 @@
 //   msg = worth a warning when they set off, till = the second at which those who hold come on after all.
 // allies only: res = reserve, which steps in where the line breaks, go = the second at which the line sets off (with advance),
 //   least = never fewer than this, however small the machine.
-// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is.
+// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` the same for small machines.
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.25,.33], even:{marine:.78,gunner:.85},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.72,gunner:.85,low:1.05},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.22,.33], even:{marine:.74},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.7,gunner:.9,low:.88},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
@@ -107,8 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.68,.15], // they will be called off long before half are down; the men at the wall have nowhere better to be
- 
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{gunner:.9,apache:.9}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
@@ -122,7 +121,7 @@ const BATTLES = [
   win:['The wall comes down','The war ended early and so did slavery. The men who had crossed the field sat on what was left of the wall and wrote home. General Burnside is remembered for his judgement as well as his whiskers, which surprised everyone, him most of all.'],
   lose:['The wall holds','Darkness ended it, as it did the first time. They went forward because they were asked to. They deserved a better plan.'] },
 { id:'shiroyama', name:'Shiroyama', year:'1877', place:'Kagoshima, Japan', side:'the last samurai', foe:'the Imperial Army',
-  terrain:'valley', sky:'mist', nerve:[.08,.45], even:{marine:.7,gunner:.8,tank:1.3}, // they had chosen to end here, and the other side had not
+  terrain:'valley', sky:'mist', nerve:[.08,.46], even:{marine:.62,tank:1.3,low:1.5}, // they had chosen to end here, and the other side had not
   fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
   goal:'Hold the mouth of the valley. Watch the hill behind you.',
   // 372 men: that is how many he had left. `least`: even a small telephone shows this many of them
