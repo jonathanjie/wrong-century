@@ -59,7 +59,7 @@ const BATTLES = [
   win:['England keeps its spelling','Harold died in bed at 81, both eyes intact. English never picked up ten thousand French words, so this page is being shown to you in a wordbook that got out of hand.'],
   lose:['William conquers','The tapestry has a strange figure near the end, in green, holding what scholars insist is a crossbow.'] },
 { id:'agincourt', name:'Agincourt', year:'1415', place:'Artois, France', side:'the French', foe:'the English',
-  terrain:'woods', sky:'rain',
+  terrain:'woods', sky:'rain', even:{marine:.88},
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
   allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.56,gunner:.85,tank:.85,low:1.15},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.52,gunner:.78,tank:.85,low:1.15},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.78,gunner:.9},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.42,gunner:.73},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
@@ -107,7 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{gunner:.9,apache:.9}, // they will be called off long before half are down; the men at the wall have nowhere better to be
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{gunner:.74,apache:.9}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
@@ -168,9 +168,9 @@ const TERRAINS = {plain:'Open plain',pass:'Coastal pass',hill:'Ridge',woods:'Bet
 const FOE_ONLY=['confed','scannon','longstreet'];
 const KITS = {
   marine:{n:'Marine rifleman',s:'On foot. The one you daydream about.',mult:3,hp:100,arm:{melee:1,shot:1,ball:1},eye:1.7,
-    p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:1.95}, f:{n:'A-10 gun run',cd:38}},
+    p:{n:'M4 carbine',rpm:720,mag:30,res:270,dmg:1.6,spread:.007,pen:2,rel:1.7}, q:{n:'40 mm grenade',max:10,cd:1.95}, f:{n:'Attack drone',max:4,cd:3}},
   gunner:{n:'Machine gunner',s:'On foot, slower, far louder.',mult:2.4,hp:130,arm:{melee:.85,shot:.9,ball:1},eye:1.7,
-    p:{n:'M240 machine gun',rpm:800,mag:200,res:600,dmg:2.2,spread:.014,pen:5,rel:6.7}, q:{n:'Carl Gustaf rocket',max:7,cd:4.84}, f:{n:'Mortar barrage',cd:34}},
+    p:{n:'M240 machine gun',rpm:800,mag:200,res:600,dmg:2.2,spread:.014,pen:5,rel:6.7}, q:{n:'Carl Gustaf rocket',max:7,cd:4.84}, f:{n:'60 mm mortar',max:10,cd:1.95}},
   tank:{n:'M1 Abrams',s:'Seventy tons. They have spears.',mult:1.3,hp:100,arm:{melee:.012,shot:.02,ball:.2},
     p:{n:'.50 cal',rpm:560,mag:150,res:Infinity,dmg:4,spread:.01,pen:10,rel:3}, q:{n:'120 mm shell',max:Infinity,cd:2.6}, f:{n:'Canister shot',cd:11}},
   apache:{n:'AH-64 Apache',s:'Frankly unfair. Recommended.',mult:1,hp:100,arm:{melee:0,shot:.16,ball:.7},

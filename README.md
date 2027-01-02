@@ -43,13 +43,21 @@ Open [localhost](http://localhost:8000/). It uses Three.js r188. It selects WebG
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `stance.js` | Standing, crouched, lying: eye height, pace, accuracy, what can hit you. A kit changes its numbers in `STANCE.KIT` |
 | `hero.js` | The man on the title screen, one for each foot kit: loads him apart from the battle, lights him, and lets him breathe, look about and blink |
+| `carried.js` | What F does on foot: the marine's attack drones in their launch tubes, the gunner's 60 mm mortar |
 | `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
-Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
+A 40 mm grenade, a mortar bomb and a drone throw a limited number of splinters. In packed ranks the nearest men stop them for the others, so one of them strikes two or three dozen at the most: close by they kill, further out they wound or frighten. The numbers are in `FRAG` in `game.js`. Tank shells, rockets and missiles take everyone in reach.
+
+Every soldier has nerve. Noise, blasts, machines in the air and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
 
 Your fire hits whoever is in front of it, your own side included. Your men duck or step out of the line you aim along if they see it in time; men already at blows often do not. Killing them costs the nerve of everyone nearby, and a few deaths close together can break your own line. Settings has a switch for this. A 40 mm round needs ten metres to arm: closer than that it only strikes like a thrown stone. A blue badge on a heavy weapon's box means its shell would hit your own men, on the way or where it lands.
+
+You have only what came through the time machine with you, and the supply crate that came behind. Nobody off the map helps: no aircraft, no artillery. Keep to that when you add a kit.
+
+- The marine carries four small attack drones on his back. F launches one, and it circles over the spot you look at for about 40 seconds while you fight on. F again sends it down on the man or place under the crosshair. Hold F to look through it and fly it yourself. Left alone it dives where you last looked, or drops dead if your own men are there. Its buzzing wears on the men below and makes horses shy; archers shoot at it and sometimes hit.
+- The gunner carries a light mortar and ten bombs. F brings him to one knee, also from lying down, and throws the first bomb where you were looking, unless your own men are there; F or the trigger throws the next on the mark. Look up to throw further, down to throw nearer, from about 20 to 185 metres. Each bomb is loaded by hand. Walking off, or holding F, brings the machine gun back.
 
 On foot, C crouches and Z lies down. Lower is steadier, slower and harder to hit from afar, but a man who reaches you hurts you more. The machine gun is at its best lying still, with its legs down. You cannot run, jump or strike lying down: Space gets you up, and V gets you to your knees before the blow. Behind a wall you are as safe as you are low: what would have struck the part it hides, a ball, an arrow or a spear, stops there, and so do your own shots if you lie behind it.
 
@@ -138,6 +146,6 @@ The downloaded art is CC0 (public domain). The motion capture and game audio hav
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. To rebuild it, put the `.bvh` files named in `tools/motion.py` in one folder and run `python3 -I tools/motion.py <folder> assets/motion.js`.
 
-Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; the jet in `units.js`.
+Horse gaits are not motion capture. They are worked out in `anim.js` from the order and timing in which real horses put their feet down. Armour, weapons, clothing details, elephant and cannon are built in `gear.js`; attack drone, launch tube and mortar in `carried.js`.
 
 The film tone curve is the published polynomial fit of AgX, a colour transform by Troy Sobotka.

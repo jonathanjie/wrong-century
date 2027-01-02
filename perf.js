@@ -53,7 +53,7 @@ const PERF=(()=>{
   const done=new Set();
   function warm(){
     LIGHT.reset();
-    const key=[battle.terrain,battle.sky,gfx].join();
+    const key=[battle.terrain,battle.sky,gfx,!!K.eye].join();
     if(done.has(key)) return;
     showAll(draw);
     done.add(key);

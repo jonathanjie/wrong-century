@@ -219,9 +219,11 @@ const LIGHT=(()=>{
   // Run before CROWD.view() so its culling uses this frame's shadow bounds.
   function place() {
     if (!q || !ready) return;
-    const eye=mode==='play' && K.eye, c=mode==='menu' ? P : camera.position;
-    const sx=mode==='play' ? Math.sin(P.yaw) : 0, sz=mode==='play' ? Math.cos(P.yaw) : 0;
-    const lead=eye ? 8.5 : 10, x=c.x+sx*lead, z=c.z+sz*lead;
+    const see=mode==='play' && CARRY.S.see && CARRY.D; // you look through the drone: the maps lie where it looks
+    const eye=mode==='play' && K.eye && !see, c=mode==='menu' ? P : camera.position;
+    const way=see ? see.h : P.yaw;
+    const sx=mode==='play' ? Math.sin(way) : 0, sz=mode==='play' ? Math.cos(way) : 0;
+    const lead=eye ? 8.5 : see ? clamp((see.y-H(see.x,see.z))*1.1,8,28) : 10, x=c.x+sx*lead, z=c.z+sz*lead;
     const height=kitId==='apache' && !eye ? Math.max(0,(P.y-H(P.x,P.z))*.5) : .8;
     const close=eye || (mode!=='play' && kitId!=='apache');
     aimAt(L[0],x,H(x,z)+height,z,close ? 13 : 24);
@@ -262,6 +264,15 @@ const LIGHT=(()=>{
     return mesh;
   }
 
+  // From the drone you see yourself as well, so the figure joins what the eye sees.
+  function figure() {
+    const see=mode==='play' && CARRY.S.see, me=mode==='play' && K.eye && P.alive && (q || see) ? you(kitId) : null;
+    for (const model of Object.values(body)) {
+      model.visible=model===me;
+      if (see) model.layers.enable(0); else model.layers.disable(0);
+    }
+  }
+
   const gunScene=new THREE.Scene(), gunDirection=new THREE.Vector3(), changed=[];
   function drawShadow(i,root) {
     const light=L[i];
@@ -273,8 +284,6 @@ const LIGHT=(()=>{
   function shadows() {
     if (!q || !ready) return;
     if (L[0].fresh || L[1].fresh) place();
-    const me=mode==='play' && K.eye && P.alive ? you(kitId) : null;
-    for (const model of Object.values(body)) model.visible=model===me;
     // ShadowNode normally runs from within a scene render. Since we run
     // before it, commit all poses first, once for all three shadow passes.
     scene.updateMatrixWorld();
@@ -333,7 +342,7 @@ const LIGHT=(()=>{
   let first=true,dtL=.016;
 
   /* ---------- every picture ---------- */
-  function frame(){ if(!ready) return; fr++; if(!q||!L) return; shadows(); if(stage<2) smoke(); }
+  function frame(){ if(!ready) return; fr++; figure(); if(!q||!L) return; shadows(); if(stage<2) smoke(); }
   const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };

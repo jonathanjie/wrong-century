@@ -89,14 +89,14 @@ const GUNNER=(()=>{
   const B={p:null}; const fresh=()=>{ Object.assign(B,{p:P,on:false,t:0,last:0,part:false,w:0,show:0,adv:0,heat:0,smk:0,sway:0,sv:0,jump:null,F:[0,0,0,0],cov:0,hnd:0,idle:0,bi:0,pulled:false}); Object.assign(T,{use:false,up:0,ld:0,L:0,loaded:true,req:false,force:false,cool:0,wait:0,kick:0,near:99,nt:0,auto:false,f0:false,F:null,rw:1,pend:false}); for(const d of left) d.m.visible=false; for(const l of lk) l.l=0; if(mine()&&!warm){ warm=true; MELEE.reach('gunner',vm.gunner,o,0); MELEE.reach('tube',gus,to,0); } }; let warm=false; // the arms are measured once, before the fight rather than in the first reload
   const sync=()=>{ if(B.p!==P) fresh(); };
   const full=()=>E.end, mine=()=>kitId==='gunner'&&P;
-  function reload(){ sync(); if(P.rel>0||MELEE.on) return; if(T.use||!B.on&&P.mag>=K.p.mag&&!T.loaded){ if(!T.loaded) press(); return; } if(!B.on){ if(P.mag>=K.p.mag) return; if(P.res<=0){ if(P.noAmmo!==time) HUD.note('mag'); return; } B.on=true; B.part=P.mag>0; B.pulled=false; B.t=B.part?E.cocked:0; } B.last=B.t; B.run=true; P.rel=E.end-B.t; }
+  function reload(){ sync(); if(P.rel>0||MELEE.on||CARRY.on) return; if(T.use||!B.on&&P.mag>=K.p.mag&&!T.loaded){ if(!T.loaded) press(); return; } if(!B.on){ if(P.mag>=K.p.mag) return; if(P.res<=0){ if(P.noAmmo!==time) HUD.note('mag'); return; } B.on=true; B.part=P.mag>0; B.pulled=false; B.t=B.part?E.cocked:0; } B.last=B.t; B.run=true; P.rel=E.end-B.t; }
   // Hands are needed elsewhere: back to the last finished step.
   function hold(){ if(!B.on) return; B.run=false; const t=E.end-P.rel; P.rel=0; if(B.part&&!B.pulled&&t<E.sweep[0]){ B.on=false; B.jump=[t,E.end]; return; } let s=0; for(const q of STEPS) if(q<=t||q===E.off&&t>=E.off-.06) s=q; /* a pouch that has left his hand is not dropped twice */ if(B.part) s=Math.max(s,E.cocked); if(s>=E.shut[1]){ B.on=false; return; } B.jump=[t,s]; B.t=s; }
   const has=(a,t0,t1)=>t0<a&&t1>=a;
   function belt(dt){ const sprint=P.run,turning=STANCE.moving; B.heat=Math.max(0,B.heat-dt*.055); B.adv=Math.max(0,B.adv-dt*17); B.sv+=(-B.sway*260-B.sv*9)*dt; B.sway+=B.sv*dt;
     if(P.rel>0&&!B.on) P.rel=0; if(B.on&&B.run&&P.rel<=0){ P.rel=E.end-B.last; hold(); } // something else stopped it
-    if(P.rel<=0){ if(B.on&&!MELEE.on&&!T.use&&T.up<.1&&!sprint&&!turning&&!(keys.fire&&P.mag>0)){ if((B.idle+=dt)>.12) reload(); } else B.idle=0; if(P.rel<=0) return; }
-    if(sprint||turning||T.use||MELEE.on){ hold(); return; } const t0=B.last,t1=E.end-P.rel; B.last=t1;
+    if(P.rel<=0){ if(B.on&&!MELEE.on&&!CARRY.on&&!T.use&&T.up<.1&&!sprint&&!turning&&!(keys.fire&&P.mag>0)){ if((B.idle+=dt)>.12) reload(); } else B.idle=0; if(P.rel<=0) return; }
+    if(sprint||turning||T.use||MELEE.on||CARRY.on){ hold(); return; } const t0=B.last,t1=E.end-P.rel; B.last=t1;
     // while the old belt still lies in the tray he can drop everything and shoot; once it is out there is nothing to shoot
     if(keys.fire&&P.mag>0&&(t1<E.sweep[0]||t1>E.shut[1]+.05)){ if(t1>E.shut[1]){ B.on=false; P.rel=0; } else hold(); return; }
     if(has(E.pull[0]+.02,t0,t1)) Snd.mechanism('rack',0,2600,.28); if(has(E.pull[1],t0,t1)) click(0,1500,.3,.07); if(has(E.push[1],t0,t1)) click(0,2100,.2,.04); if(has(E.latch,t0,t1)) click(0,3400,.16,.03); if(has(E.up[1]-.06,t0,t1)) click(0,1100,.18,.06);
@@ -159,12 +159,12 @@ const GUNNER=(()=>{
   function away(){ if(!T.use) return; T.use=T.req=T.force=T.auto=false; T.cool=0; if(T.L>0){ let s=0; for(const q of CS) if(q<=T.L||q===C.toss&&T.L>=C.toss-.05) s=q; T.F=T.L; T.L=s; } click(.1,1100,.2,.07); }
   function nearest1(){ let d=99; for(const s of men) if(s.side&&live(s)&&s.st!=='flee'){ const e=Math.hypot(s.x-P.x,s.z-P.z); if(e<d) d=e; } return d; }
   // True while the machine gun must wait.
-  function step(dt){ sync(); const st=STANCE,edge=keys.fire&&!T.f0; T.f0=keys.fire; if(P.q>0&&T.pend&&st.low<1.1){ T.pend=false; press(); } if(MELEE.on||P.run) T.pend=false; if((T.nt-=dt)<0){ T.nt=.4; T.near=nearest1(); }
-    if(T.use){ if(MELEE.on||P.run||st.n===2) away(); else if(T.loaded&&T.up>.9&&T.ld<.1&&edge) T.req=true; else if(!T.loaded&&T.cool<=0&&(edge||keys.fire&&!T.force)||T.auto&&(T.near<7||keys.aim)) away(); }
+  function step(dt){ sync(); const st=STANCE,edge=keys.fire&&!T.f0; T.f0=keys.fire; if(P.q>0&&T.pend&&st.low<1.1){ T.pend=false; press(); } if(MELEE.on||P.run||CARRY.on) T.pend=false; if((T.nt-=dt)<0){ T.nt=.4; T.near=nearest1(); }
+    if(T.use){ if(MELEE.on||P.run||st.n===2||CARRY.on) away(); else if(T.loaded&&T.up>.9&&T.ld<.1&&edge) T.req=true; else if(!T.loaded&&T.cool<=0&&(edge||keys.fire&&!T.force)||T.auto&&(T.near<7||keys.aim)) away(); }
     const u=T.use?1:0; T.up=clamp(T.up+Math.sign(u-T.up)*dt/(u?RAISE:.26),0,1); if(!u&&T.ld>0) T.ld=Math.max(0,T.ld-dt/.2);
     if(T.use){ T.cool-=dt; if(T.loaded){ T.ld=Math.max(0,T.ld-dt/LOWER); if(T.req){ if(T.up>=1&&T.ld<=0&&(T.wait+=dt)>.1){ T.wait=0; T.req=false; rocket(); } } else if(T.cool<=0&&!keys.aim&&T.ld<=0) away(); }
       else if(T.cool<=0){ if(P.q<=0||!keys.aim&&!T.force&&!T.auto) away(); else if(T.ld<1) T.ld=Math.min(1,T.ld+dt/LOWER); else load(dt); } }
-    else { T.wait=0; const idle=!T.loaded&&P.q>0&&!keys.fire&&!keys.aim&&P.rel<=0&&!B.on&&!MELEE.on&&!P.run&&P.mag>0&&T.near>14&&st.low<1.05&&!st.moving&&T.up<=0; T.idle=idle?(T.idle||0)+dt:0; if(T.idle>.9){ T.idle=0; T.use=T.auto=true; click(0,900,.1,.08); } }
+    else { T.wait=0; const idle=!T.loaded&&P.q>0&&!keys.fire&&!keys.aim&&P.rel<=0&&!B.on&&!MELEE.on&&!CARRY.on&&!P.run&&P.mag>0&&T.near>14&&st.low<1.05&&!st.moving&&T.up<=0; T.idle=idle?(T.idle||0)+dt:0; if(T.idle>.9){ T.idle=0; T.use=T.auto=true; click(0,900,.1,.08); } }
     P.qcd=T.loaded?(T.use&&!T.req&&!keys.aim?.01:0):P.q>0?Math.max(.05,C.end-T.L+LOWER+RAISE):0; belt(dt); return T.use||T.up>.25; }
   function load(dt){ const t0=T.L,t1=T.L=Math.min(C.end,t0+dt),at=a=>has(a,t0,t1); if(at(C.cock[1])) click(0,2100,.24,.05); if(at(C.lock[1])) click(0,2600,.26); if(at(C.open[1]-.04)) click(0,1500,.3,.06); if(at(C.pull[0]+.04)) click(0,1100,.14,.14);
     if(at(C.toss-.05)){ gus.updateWorldMatrix(true,false); const s=Math.sin(P.yaw),c=Math.cos(P.yaw); drop(to.case,null,-c*1.1-s*.3,.3,s*1.1-c*.3,rnd(2,5),[.046,2100],2.4); } if(at(C.nose)) click(0,1500,.14,.04); if(at(C.in[1])){ click(0,900,.24,.08); } if(at(C.seat)) T.in=true;

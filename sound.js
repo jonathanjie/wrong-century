@@ -117,10 +117,10 @@ class BattleVoices {
     this.groups = {};
     // Allow a full automatic burst and the tails of successive impacts.
     const limits = small
-      ? {field:8, close:8, debris:3, whistle:4, blast:9, impact:8, player:12, air:2}
-      : {field:18, close:14, debris:6, whistle:4, blast:16, impact:14, player:20, air:2};
+      ? {field:8, close:8, debris:3, whistle:4, blast:9, impact:8, player:12}
+      : {field:18, close:14, debris:6, whistle:4, blast:16, impact:14, player:20};
     for (const [name, limit] of Object.entries(limits)) {
-      const replace = ['impact','player','blast','whistle','air'].includes(name);
+      const replace = ['impact','player','blast','whistle'].includes(name);
       this.groups[name] = {limit, replace, active:new Map()};
     }
     this.routes = new WeakMap();
@@ -392,27 +392,6 @@ const Snd = {
   horn(f=146) {
     if (!this.play('horn',.28,Math.sqrt(f/146),0,this.reports))
       this.tone(0,2,f,f*1.02,.13,'triangle',this.reports);
-  },
-  brrt() {
-    // A single pulsing buffer avoids scheduling a new source per round.
-    if (!this.muf) return;
-    const c=this.ctx, s=c.createBufferSource(), g=c.createGain(), l=c.createBiquadFilter();
-    s.buffer=this.nb;
-    l.frequency.value=1750;
-    const t=c.currentTime+1.15;
-    for (let i=0;i<46;i++) {
-      g.gain.setValueAtTime(.55,t+i*.03);
-      g.gain.exponentialRampToValueAtTime(.012,t+i*.03+.028);
-    }
-    // It waits over a second before it speaks. Its own slots keep a burst of
-    // the player's rifle from throwing it out before then.
-    const air=c.createGain();
-    this.voices.routes.set(air,this.voices.groups.air);
-    s.connect(l).connect(g).connect(air).connect(this.reports);
-    this.voices.track(air,s,g.gain,c.currentTime);
-    s.start(t);
-    s.stop(t+1.38);
-    this.noise(1.15,2.4,260,90,.74,'lowpass',.7,air);
   },
   foot(run,land=false) {
     if (!this.muf) return;

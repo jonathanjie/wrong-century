@@ -20,8 +20,8 @@ const OWN=(()=>{
       // a man at blows has his eyes on the enemy, and only some hear you
       if(!s.dw||time-s.dw>1.5) s.dw=time+rnd(.04,hot?.16:.5)+((s.td||99)<3?rnd(.3,1.6):0); if(time<s.dw) continue; s.dw=time; const low=s.d.h<2&&y>1.12; if(low) s.dk=time+rnd(.45,.8); if(s.d.h<4&&e<s.d.r+.3+t*.006&&(!low||e<.3)){ const k=e>.05?1/e:0,sx=k?ex*k:d.z*(s.seed<.5?1:-1),sz=k?ez*k:-d.x*(s.seed<.5?1:-1); shove(s,sx,sz,(low?.5:1.9)*(s.d.h>2?2.5:1)); } }
     // would the heavy weapons catch your own men where you are looking?
-    const g=A.p,cnt=r=>around(g.x,g.z,r,()=>true); if(A.t<300||!K.eye){ near.q=P.ffAim||kitId!=='apache'&&blocked(kitId==='tank'?tank.gun.localToWorld(V(0,0,5.5)):o,g,{marine:.001,gunner:.0001,tank:.00007}[kitId])||cnt({marine:4.2,gunner:5.5,tank:7,apache:5.5}[kitId]);
-      if(kitId==='marine'){ const rx=-Math.cos(P.yaw),rz=Math.sin(P.yaw); near.f=ours().some(s=>Math.abs((s.x-g.x)*rx+(s.z-g.z)*rz)<48&&Math.abs((s.x-g.x)*rz-(s.z-g.z)*rx)<4.6); } else if(kitId==='gunner') near.f=cnt(13); else if(kitId==='tank') near.f=ours().some(s=>{ const x=s.x-o.x,z=s.z-o.z,l=Math.hypot(x,z); return l<50&&(x*d.x+z*d.z)/l>.965; }); } }
+    const g=A.p,cnt=(r,x=g.x,z=g.z)=>around(x,z,r,()=>true); if(K.eye) near.f=CARRY.danger(g,cnt); if(A.t<300||!K.eye){ near.q=P.ffAim||kitId!=='apache'&&blocked(kitId==='tank'?tank.gun.localToWorld(V(0,0,5.5)):o,g,{marine:.001,gunner:.0001,tank:.00007}[kitId])||cnt({marine:4.2,gunner:5.5,tank:7,apache:5.5}[kitId]);
+      if(kitId==='tank') near.f=ours().some(s=>{ const x=s.x-o.x,z=s.z-o.z,l=Math.hypot(x,z); return l<50&&(x*d.x+z*d.z)/l>.965; }); } }
   // Nobody walks into your rifle. A man with no enemy on him gives you an arm's length, and more in front where the gun is.
   function room(s,x,z,g,dt){ if(!K.eye||s.d.h>4||(s.td||99)<2.2) return; const c=x*Math.sin(P.yaw)+z*Math.cos(P.yaw),R=.85+.65*Math.max(0,c); if(g<R) shove(s,x,z,(R-g)*34*dt*(s.d.h>2?3:1)); }
   // Men get clear of a moving tank if they see it coming.
@@ -29,7 +29,7 @@ const OWN=(()=>{
   function tick(dt){ if(mode!=='play'||!army||!P) return; if(time<T0){ heat=0; T0=T1=0; oneT=-9; } P.ffT=Math.max(0,(P.ffT||0)-dt); P.ffS=Math.max(0,(P.ffS||0)-dt); heat*=Math.exp(-dt/15); if(time-T1<.045) return; T1=time; const l=sight(); if(time-T0<.1) return; const e=Math.min(.3,time-T0); T0=time; lane(l); if(!on()) return; if(kitId==='tank') tracks(); if(heat>2.5&&!army[1].broke) for(const s of ours()) s.nv-=Math.min(.3,heat*.014)*e*(1.3-s.disc*.4); }
   // Called for a man who is ducking your fire, or staring at you over a friend's body. Bends his facing and speed.
   function sway(s){ if(s.dk>time){ if(SV>0) SV*=.3; return; } if(s.gl>time&&time>s.glA&&(s.td||99)>3.5&&s.st!=='flee'){ const d=Math.hypot(P.x-s.x,P.z-s.z); SF=facing(s,P.x,P.z); SV=d<6?-1.2:0; s.ls=0; } }
-  // Aircraft and mortars: anyone who hears them coming throws himself down or runs for it.
+  // Drones and mortar bombs: anyone of yours who hears them coming throws himself down or runs for it.
   function warn(test,t,len){ if(on()) timers.push({t,f:()=>{ for(const s of ours()){ const a=test(s); if(a===null) continue; if(s.d.h<2){ s.dk=time+len*rnd(.7,1.1); if((s.td||99)>4&&!s.rally) s.veer={a:a+rnd(-.4,.4),t:rnd(.5,1)}; } } }}); }
   const behind=()=>{ if(!on()) return; for(const s of ours()){ const x=s.x-P.x,z=s.z-P.z,l=Math.hypot(x,z); if(l>9||l<.1||-(x*Math.sin(P.yaw)+z*Math.cos(P.yaw))/l<.8) continue; const k=1-l/10; shove(s,x/l,z/l,7*k); s.flinch=1; s.nv-=.25*k; if(l<2.6) hurt(s,.9,{p:1,v:[x/l*6,2.5,z/l*6]}); } };
   // What a shell in flight runs into on your own side. Men who have got down let it pass over.
