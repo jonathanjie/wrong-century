@@ -47,8 +47,15 @@ const MENU=(()=>{
     return [man?(wide?34:48):wide?50:56,wide?-.17:0,wide?(close?.05:0):close?.2:man?.1:.16]; }
   // Where the pointer is, as he sees it: [to his left, up] in radians, for a few seconds after it last moved.
   let mx=0,my=0,mt=-1e9; addEventListener('pointermove',e=>{ if(mode!=='menu'||e.pointerType==='touch') return; mx=e.clientX/innerWidth; my=e.clientY/innerHeight; mt=performance.now(); });
-  const mouse=()=>{ if(calm||performance.now()-mt>3500||!now) return null; const face=.5-now.ox,turn=Math.atan2(camera.position.x-P.x,camera.position.z-P.z)-P.yaw; return [clamp(turn*.8+(mx-face)*1.15,-.55,.6),clamp((.3-my)*.5,-.24,.16)]; };
-  function cam(dt){ const[f,ox,oy]=place(),k=snap||calm||!now?1:1-Math.exp(-dt*3.6); snap=false; now??={p:pos.clone(),a:at.clone(),f,ox,oy}; now.p.lerp(pos,k); now.a.lerp(at,k); now.f=lerp(now.f,f,k); now.ox=lerp(now.ox,ox,k); now.oy=lerp(now.oy,oy,k);
+  const mouse=()=>{ if(grab||Math.abs(vel)>.3) return []; if(calm||performance.now()-mt>3500||!now) return null; const face=.5-now.ox,turn=wrap(Math.atan2(camera.position.x-P.x,camera.position.z-P.z)-P.yaw-spin); if(Math.abs(turn)>1.35) return []; return [clamp(turn*.8+(mx-face)*1.15,-.55,.6),clamp((.3-my)*.5,-.24,.16)]; };
+  // Take hold of him (or of the tank, or the helicopter) and turn him round. He swings on a little when you let go, and faces you again on a double click.
+  const wrap=a=>((a+Math.PI)%6.28318+6.28318)%6.28318-Math.PI, free=e=>mode==='menu'&&(tab==='home'||tab==='kit')&&!e.target.closest?.('button,a,select,input,textarea,label,#m-arms,dialog'); let spin=0,vel=0,grab=null,home=false;
+  const cur=e=>{ const c=grab?'grabbing':e&&free(e)&&e.pointerType!=='touch'?'grab':''; if($('menu').style.cursor!==c) $('menu').style.cursor=c; };
+  addEventListener('pointerdown',e=>{ if(e.button||grab||!free(e)) return; grab={id:e.pointerId,x:e.clientX,t:performance.now()}; vel=0; home=false; try{ $('menu').setPointerCapture(e.pointerId); }catch{} cur(e); });
+  addEventListener('pointermove',e=>{ if(!grab){ if(mode==='menu') cur(e); return; } if(e.pointerId!==grab.id) return; const t=performance.now(),d=(e.clientX-grab.x)/Math.min(innerWidth,900)*5.2; spin=wrap(spin+d); vel=clamp(vel*.6+.4*d/Math.max(.008,(t-grab.t)/1000),-7,7); grab.x=e.clientX; grab.t=t; });
+  const drop=e=>{ if(!grab||e.pointerId!==grab.id) return; if(calm||performance.now()-grab.t>90) vel=0; grab=null; cur(e); }; addEventListener('pointerup',drop); addEventListener('pointercancel',drop); addEventListener('dblclick',e=>{ if(free(e)) home=true; });
+  function swing(dt){ if(grab) return; if(home){ vel=0; spin=calm?0:spin*Math.exp(-dt*6); if(Math.abs(spin)<.002){ spin=0; home=false; } return; } if(vel){ spin=wrap(spin+vel*dt); vel*=Math.exp(-dt*3.2); if(Math.abs(vel)<.02) vel=0; } }
+  function cam(dt){ swing(dt); const[f,ox,oy]=place(),k=snap||calm||!now?1:1-Math.exp(-dt*3.6); snap=false; now??={p:pos.clone(),a:at.clone(),f,ox,oy}; now.p.lerp(pos,k); now.a.lerp(at,k); now.f=lerp(now.f,f,k); now.ox=lerp(now.ox,ox,k); now.oy=lerp(now.oy,oy,k);
     camera.position.copy(now.p); camera.position.y=Math.max(camera.position.y,H(now.p.x,now.p.z)+.5); camera.lookAt(now.a); camera.fov=now.f; camera.setViewOffset(innerWidth,innerHeight,innerWidth*now.ox,innerHeight*now.oy,innerWidth,innerHeight); }
-  return {init,to,mouse,lists,cam,settle,say,odds,jump(){ snap=true; },get tab(){ return tab; }};
+  return {init,to,mouse,lists,cam,settle,say,odds,jump(){ snap=true; spin=vel=0; grab=null; home=false; },get tab(){ return tab; },get spin(){ return spin; }};
 })();

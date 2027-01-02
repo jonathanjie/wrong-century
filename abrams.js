@@ -43,13 +43,13 @@ const ABRAMS=(()=>{
       mx.set(1,0,0,side?-X:X,0,-Ny,Nz,y,0,-Nz,-Ny,z,0,0,0,1); mx.toArray(shoe.instanceMatrix.array,used++*16); } }
   let top=[0,0];
   /* ---------- every frame ---------- */
-  function pose(dt,still){ const g=tank.g,play=mode==='play'&&!still,sp=play?P.sp||0:0,e=(r)=>1-Math.exp(-dt*r),wrap=a=>((a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
+  function pose(dt,still){ const g=tank.g,head=g.rotation.y,play=mode==='play'&&!still,sp=play?P.sp||0:0,e=(r)=>1-Math.exp(-dt*r),wrap=a=>((a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
     // hull: lies along the slope sideways too, squats and dives, is thrown back by its own gun
-    const cb=Math.cos(P.body),sb=Math.sin(P.body),side=Math.atan((H(P.x+cb*1.42,P.z-sb*1.42)-H(P.x-cb*1.42,P.z+sb*1.42))/2.84); lean=still?side:lean+(side-lean)*e(9);
+    const cb=Math.cos(head),sb=Math.sin(head),side=Math.atan((H(P.x+cb*1.42,P.z-sb*1.42)-H(P.x-cb*1.42,P.z+sb*1.42))/2.84); lean=still?side:lean+(side-lean)*e(9);
     const ac=dt?clamp((sp-sp0)/dt,-9,9):0; sp0=sp; if((tank.rc||0)>rc0+.3){ rock.pv-=Math.cos(P.tur)*.42; rock.rv-=Math.sin(P.tur)*.5; if(play) blast(); } rc0=tank.rc||0;
     const h=Math.min(dt,.034); rock.pv+=(-ac*.0035-rock.p)*95*h-rock.pv*7*h; rock.p+=rock.pv*h; rock.rv+=-rock.r*110*h-rock.rv*7*h; rock.r+=rock.rv*h; g.rotation.x+=rock.p; g.rotation.z=lean+rock.r; g.updateMatrix(); const m=g.matrix.elements;
     // running gear
-    const turn=body0===null||!dt?0:clamp(wrap(P.body-body0),-.2,.2); body0=P.body; for(const s of[0,1]){ const d=sp*dt+(s?1:-1)*turn*X; run[s]+=d; roll[s]+=d/RB; bone[S0+s].rotation.x=run[s]/.3397; bone[W0+14+s].rotation.x=roll[s]; }
+    const turn=body0===null||!dt?0:clamp(wrap(head-body0),-.2,.2); body0=head; for(const s of[0,1]){ const d=sp*dt+(s?1:-1)*turn*X; run[s]+=d; roll[s]+=d/RB; bone[S0+s].rotation.x=run[s]/.3397; bone[W0+14+s].rotation.x=roll[s]; }
     for(let i=0;i<14;i++){ const x=i%2?-X:X,z=WZ[i>>1],wx=m[0]*x+m[8]*z+m[12],wy=m[1]*x+m[9]*z+m[13],wz=m[2]*x+m[10]*z+m[14],d=clamp(H(wx,wz)-wy+.01,-.12,.15); sus[i]=still?d:sus[i]+(d-sus[i])*e(20); const w=bone[W0+i],a=bone[A0+i]; w.position.y=WY+sus[i]; w.rotation.x=roll[i%2]; a.rotation.x=sus[i]/.375; }
     used=0; belt(0); belt(1); shoe.count=shadeShoe.count=used; shoe.instanceMatrix.needsUpdate=true; bone[7].rotation.x=Math.abs(sp)*.016+Math.sin(time*19)*.004*Math.abs(sp);
     // guns: the barrel slides back in its mantlet, the heavy machine gun looks where you look
@@ -60,7 +60,7 @@ const ABRAMS=(()=>{
     if(dt) exhaust(dt,play?Math.max(0,ac)*.12+Math.abs(sp)/12:0);
     if(mat){ const s=battle&&battle.sky,wet=s==='rain'?1:0; for(const m of[mat,matS]){ m.roughness=wet?.62:1; m.color.setScalar(wet?.8:1); } } }
   // hot, thin gas from the turbine: pale and quick, darker when it pulls away
-  const at=V(0,0,0); function exhaust(dt,load){ smoke+=dt*(gfx==='low'?7:gfx==='medium'?13:20); while(smoke>1){ smoke--; at.set(rnd(-.8,.8),1.34+rnd(-.12,.12),-3.95); tank.g.localToWorld(at); const v=rnd(1.5,2.8)*(1+load),sb=Math.sin(P.body),cb=Math.cos(P.body),k=.47-.2*load; puff(at.x,at.y,at.z,-sb*v+rnd(-.3,.3),rnd(.3,.8),-cb*v+rnd(-.3,.3),{c:[k,k*.97,k*.93],s:rnd(.22,.4),gr:rnd(.9,1.5),l:rnd(.5,1.1),a:.035+.10*load*Math.random(),k:1.1}); } }
+  const at=V(0,0,0); function exhaust(dt,load){ smoke+=dt*(gfx==='low'?7:gfx==='medium'?13:20); while(smoke>1){ smoke--; at.set(rnd(-.8,.8),1.34+rnd(-.12,.12),-3.95); tank.g.localToWorld(at); const v=rnd(1.5,2.8)*(1+load),sb=Math.sin(tank.g.rotation.y),cb=Math.cos(tank.g.rotation.y),k=.47-.2*load; puff(at.x,at.y,at.z,-sb*v+rnd(-.3,.3),rnd(.3,.8),-cb*v+rnd(-.3,.3),{c:[k,k*.97,k*.93],s:rnd(.22,.4),gr:rnd(.9,1.5),l:rnd(.5,1.1),a:.035+.10*load*Math.random(),k:1.1}); } }
   // dust and clods off the back of each track, more from the one that runs faster
   let dirt=[0,0]; function trail(dt,sp,turn){ const wet=battle.sky==='rain',q=gfx==='low'?.35:gfx==='medium'?.7:1; for(const s of[0,1]){ const v=sp+(s?1:-1)*turn*X,a=Math.abs(v); if(a<.6){ dirt[s]=0; continue; } dirt[s]+=dt*Math.min(a,10)*1.5*q; while(dirt[s]>1){ dirt[s]--; const back=v>0?-1:1,clod=wet||Math.random()<.3; at.set((s?-X:X)+rnd(-.25,.25),clod?.45:.2,back*rnd(3.1,3.6)); tank.g.localToWorld(at); const sb=Math.sin(P.body)*back,cb=Math.cos(P.body)*back,c=DUST();
       if(clod) puff(at.x,at.y,at.z,sb*rnd(.5,2.5)+rnd(-.5,.5),rnd(1,2.6),cb*rnd(.5,2.5)+rnd(-.5,.5),{c:[c[0]*.45,c[1]*.42,c[2]*.38],s:rnd(.05,.12),gr:.1,l:rnd(.35,.6),a:.8,k:.4}); else puff(at.x,at.y,at.z,sb*rnd(.2,1)+rnd(-.4,.4),rnd(.25,.8),cb*rnd(.2,1)+rnd(-.4,.4),{c,s:rnd(.35,.7),gr:rnd(1,1.9),l:rnd(1.1,2.3),a:.14+.02*Math.min(a,10),k:1.2}); } } }
