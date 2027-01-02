@@ -56,6 +56,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 SCENE = """async ([battle,kit,q,secs,what])=>{
   gfx=q; resize(); kitId=kit; choose(BATTLES[battle]); while(seen<pend) await new Promise(r=>setTimeout(r,50)); deploy();
+  if(kit==='tank'&&typeof ABRAMS!=='undefined'){ const w=performance.now(); while(!ABRAMS.ready&&performance.now()-w<40000){ update(1/60); await new Promise(r=>setTimeout(r,60)); } }
   const gl=renderer.getContext(),px=new Uint8Array(4),sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
   const near=men.filter(s=>s.side===1&&s.u!=='cannon').slice(0,60);
   const place=()=>near.forEach((s,i)=>{ if(s.st==='dead') return; s.st='adv'; s.w=null; s.nv=9; s.x=P.x+(i%12-5.5)*1.3; s.z=P.z+9+(i/12|0)*1.5; });
