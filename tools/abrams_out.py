@@ -95,7 +95,7 @@ def piece(L): # [(object, game matrix, bone)] -> one packed mesh
         V,N,U,T,_=arrays(o); G=np.array([[1,0,0,0],[0,0,1,0],[0,-1,0,0],[0,0,0,1.]]); q=G@np.array(Q)@np.linalg.inv(G); V=V@q[:3,:3].T+q[:3,3]; N=N@np.linalg.inv(q[:3,:3]); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
         if np.linalg.det(q[:3,:3])<0: T=T[:,::-1]
         VV.append(V);NN.append(N);UU.append(U);TT.append(T+n);BB.append(np.full(len(V),BONES.index(b) if b in BONES else 0)); n+=len(V)
-    V,N,U,T,B=map(np.concatenate,(VV,NN,UU,TT,BB)); 
+    V,N,U,T,B=map(np.concatenate,(VV,NN,UU,TT,BB));
     # neighbours in the list are neighbours on the tank: better for the graphics card and for packing
     s=float(np.abs(V).max()); return dict(s=round(s,5),n=len(V),t=len(T),p=b64(np.round(V/s*32767).astype('<i2')),q=b64(np.round(N*127).astype('i1')),u=b64(np.round(np.clip(U,0,1)*65535).astype('<u2')),i=b64(T.astype('<u2' if n<65536 else '<u4').ravel()),w=2 if n<65536 else 4,b=b64(B.astype('u1')))
 def export(O,W,SZ):
@@ -106,7 +106,7 @@ def export(O,W,SZ):
             if o['drop']<lod: continue
             q=o.copy(); q.data=o.data.copy(); bpy.context.scene.collection.objects.link(q); n0=len(q.data.polygons); k=keep
             if lod:
-                n=max(int(n0*k),{'wheel':(260,110),'link':(70,26),'sprocket':(420,150),'arm':(40,16),'barrel':(700,220),'roof':(60,24),'glacis':(40,24),'can':(110,48),'ration':(100,48),'rack':(600,400),'cmd':(560,330),'load':(600,330),'egrille2':(260,110),'egrille':(200,90),'panel':(90,40),'rear':(460,200),'hmg':(500,230),'lmg':(420,200),'tarp':(260,110),'net':(200,90),'mat1':(300,140),'gps':(250,110),'citv':(250,110),'sbox':(200,90)}.get(o.name,(24,10))[lod-1]); 
+                n=max(int(n0*k),{'wheel':(260,110),'link':(70,26),'sprocket':(420,150),'arm':(40,16),'barrel':(700,220),'roof':(60,24),'glacis':(40,24),'can':(110,48),'ration':(100,48),'rack':(600,400),'cmd':(560,330),'load':(600,330),'egrille2':(260,110),'egrille':(200,90),'panel':(90,40),'rear':(460,200),'hmg':(500,230),'lmg':(420,200),'tarp':(260,110),'net':(200,90),'mat1':(300,140),'gps':(250,110),'citv':(250,110),'sbox':(200,90)}.get(o.name,(24,10))[lod-1]);
                 if o.name not in('link','arm'): crumbs(q,(0,.055,.11)[lod])
                 if n<len(q.data.polygons): thin(q,n,lod)
             tot_=len(q.data.polygons)

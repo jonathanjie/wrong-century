@@ -117,7 +117,7 @@ def weld(path,r=.011):
 # ---- soft things ----
 def _sack(u,v,w,S,k,seed,sag,fine): # cube surface point -> soft sack
     p=Vector((u,v,w)); l=max(abs(u),abs(v),abs(w)); q=p.normalized()*l*1.22 if p.length>0 else p; p=p.lerp(q,k); o=Vector((seed*7.1,seed*3.3,0)); P=Vector((p.x*S[0],p.y*S[2],p.z*S[1]))/2
-    d=noise.noise(P*5+o)*.03+noise.noise(P*11+o)*.014; 
+    d=noise.noise(P*5+o)*.03+noise.noise(P*11+o)*.014;
     if fine: d+=abs(noise.noise(Vector((P.x*9,P.y*9,P.z*30))+o))*.014+abs(noise.noise(P*26+o))*.007+noise.noise(P*60+o)*.0015
     n=Vector((p.x/S[0],p.y/S[2],p.z/S[1])).normalized(); P+=n*d; P.z-=sag*(1-abs(u))*(1-abs(v))*S[1]*.5 if w>0 else 0
     return P
@@ -156,7 +156,7 @@ def roll(r,L,x,y,z,ax='x',seed=1,straps=(),seg=(12,64),rx=0,ry=0,rz=0,stm='strap
         bm.faces.new(prev)
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); MM=at(x,y,z,rx,ry,rz)@AX[ax]; put(bm,MM); keep=cur.mat; m(stm)
     for s in straps:
-        w=.017; bm=bmesh.new(); R4=[]; 
+        w=.017; bm=bmesh.new(); R4=[];
         for q in range(n): a=q/n*6.2832; R4.append([bm.verts.new((e*math.cos(a),e*math.sin(a),s+h)) for e,h in ((rad(a,s,False)*1.0-.004,-w),(rad(a,s,False)*1.0+.009,-w),(rad(a,s,False)*1.0+.009,w),(rad(a,s,False)*1.0-.004,w))])
         for q in range(n):
             A,B=R4[q],R4[(q+1)%n]; [bm.faces.new((A[f],A[f+1],B[f+1],B[f])) for f in range(3)]
