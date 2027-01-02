@@ -2,6 +2,7 @@
 // node core/run.js <battles> <kits> <high|medium|low> [idle] [rules=js|rust] [seed=1] [bodies=1] [json=1]
 //   battles and kits are names with commas between, or all.  README.md says what the numbers mean and how far to trust them.
 const args=process.argv.slice(2),opt={},plain=args.filter(a=>{ const m=/^(\w+)=(.*)$/.exec(a); if(m) opt[m[1]]=m[2]; return !m; }),[bs='all',ks='marine',tier='high',idle]=plain;
+console.info=console.error; // what the page remarks on goes past the results
 const run=require('./page.js')({search:opt.rules==='js'?'?core=0':'?worker=0'+(opt.rules==='rust'?'&core=1':'')});
 // The same player as h_up2/bot.js had for the whole Update 2: he shoots at the nearest man he can see, ducks back from those at his throat, and walks to the crate twice a minute.
 const BOT=`(async([k,b,g,idle,seed,bodies])=>{ for(const q in keys) keys[q]=false; if(seed){ let sd=seed*0x9E3779B9|0; Math.random=()=>{ sd=sd+0x6D2B79F5|0; let t=Math.imul(sd^sd>>>15,1|sd); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; CORE.X?.seed(seed); } gfx=g; resize(); opts.ff=true; kitId=k; choose(b); for(const q in Snd) if(typeof Snd[q]==='function') Snd[q]=()=>{}; if(!bodies){ for(const q of['reset','blast','step','rehearse','stock','shot','draw']) RAG[q]=()=>{}; RAG.take=RAG.lay=()=>false; }
