@@ -15,7 +15,7 @@ const COV=(()=>{
 function nose(s,T2,dd,ty){ const k=s.d.rng.k,vel=k==='ball'?115:k==='shell'?70:38,G=(k==='ball'?2:9.8)/vel/vel/2,e=Math.min(dd-3,k==='arrow'?24:8),ux=(T2.x-s.x)/dd,uz=(T2.z-s.z)/dd;
     for(const r of REACH){ const y=s.y+r,m=(ty-y)/dd+G*dd; let free=true; for(let t=.6;t<e;t+=.45) if(top(s.x+ux*t,s.z+uz*t)>y+m*t-G*t*t){ free=false; break; } if(free) return r; if(s.d.gun) break; } return 0; }
   // A part of a man or of you that a shot from a distance is aimed at, and whether it gets there.
-  const tall=q=>q===P?K.eye?1.7:2.4:q.d.h*(q.cr>.5?q.dk>time?.56:.72:1);
+  const tall=q=>q===P?K.eye?P.eyeH||K.eye:2.4:q.d.h*(q.cr>.5?q.dk>time?.56:.72:1);
   const open=(s,q)=>hit(s.x,s.y+1.6,s.z,q.x,q.y+rnd(.2,.95)*tall(q),q.z,1,.45)<0;
   // Is there something to get down behind, towards the enemy?
   function behind(s){ const a=Math.sin(s.yaw),b=Math.cos(s.yaw); for(const r of[.8,1.4,2,2.7]){ const h=top(s.x+a*r,s.z+b*r)-s.y; if(h>.5) return h<1.7; } return false; }
