@@ -1,7 +1,7 @@
 // Trees, bushes, rocks, plants and cliffs with real form. Loads its files quietly after the menu is up; until they are there the
 // simple land of look.js and world.js is used, and the next time a battlefield is laid out this file takes over. Made by tools/twigs.py and tools/trees.py.
 const NATURE=(()=>{
-  const A='assets/nature/',N={ready:false,parts:{}}; let TR=null,BIN=null;
+  const A='assets/nature/',N={ready:false,bias:1}; let TR=null,BIN=null;
   /* ---------- pictures ---------- */
   const pics={}; function pic(f,srgb,rep){ if(pics[f]) return pics[f].t; const t=new THREE.Texture(),p=pics[f]={t}; if(srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; if(rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
     p.done=new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>{ const big=gfx==='low'?512:0; if(big&&i.width>big){ const c=document.createElement('canvas'); c.width=big; c.height=i.height*big/i.width; c.getContext('2d').drawImage(i,0,0,c.width,c.height); t.image=c; } else t.image=i; t.needsUpdate=true; ok(); }; i.onerror=()=>no(Error(f)); i.src=A+f; }); return t; }
@@ -79,7 +79,7 @@ const NATURE=(()=>{
     const n=list.length,t=new THREE.InstancedBufferGeometry(); t.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3)); t.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3)); t.setIndex([0,1,2,0,2,3]); farG={A:['iP','iQ','iC'].map(a=>{ const b=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4); t.setAttribute(a,b); return b; }),g:t}; t.instanceCount=n; farG.m=new THREE.Mesh(t,farM); farG.m.frustumCulled=false; farG.m.receiveShadow=false; farG.m.name='trees far'; group().add(farG.m); lastX=1e9; }
   const write=(A,i,t,f,E)=>{ const[p,q,c]=A; i*=4; p.array[i]=t.x; p.array[i+1]=t.y; p.array[i+2]=t.z; p.array[i+3]=E?t.E:t.k; q.array[i]=t.ry; q.array[i+1]=f; q.array[i+2]=t.seed; q.array[i+3]=t.row; c.array.set(t.c,i); };
   function sort(force){ if(!farG) return; const c=camera.position,zoom=Math.min(1,Math.tan(camera.fov*Math.PI/360)/.7); if(!force&&Math.hypot(c.x-lastX,c.z-lastZ,(c.y-lastY)*.7)<.5&&zoom===N.zoom) return; lastX=c.x; lastZ=c.z; lastY=c.y; N.zoom=zoom;
-    const hi=gfx==='high',md=gfx==='medium',near=(hi?2:1.1)/zoom,mid=(hi?4.4:md?3:1.5)/zoom; /* in heights of the tree */ for(const s of sets) for(const l of s) if(l) l.k=0;
+    const hi=gfx==='high',md=gfx==='medium',near=(hi?2:1.1)/zoom,mid=(hi?4.4:md?3:1.5)*N.bias/zoom; /* in heights of the tree */ for(const s of sets) for(const l of s) if(l) l.k=0;
     const L=[]; for(const t of trees){ t.d=Math.hypot(t.x-c.x,t.z-c.z,Math.max(0,c.y-t.y-t.s)); if(t.d<t.s*mid*1.15) L.push(t); t.f=1; } L.sort((a,b)=>a.d/a.s-b.d/b.s); let n0=0; const n0max=hi?5:md?1:0;
     for(const t of L){ const a=t.d/t.s,[g0,g1]=sets[t.row]; let f0=g0&&n0<n0max&&g0.k<g0.n?clamp((near*1.06-a)/(near*.12),0,1):0; const f1=clamp((mid*1.05-a)/(mid*.1),0,1); if(g1.k>=g1.n) continue; if(f0>0){ n0++; write(g0.A,g0.k++,t,f0>=1?1:f0); } if(f0<1&&f1>0){ write(g1.A,g1.k++,t,f0>0?-f0:f1); } t.f=f1>=1?2:f1>0?-f1:1; if(f0>0&&f1<1) t.f=2; }
     for(const s of sets) for(const l of s) if(l){ l.g.instanceCount=l.k; l.m.visible=l.k>0; if(l.k) for(const a of l.A){ a.updateRange.offset=0; a.updateRange.count=l.k*4; a.needsUpdate=true; } }
@@ -204,4 +204,4 @@ const NATURE=(()=>{
   N.load=async()=>{ try{ const[j,b]=await Promise.all([fetch(A+'trees.json').then(r=>r.json()),fetch(A+'trees.bin').then(r=>r.arrayBuffer())]); TR=j; BIN=b; const kinds=new Set(Object.values(TR).map(t=>t.a)); for(const k of kinds) treeMat(k); for(const f of ['g_peb','g_leaf','g_stub','g_lime','g_lime2']){ pic(f+'.webp',1,1); pic(f+'_n.webp',0,1); } pic('plants.webp',1); await Promise.all(Object.values(pics).map(p=>p.done)); N.ready=true; N.onready?.(); }catch(e){ console.warn('nature: '+e.message); } };
   Object.defineProperties(N,{trees:{get:()=>trees},TR:{get:()=>TR}}); return Object.assign(N,{plants,cliff,rockGrid,ground,grow,stand,wood,hills,hillY,sort,pic,bake,clear(){ trees=[]; sets=[]; farG=null; }}); })();
 // The menu comes first: these files are fetched once the game has all it needs to start. A battle under way keeps its land.
-{ const go=()=>{ if(seen<pend||!battle) return setTimeout(go,400); NATURE.load(); }; NATURE.onready=()=>{ if(mode!=='play'&&battle) setLand(battle); }; setTimeout(go,900); }
+{ const go=()=>{ if(seen<pend||!battle) return setTimeout(go,400); NATURE.load(); }; NATURE.onready=()=>{ if(mode!=='play'&&mode!=='result'&&battle) setLand(battle); }; setTimeout(go,900); }
