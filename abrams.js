@@ -63,4 +63,4 @@ const ABRAMS=(()=>{
   // the real muzzle is a little short of the point the shot starts from: fire there as well, and dust shaken off the whole machine
   function blast(){ bone[3].localToWorld(at.set(0,-.1,4.8)); const x=at.x,y=at.y,z=at.z,q=gfx==='low'?.4:1; bone[3].getWorldDirection(at); for(let i=0;i<9*q;i++) puff(x,y,z,at.x*rnd(1,9)+rnd(-3,3),rnd(-1,2),at.z*rnd(1,9)+rnd(-3,3),{c:i<4?[9,4.5,1.3]:[.42,.39,.35],s:rnd(.35,1),gr:3.4,l:i<4?.11:rnd(.5,1.3),a:.5,k:4}); for(let i=0;i<12*q;i++){ at.set(rnd(-1.6,1.6),rnd(1.5,2.6),rnd(-3.4,3.2)); tank.g.localToWorld(at); puff(at.x,at.y,at.z,rnd(-.6,.6),rnd(.1,.7),rnd(-.6,.6),{c:DUST(),s:rnd(.2,.5),gr:.8,l:rnd(.6,1.4),a:.13,k:2}); } }
   return {get ready(){ return on>=0&&on===level(); },get on(){ return on; },get parts(){ return {body,shoe,shade,shadeShoe,bone,mat}; },
-    step(dt){ const k=level(); if(on!==k&&!busy&&(!failed||performance.now()-failed>20000)) load(k); if(on>=0) pose(dt,false); }}; })();
+    step(dt){ const k=level(); if(on!==k&&!busy&&(seen>=pend||mode==='play')&&(!failed||performance.now()-failed>20000)) load(k); if(on>=0) pose(dt,false); }}; })();
