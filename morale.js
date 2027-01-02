@@ -88,8 +88,9 @@ const MORALE=(()=>{
     any:{us:{bound:.7,next:20,men:[]},them:{bound:.8,next:22,men:[]}} };                                // battles without an entry: an officer leads, under a standard
 
   /* ---------- how the leaders look ---------- */
+  // The crescent on the Thespian's shield is the one on the coins of Thespiae. The lambda was Sparta's.
   { const on=(k,o)=>{ const b=UNITS[k]; if(!b) return null; return {...b,...o,boss:1,disc:.95,dye:0,s:{...b.s,...o.s}}; },add=(k,b,o)=>{ if(!UNITS[k]){ const d=on(b,o); if(d) UNITS[k]=d; } },foot={def:.72,atk:.7};
-    add('leonidas','hoplite',{n:'Spartan king',...foot,s:{crest:0xf2eee2}}); add('hopcaptain','hoplite',{n:'Thespian captain',...foot,s:{crest:0x23201e,skirt:0xe4dcc6,cape:0x3a4a63,sc:0x2b2b2e}});
+    add('leonidas','hoplite',{n:'Spartan king',...foot,s:{crest:0xf2eee2}}); add('hopcaptain','hoplite',{n:'Thespian captain',...foot,s:{kit:'thespian',crest:0x23201e,skirt:0xe4dcc6,cape:0x3a4a63,sc:0x2b2b2e}});
     add('psatrap','immortal',{n:'Persian prince',...foot,s:{body:0x5a2a72,sleeve:0xd7a82f,skirt:0x5a2a72,cape:0x5a2a72}});
     add('consul','pcommander',{n:'Roman consul',horse:0x8a7a68,cloth:0x8f1f1c,s:{skirt:0xe9e2d0,cape:0x9c1f1a,crest:0x9c1f1a,flag:0x9c1f1a}}); add('pcaptain','pcommander',{n:'Carthaginian general',horse:0x3a2a20,cloth:0x5d2c83,s:{skirt:0xf0e8d6,cape:0x3a2450,crest:0x1c1a1a}});
     add('harold','huscarl',{n:'King of the English',...foot,s:{hc:0xe0b63c,cape:0x9c1f1a,sc:0x9c1f1a}}); add('thegn','huscarl',{n:'English earl',...foot,s:{hc:0xc9a24a,cape:0x2e5c3c}});
