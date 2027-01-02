@@ -17,7 +17,7 @@ class Pose(Rig):
         if Re is not None:
             ax=nrm(W-E); M=Re@R2.T; v=np.array([M[2,1]-M[1,2],M[0,2]-M[2,0],M[1,0]-M[0,1]]); tw=2*np.arctan2(v@ax/2,1+np.trace(M))*1.0
             tw=2*np.arctan2((v@ax),(1+np.trace(M))); s.tw=np.degrees(tw)
-            s.abs[b[0]]=rot(ax,tw*.3)@R2; s.abs[b[-1]]=rot(ax,tw*.72)@R2; s.abs[c]=Re; s.abs[a[-1]]=rot(nrm(E-P),0)@R1
+            s.abs[b[0]]=rot(ax,tw*.52)@R2; s.abs[b[-1]]=rot(ax,tw*.80)@R2; s.abs[c]=Re; s.abs[a[-1]]=rot(nrm(E-P),tw*.26)@R1 # the turn of the hand is shared by the whole arm, or the sleeve is wrung like a towel
         s.solve(); return E,W
     def hand(s,S,at,point,palm,pole,grip,spread=0,hold=None):
         "put the palm at a place on the weapon: pointing direction, where the palm faces; grip: curls per finger"
@@ -53,11 +53,11 @@ def legs(p,S,foot,toe,pole):
 def m4():
     d=np.load('m4.npz'); G=d['V']*[-1,1,-1]; return G,d['N']*[-1,1,-1],d['U'],d['T']
 def marine():
-    p=Pose(); p.loc.update({'root':ry(D(-4)),'spine05':rz(D(-1.5))@ry(D(3)),'spine03':rx(D(3))@rz(D(2)),'spine02':rx(D(2)),'spine01':rx(D(1)),'neck01':rx(D(-3))@ry(D(5)),'neck02':ry(D(5)),'head':rx(D(-1))@ry(D(6))@rz(D(-2)),'clavicle.R':rz(D(-1.5))@ry(D(8)),'clavicle.L':ry(D(-10))}); p.off['root']=np.array([-.025,-.012,.0]); p.solve()
+    p=Pose(); p.loc.update({'root':ry(D(-4)),'spine05':rz(D(-1.5))@ry(D(3)),'spine03':rx(D(3))@rz(D(2)),'spine02':rx(D(2)),'spine01':rx(D(1)),'neck01':rx(D(-3))@ry(D(5)),'neck02':ry(D(5)),'head':rx(D(-1))@ry(D(6))@rz(D(-2)),'clavicle.R':rz(D(-1.5))@ry(D(8)),'clavicle.L':ry(D(-16))}); p.off['root']=np.array([-.025,-.012,.0]); p.solve()
     legs(p,'LR',[(.165,.078,.10),(-.135,.078,-.07)],[24,-16],{'L':(.35,0,1),'R':(-.25,0,1)})
-    w=Weapon((-.155,1.452,.135),(.50,-.60,.60),(.15,.8,.5),(0,.005,-.318)); G,N,U,T=m4(); p.w=w; from gun import launcher; from solid import merge; HV,HT=merge((w(G),T),*[(w(v),t) for v,t in launcher()]); h=bvh(HV,HT)
+    w=Weapon((-.172,1.432,.145),(.53,-.53,.61),(.15,.8,.5),(0,.005,-.318)); G,N,U,T=m4(); p.w=w; from gun import launcher; from solid import merge; HV,HT=merge((w(G),T),*[(w(v),t) for v,t in launcher()]); h=bvh(HV,HT)
     p.hand('R',w((-.008,-.05,-.116)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-.8,-.9,-.35),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
-    p.hand('L',w((.004,-.079,.30)),w.d((-.8,.0,.6)),w.d((.12,1,0)),(.8,-1,-.1),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    p.hand('L',w((.004,-.079,.262)),w.d((-.8,.0,.6)),w.d((.12,1,0)),(.8,-1,-.1),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
     return p,[(HV,HT,(.18,.18,.19))]
 def gunner():
     p=Pose(); p.loc.update({'root':ry(D(3)),'spine05':rz(D(1.5))@ry(D(-2)),'spine03':rx(D(1))@rz(D(-2)),'spine02':rx(D(1))@ry(D(-3)),'spine01':rx(D(1)),'neck01':rx(D(-2))@ry(D(6)),'neck02':ry(D(6)),'head':rx(D(1))@ry(D(8))@rz(D(2)),'clavicle.R':ry(D(4)),'clavicle.L':ry(D(-12))@rz(D(-2))}); p.off['root']=np.array([.02,-.014,0]); p.solve()

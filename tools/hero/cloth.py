@@ -42,7 +42,7 @@ def run(kit,part,frames=46):
     shp=[q.skin(B0,W0)[ub] for q in ps]; col=obj('body',B0[ub],BFc,shp); cm=col.modifiers.new('c','COLLISION'); col.collision.thickness_outer=.004; col.collision.thickness_inner=.01; col.collision.cloth_friction=12
     # slack: a little fuller than the base garment in the leg and sleeve
     so=obj('cloth',C,F2,[q.skin(C,wc) for q in ps]); me=so.data; l=me.uv_layers.new(name='u'); l.data.foreach_set('uv',np.array([uv[x] for f in FU for x in f]).ravel())
-    ss=so.modifiers.new('s','SUBSURF'); ss.levels=ss.render_levels=2; ss.boundary_smooth='PRESERVE_CORNERS'
+    ss=so.modifiers.new('s','SUBSURF'); ss.levels=ss.render_levels=1; ss.boundary_smooth='PRESERVE_CORNERS'
     y=C[:,1]; fore=sum(wc[:,BI[b]] for S in 'LR' for b in sub('wrist.'+S));
     if part=='shirt':
         d_=np.array([np.linalg.norm(C-rest.H['wrist.'+S],axis=1) for S in'LR']).min(0); elb=np.array([np.linalg.norm(C-rest.H['lowerarm01.'+S],axis=1) for S in'LR']).min(0); pin=np.where(d_<.05,1,0)+np.where((np.abs(C[:,0])<.10)&(y>1.47),1,0)*1.+np.where(y<1.06,1,0)
@@ -50,6 +50,7 @@ def run(kit,part,frames=46):
     pin=np.clip(pin,0,1).astype(float); g=so.vertex_groups.new(name='pin'); [g.add([i],float(w),'REPLACE') for i,w in enumerate(pin) if w>0]; print('pinned',pin.sum(),len(pin))
     cl=so.modifiers.new('c','CLOTH'); s=cl.settings; s.quality=7; s.mass=.25; s.tension_stiffness=18; s.compression_stiffness=14; s.shear_stiffness=6; s.bending_stiffness=4.5; s.tension_damping=s.compression_damping=8; s.shear_damping=6; s.bending_damping=.6; s.air_damping=3; s.vertex_group_mass='pin'; s.pin_stiffness=5; s.shrink_min=-.04 if part=='shirt' else -.04
     c=cl.collision_settings; c.distance_min=.003; c.collision_quality=3; c.use_self_collision=True; c.self_distance_min=.0035; c.self_friction=5
+    s2=so.modifiers.new('s2','SUBSURF'); s2.levels=s2.render_levels=1; s2.boundary_smooth='PRESERVE_CORNERS' # settled on the coarser net, then rounded: broad folds, no crinkles
     sc=bpy.context.scene; sc.gravity=(0,-9.81,0); sc.frame_start=-3; sc.frame_end=frames; cl.point_cache.frame_start=-3; cl.point_cache.frame_end=frames; import time; t0=time.time()
     for f in range(-3,frames+1): sc.frame_set(f); so.evaluated_get(bpy.context.evaluated_depsgraph_get()).data;
     print('sim',time.time()-t0)
