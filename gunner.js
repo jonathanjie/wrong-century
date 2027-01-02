@@ -88,7 +88,7 @@ const GUNNER=(()=>{
   const full=()=>E.end, mine=()=>kitId==='gunner'&&P;
   function reload(){ sync(); if(P.rel>0||MELEE.on) return; if(T.use||!B.on&&P.mag>=K.p.mag&&!T.loaded){ if(!T.loaded) press(); return; } if(!B.on){ if(P.mag>=K.p.mag) return; if(P.res<=0){ if(P.noAmmo!==time) HUD.note('mag'); return; } B.on=true; B.part=P.mag>0; B.pulled=false; B.t=B.part?E.cocked:0; } B.last=B.t; B.run=true; P.rel=E.end-B.t; }
   // Hands are needed elsewhere: back to the last finished step.
-  function hold(){ if(!B.on) return; B.run=false; const t=E.end-P.rel; P.rel=0; if(B.part&&!B.pulled&&t<E.sweep[0]){ B.on=false; B.jump=[t,E.end]; return; } let s=0; for(const q of STEPS) if(q<=t) s=q; if(B.part) s=Math.max(s,E.cocked); if(s>=E.shut[1]){ B.on=false; return; } B.jump=[t,s]; B.t=s; }
+  function hold(){ if(!B.on) return; B.run=false; const t=E.end-P.rel; P.rel=0; if(B.part&&!B.pulled&&t<E.sweep[0]){ B.on=false; B.jump=[t,E.end]; return; } let s=0; for(const q of STEPS) if(q<=t||q===E.off&&t>=E.off-.06) s=q; /* a pouch that has left his hand is not dropped twice */ if(B.part) s=Math.max(s,E.cocked); if(s>=E.shut[1]){ B.on=false; return; } B.jump=[t,s]; B.t=s; }
   const has=(a,t0,t1)=>t0<a&&t1>=a;
   function belt(dt){ const sprint=P.run,turning=STANCE.moving; B.heat=Math.max(0,B.heat-dt*.055); B.adv=Math.max(0,B.adv-dt*17); B.sv+=(-B.sway*260-B.sv*9)*dt; B.sway+=B.sv*dt;
     if(P.rel>0&&!B.on) P.rel=0; if(B.on&&B.run&&P.rel<=0){ P.rel=E.end-B.last; hold(); } // something else stopped it
@@ -151,7 +151,7 @@ const GUNNER=(()=>{
   const ready=()=>T.loaded;
   function press(){ if(!mine()) return false; sync(); if(MELEE.on) return true; if(!T.loaded&&P.q<=0) return true; if(P.q<=0) return true; if(STANCE.low>1.02){ T.pend=true; STANCE.set(1); return true; } // nobody fires this lying behind it: he gets up on one knee first
     if(T.cool>0) return true; if(!T.use){ T.use=true; T.auto=false; if(P.rel>0) hold(); click(0,900,.16,.08); click(.16,1500,.24); } if(T.loaded){ T.req=true; } else { T.force=true; T.auto=false; } return true; }
-  function away(){ if(!T.use) return; T.use=T.req=T.force=T.auto=false; T.cool=0; if(T.L>0){ let s=0; for(const q of CS) if(q<=T.L) s=q; T.F=T.L; T.L=s; } click(.1,1100,.2,.07); }
+  function away(){ if(!T.use) return; T.use=T.req=T.force=T.auto=false; T.cool=0; if(T.L>0){ let s=0; for(const q of CS) if(q<=T.L||q===C.toss&&T.L>=C.toss-.05) s=q; T.F=T.L; T.L=s; } click(.1,1100,.2,.07); }
   function nearest1(){ let d=99; for(const s of men) if(s.side&&live(s)&&s.st!=='flee'){ const e=Math.hypot(s.x-P.x,s.z-P.z); if(e<d) d=e; } return d; }
   // True while the machine gun must wait.
   function step(dt){ sync(); const st=STANCE,edge=keys.fire&&!T.f0; T.f0=keys.fire; if(P.q>0&&T.pend&&st.low<1.1){ T.pend=false; press(); } if(MELEE.on||P.run) T.pend=false; if((T.nt-=dt)<0){ T.nt=.4; T.near=nearest1(); }
