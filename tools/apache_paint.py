@@ -41,7 +41,10 @@ M,g=mat[t],grp[t]; ao,edge,nook=[np.repeat(np.repeat(AO[...,c],SUP,0),SUP,1).rav
 e1,e2=V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]; a1,a2=U[T[:,1]]-U[T[:,0]],U[T[:,2]]-U[T[:,0]]; det=a1[:,0]*a2[:,1]-a1[:,1]*a2[:,0]; det=np.where(abs(det)<1e-14,1e-14,det)[:,None]; TU=(e1*a2[:,1:]-e2*a1[:,1:])/det; TV=(e2*a1[:,:1]-e1*a2[:,:1])/det; lu=np.linalg.norm(TU,axis=1)/S; lv=np.linalg.norm(TV,axis=1)/S; tx=np.maximum(lu,lv)[t].clip(.0005,.05)
 x,y,z=P.T; nx,ny,nz=n.T; ax=abs(x); K=len(p); print(LV,'texels',K,'metres per texel %.4f'%np.median(tx*SUP))
 def lat(i,j,k): h=(i*374761393+j*668265263+k*2147483647%1274126177)&0xffffffff; h=((h^(h>>13))*1274126177)&0xffffffff; return ((h^(h>>16))&0xffff)/65535.
-def noise(a,b,c): a,b,c=f32(a),f32(b),f32(c); r=np.empty(len(a),np.float32); L.noise(len(a),F(a),F(b),F(c),F(r)); return r
+from concurrent.futures import ThreadPoolExecutor
+pool=ThreadPoolExecutor(4)
+def noise(a,b,c):
+    a,b,c=f32(a),f32(b),f32(c); r=np.empty(len(a),np.float32); n=len(a)//4+1; list(pool.map(lambda i:L.noise(len(a[i:i+n]),F(a[i:i+n]),F(b[i:i+n]),F(c[i:i+n]),F(r[i:i+n])),range(0,len(a),n))); return r
 def fbm(f,o=3,s=(1,1,1),off=0):
     r=0;a=.5;q=0
     for i in range(o): r=r+a*noise(x*f*s[0]+off,y*f*s[1]+off*1.7,z*f*s[2]+off*.6); q+=a; a*=.5; f*=2.03
@@ -51,10 +54,11 @@ mix=lambda a,b,k:a+(b-a)*(k[:,None] if np.ndim(a)>1 or np.ndim(b)==1 and np.ndim
 IS=lambda *q:np.isin(g,[G[k] for k in q if k in G]); m_=lambda *q:np.isin(M,q)
 body=IS('body','body*'); skin=m_(PAINT); H=np.zeros(K,np.float32); tint=np.zeros(K,np.float32); riv=np.zeros(K,np.float32); ink=np.zeros(K,np.float32); grime=np.zeros(K,np.float32)
 side=abs(nx)>.55; top=ny>.5; under=ny<-.5
+wash=.42*(noise(x*7,y*7,z*7)*.9+.55)*np.where(ny>.3,1,.55)
 # ---- seams: grooves cut in the skin with a row of rivets on both sides
 def seam(d,on,along,w=.0045,pitch=.062,rows=(-.024,.024)):
     global H,riv
-    k=(1-st(w*.5,w*.5+np.maximum(tx,w*.6),abs(d)))*on*np.clip(w*1.6/np.maximum(tx*SUP,1e-4),.35,1); H=np.minimum(H,-.0022*k); grime[:]=np.maximum(grime,k*1.15)
+    k=(1-st(w*.5,w*.5+np.maximum(tx,w*.6),abs(d)))*on*np.clip(w*1.6/np.maximum(tx*SUP,1e-4),.35,1); H=np.minimum(H,-.0022*k); grime[:]=np.maximum(grime,np.maximum(k*1.15,(1-st(.004,.055,abs(d)))*on*wash))
     for r in rows:
         q=(along/pitch); q=(q-np.floor(q)-.5)*pitch; e=np.hypot(d-r,q); riv=np.maximum(riv,(1-st(.0045,.0045+np.maximum(tx,.003),e))*on)
 def sec(zs,on):
@@ -108,10 +112,11 @@ def base(k,c,r,m=0): col[k]=C(c); rough[k]=r; metal[k]=m
 base(m_(PAINT),'53573f',.60); base(m_(DARK),'2b2c2b',.55,.2); base(m_(STEEL),'8d8f90',.40,.85); base(m_(INSIDE),'1a1b1b',.8); base(m_(HOT),'43423d',.66,.35); base(m_(BLADE),'2d2f2e',.62); base(m_(RUBBER),'222222',.88); base(m_(CLOTH),'6b6d4f',.9); base(m_(HELM),'75775f',.5); base(m_(VISOR),'0a0b0e',.08); base(m_(BRASSY),'a98a4c',.4,.8); base(m_(LENS),'0d0a14',.07,.0); base(m_(MISSILE),'3f4434',.5); base(m_(LIGHT),'8f9a7c',.4); base(m_(STRAP),'4a4b36',.85); base(m_(WHITE),'c9c9c0',.5); base(m_(RED),'8a1712',.25)
 big=fbm(.9,3); mid=fbm(5,3,off=3); fine=fbm(34,2,off=5); paint=m_(PAINT,MISSILE)
 # every panel was painted on another day
-cell=np.floor(z/1.13+3.1).astype(np.int64)*7+np.floor(y/.52+ax*.6).astype(np.int64)*3+np.floor(ax/.8).astype(np.int64); tint+=(lat(cell,cell*3,cell*5).astype(np.float32)-.5)*.10*(paint&body)
+cell=np.floor(z/1.13+3.1).astype(np.int64)*7+np.floor(y/.52+ax*.6).astype(np.int64)*3+np.floor(ax/.8).astype(np.int64); tint+=(lat(cell,cell*3,cell*5).astype(np.float32)-.5)*np.where(ny>.3,.30,.13)*(paint&body); tint=np.where(ny>.3,tint*1.5,tint)
 col*=(1+(tint+(big-.5)*.34+(mid-.5)*.20+(fine-.5)*.10)*np.where(paint,1,.5))[:,None]
-fade=st(.1,.9,ny)*st(.30,.75,.6*big+.4*mid)*paint; col=mix(col,C('7b7a5e'),.42*fade); rough+=.10*fade+(mid-.5)*.22*(paint|m_(BLADE,DARK))
+fade=st(.1,.9,ny)*st(.30,.75,.6*big+.4*mid)*paint; col=mix(col,C('8b886a'),.55*fade); rough+=.10*fade+(mid-.5)*.22*(paint|m_(BLADE,DARK))
 patch=st(.60,.64,fbm(1.7,2,off=21))*paint*body; col=mix(col,C('474c37'),.45*patch) # touched up with fresh paint
+cov=body&paint&(ax<.13)&(y>1.98)&(z<-3.6)&(z>-7.9); cn=np.floor((z+3.72)/1.36).astype(np.int64); col=mix(col,C('6f7154'),.55*cov*(cn%2==0)); col=mix(col,C('3b4030'),.55*cov*(cn%2!=0))
 # dirt runs down the sides, sits in corners and seams
 run=st(.52,.80,fbm(7,3,(1,.10,1),11))*st(.25,.8,abs(nx))*paint; nk=1-np.clip(nook,0,1); dirt=np.clip(.55*run+1.1*st(.25,.75,nk)*(.4+mid)+.9*grime,0,1)
 col=mix(col,C('28261f'),.62*dirt*np.where(m_(INSIDE,LENS,VISOR),0,1)); rough=mix(rough,np.float32(.82),.5*dirt*(~m_(LENS,VISOR)))
@@ -122,12 +127,13 @@ d=np.clip(-(z+1.9),0,9); wide=.40+.14*d; s1=np.exp(-((ax-.52-.0*d)/np.maximum(wi
 soot=np.clip((s1*1.9*(fus|hot|m_(DARK,LIGHT,MISSILE))+s2+s3)*(.50+1.0*fbm(3.2,4,(1,1,.35),41)),0,1); col=mix(col,C('0e0d0c'),.88*soot); rough=mix(rough,np.float32(.93),.7*soot); metal*=1-.8*soot
 deep=hot*(z<-2.0); k=st(-1.5,-2.42,z); heat=fbm(5,3,off=51); col[hot]=mix(mix(np.tile(C('474740'),(K,1)),C('4a3e34'),k*heat*1.3),C('151312'),np.clip(k*1.05-.25+.5*(heat-.5),0,.93))[hot]; fins=m_(STEEL)&body&(z<-1.9)&(ax>.6)&(y>1.9); col[fins]=C('2a2624'); metal[fins]=.4; rough[fins]=.75
 # dust on what faces the sky and on everything near the wheels
-dust=np.clip(.50*st(.45,1,ny)*st(.40,.72,.5*big+.5*fbm(11,3,off=61))+.75*st(1.25,.2,y)*(.35+mid)*IS('body','body*','yoke','cradle')+.25*st(.55,.85,mid)*m_(RUBBER),0,1)*(~m_(LENS,VISOR,LIGHT,HOT,CLOTH,HELM,INSIDE,BLADE)); col=mix(col,C('8f8468'),.50*dust); rough=mix(rough,np.float32(.92),.6*dust)
+dust=np.clip(.95*st(.35,.95,ny)*st(.44,.66,.45*fbm(1.7,2,off=65)+.55*fbm(9,3,(1,1,.45),61))+.75*st(1.25,.2,y)*(.35+mid)*IS('body','body*','yoke','cradle')+.25*st(.55,.85,mid)*m_(RUBBER),0,1)*(~m_(LENS,VISOR,LIGHT,HOT,CLOTH,HELM,INSIDE,BLADE)); col=mix(col,C('a3977a'),.56*dust*(1-.75*soot)); rough=mix(rough,np.float32(.92),.6*dust)
 # anti-slip walkways: wing roots, beside the engines
 walk=(wingp&top&(ax<1.05)&(z>.02)&(z<.95))|(fus&top&(ax>.42)&(ax<.80)&(abs(y-2.645)<.03)); col=mix(col,C('24251f'),.72*walk*(.6+.6*mid)); rough[walk]=.95; H+=walk*(noise(x*160,y*160,z*160)-.5)*.0016
 # worn edges: primer, then bare metal
-open_=st(.62,.92,nook); rub=open_*np.clip(edge*1.8-.72+(fbm(16,3,off=71)-.5)*2.6,0,1)*paint*~m_(MISSILE)*np.where(IS('tads','pnvs','stab'),.45,1); chips=open_*st(.745,.79,fbm(38,3,off=81))*st(.56,.68,fbm(2.2,2,off=82))*paint*(body|stab|pod); wear=np.clip(st(.35,.75,rub)+chips*.9,0,1); col=mix(col,C('6f7350'),.55*st(.1,.5,rub)); col=mix(col,C('8f918a'),.72*wear); metal=np.maximum(metal,.75*wear); rough=mix(rough,np.float32(.42),.8*wear); H-=wear*.0003
+open_=st(.62,.92,nook); rub=open_*np.clip(edge*1.8-.72+(fbm(16,3,off=71)-.5)*2.6,0,1)*paint*~m_(MISSILE)*np.where(IS('tads','pnvs','stab'),.45,1); chips=open_*st(.745,.79,fbm(38,3,off=81))*st(.56,.68,fbm(2.2,2,off=82))*paint*(body|stab|pod); wear=np.clip(st(.35,.75,rub)+chips*.9,0,1); col=mix(col,C('8d9069'),.75*st(.06,.45,rub)); col=mix(col,C('a9aaa2'),.80*wear); metal=np.maximum(metal,.75*wear); rough=mix(rough,np.float32(.42),.8*wear); H-=wear*.0003
 ed=st(.30,.8,edge)*m_(DARK,STEEL,BLADE); col=mix(col,C('8a8a86'),.38*ed*(.4+mid)); metal=np.maximum(metal,.5*ed)
+streak=st(.50,.70,noise(x*17,y*5,z*.55+3)*.6+.4*noise(x*41,y*9,z*.8+9)); s4=streak*st(-1.9,-2.7,z)*np.exp(-np.clip(-(z+2.6),0,9)/3.0)*np.exp(-((ax-.30)/.34)**2)*st(-.2,.5,ny)*(body|m_(LIGHT))*(y<2.9)*(y>1.5); s5=.8*streak*(wingp&top)*st(.35,-.1,z); col=mix(col,C('11100e'),.80*np.clip(s4+s5,0,1)); rough=mix(rough,np.float32(.93),.6*np.clip(s4+s5,0,1))
 # ---- blades: bare nickel nose, dull yellow tips
 bl=IS('blade')&m_(BLADE); nose=bl*st(.066,.072,x)*(z>1.7); col=mix(col,C('77787a'),nose*.8); metal=np.maximum(metal,nose*.75); rough=mix(rough,np.float32(.45),nose); k=bl*(z>7.02)*(z<7.2); col=mix(col,C('a98a2e'),.8*k*(.5+.7*mid)); col=mix(col,C('6d6654'),.45*bl*st(3,7.3,z)*mid)
 for v in(1.72,2.9,4.15,5.4): seam(z-v,bl,x,rows=())
@@ -151,7 +157,7 @@ q=abs(z-.47); badge(nac&(q<.012)&(abs(nx)>.4),'9c2b20',.7); badge(pod&skin&(abs(
 badge(hell&m_(MISSILE)&(abs(zh-.28)<.022),'b8962c',.9); badge(hell&m_(MISSILE)&(abs(zh+.22)<.018),'6b3a24',.9); badge(IS('rocket')&m_(MISSILE)&(zp>.83),'8a7a3a',.6)
 badge((IS('body')&m_(DARK)&(y>3.05)&(ax<.03)&(z>1.5)),'3a3a38',.5)
 # lenses: coated glass, each its own colour; screens in the cockpit glow faintly in the picture
-ln=m_(LENS); jam=ln&body&(ax<.2)&(y>2.9); col[jam]=mix(np.tile(C('1d1208'),(K,1)),C('3a2716'),mid)[jam]; rough[jam]=.12; scr=ln&body&(z>1.9)&(y>1.9)&(y<2.5)&(ax<.3); col[scr]=C('0c1a12'); rough[scr]=.15; eye=ln&IS('tads'); col[eye]=np.where((x[eye]>0)[:,None],C('1b0f26'),C('2a1406')); seek=ln&hell; col[seek]=C('2a211c'); rough[seek]=.10; metal[ln&(IS('tads')|IS('pnvs'))]=.35
+ln=m_(LENS); jam=ln&body&(ax<.2)&(y>2.9); col[jam]=mix(np.tile(C('07090b'),(K,1)),C('1c2226'),st(2.97,3.17,y))[jam]; rough[jam]=.10; scr=ln&body&(z>1.9)&(y>1.9)&(y<2.5)&(ax<.3); col[scr]=C('0c1a12'); rough[scr]=.15; eye=ln&IS('tads'); sh=np.exp(-((y-1.19+(ax-.19)*1.1-.07)/.030)**2)+.5*np.exp(-((y-1.19+(ax-.19)*1.1-.005)/.014)**2); col[eye]=mix(mix(np.tile(C('05070a'),(K,1)),C('17303a'),st(1.03,1.36,y)),C('7f9aa6'),.55*np.clip(sh,0,1))[eye]; seek=ln&hell; col[seek]=C('2a211c'); rough[seek]=.10; metal[ln&(IS('tads')|IS('pnvs'))]=.35; lamp=m_(LIGHT); col=mix(col,C('c9d2a2'),.75*lamp); dome=m_(HELM)&body&(z<-4); col[dome]=(C('a8a695')*(.75+.5*mid[:,None]))[dome]
 # cloth folds, straps, tyre scuffs
 cl=m_(CLOTH); H+=cl*(fbm(13,3,(1,.45,1),91)-.5)*.02; col=mix(col,C('4b4e36'),cl*.5*st(.5,.7,fbm(9,2,off=92))); tq=m_(RUBBER)&body; col=mix(col,C('6d6452'),.35*tq*st(.45,.75,mid))
 # ---- sheets

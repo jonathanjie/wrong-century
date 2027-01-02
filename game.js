@@ -171,11 +171,11 @@ function placeCamera(dt){
   if(mode==='menu') return;
   if(K.eye){ const v=Math.hypot(P.vx,P.vz)/6.6,b=Math.sin(P.bob)*.02*v,b2=Math.abs(Math.cos(P.bob))*.055*v; let ey=K.eye-(P.land||0)+b2; if(!P.alive) ey=Math.max(.3,1.7-P.dieT*2.6); camera.position.set(P.x-Math.cos(P.yaw)*b,P.y+ey,P.z+Math.sin(P.yaw)*b); tv.copy(camera.position).add(d); camera.lookAt(tv); camera.rotateZ(j()*.03+b*.25+(P.alive?0:Math.min(1,P.dieT*1.8))); camera.rotateX(j()*.025); camera.rotateY(j()*.02); headKnock(); fov=lerp(fov,46,P.ads)+(P.run?5:0);
     const g=vm[kitId]; g.visible=P.alive; gunPose(g,v,dt); MELEE.pose(g,dt); }
-  else { const ap=kitId==='apache',q=clamp(P.ads,0,1),z=q*q*(3-2*q),back=ap?15:11.5,up=ap?7.4:5.6,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),pb=Math.cos(P.pitch*.5);
+  else { const ap=kitId==='apache',q=clamp(P.ads,0,1),z=q*q*(3-2*q),back=ap?21:11.5,up=ap?7.9:5.6,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),pb=Math.cos(P.pitch*.5);
     // From behind: high enough that your own machine stays below the crosshair. Aiming: through the gunner's sight, on the turret roof or in the nose, with nothing of yours in the way.
     camera.position.set(P.x-sy*back*pb-cy*(ap?0:1.4),P.y+up-P.pitch*back*.55,P.z-cy*back*pb+sy*(ap?0:1.4));
     if(ap&&P.pitch<-.18){ // looking down, swing up and over it, or nose and rotor would cover what is below
-      const t=Math.min(1,(-.18-P.pitch)/.27),s=t*t*(3-2*t),dn=Math.sin(-P.pitch),c=Math.cos(P.pitch),h=6.3+2.9*(dn-.18),b=15*c-h*dn; camera.position.lerp(tv.set(P.x-sy*b,P.y+15*dn+h*c,P.z-cy*b),s); }
+      const t=Math.min(1,(-.18-P.pitch)/.27),s=t*t*(3-2*t),dn=Math.sin(-P.pitch),c=Math.cos(P.pitch),far=21+6*t*t,h=7.9+1.2*(dn-.18),b=far*c-h*dn; camera.position.lerp(tv.set(P.x-sy*b,P.y+far*dn+h*c,P.z-cy*b),s); }
     camera.position.y=Math.max(camera.position.y,H(camera.position.x,camera.position.z)+1);
     const e=ap?4.5:.9; tv.set(P.x+sy*e,P.y+(ap?Math.sin(time*1.3)*.15-.1:2.95),P.z+cy*e); camera.position.lerp(tv,z); if(sighted()) (ap?heli:tank).g.visible=false;
     tv.copy(camera.position).add(d); camera.lookAt(tv); const k=1-z*.72; camera.rotateZ(j()*.02*k); camera.rotateX(j()*.015*k); headKnock(); fov=lerp(fov,24,z); }

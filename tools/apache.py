@@ -173,7 +173,7 @@ def build():
     def sq(w,h,r,z,dx=0): return [(x,y,z) for x,y in ring(rbox(X+dx,Y,w,h,r),q(4,2))]
     skin([sq(.315,.335,.24,.60),sq(.305,.325,.23,.64),sq(.285,.305,.22,.655),sq(.265,.285,.20,.63),sq(.25,.27,.19,.4),sq(.24,.26,.19,.15)],PAINT,60,(False,False))
     add([(X-.3,Y-.3,.2),(X+.3,Y-.3,.2),(X+.3,Y+.3,.2),(X-.3,Y+.3,.2),(X-.3,Y-.3,.17),(X+.3,Y-.3,.17),(X+.3,Y+.3,.17),(X-.3,Y+.3,.17)],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],INSIDE)
-    lathe([(.17,0),(.175,.45),(.165,.62),(.13,.74),(.08,.81),(.03,.84),(0,.845)],PAINT,q(20,10),(X-.02,Y-.06,.15)); 
+    lathe([(.17,0),(.175,.45),(.165,.62),(.13,.74),(.08,.81),(.03,.84),(0,.845)],PAINT,q(20,10),(X-.02,Y-.06,.15));
     beam((X-.15,Y-.1,.52),(.52,Y-.12,.42),.13,.20,PAINT,.03)
     if HI:
         for i in range(6): a=i*math.pi/3+.5; cyl((X-.02+.168*math.cos(a),Y-.06+.168*math.sin(a),.78),(X-.02+.15*math.cos(a),Y-.06+.15*math.sin(a),.80),.012,.012,STEEL,6)
@@ -195,7 +195,7 @@ def build():
     # four pylons
     for x,w in((1.70,.12),(2.61,.12)):
         extrude([(1.42,1.45),(.12,1.45),(.22,1.32),(.38,1.25),(1.2,1.25),(1.36,1.31)],w,'x',x,PAINT,.02,3)
-        for z in(.55,1.05): 
+        for z in(.55,1.05):
             for s in(-1,1): beam((x+s*.03,1.30,z),(x+s*.12,1.20,z),.03,.05,STEEL,.005)
     # ---- landing gear: arm trailing from the belly, shock strut, brake, tyre
     cyl((.35,.92,2.10),(.74,.92,2.10),.075,None,DARK,14,.01); tube([(.62,.92,2.10),(.74,.78,1.96),(.80,.50,1.64),(.80,.36,1.50)],.062,PAINT,12); beam((.80,.52,1.66),(.80,.33,1.47),.11,.15,PAINT,.03)
@@ -216,23 +216,40 @@ def build():
     extrude([(.30,2.20),(-.5,2.20),(-.45,2.17),(.25,2.17)],.05,'x',1.405,PAINT,.006); extrude([(-.1,2.58),(-1.0,2.56),(-1.0,2.52),(-.1,2.54)],.03,'x',1.395,LIGHT,.004)
     for z in(.15,-.35,-.85): box((1.395,2.64,z),(.03,.035,.10),DARK,.005)
     box((.52,1.88,-1.3),(.05,.06,.5),PAINT,.01); tube([(.60,1.55,-.55),(.66,1.55,-.57),(.66,1.55,-.83),(.60,1.55,-.85)],.012,DARK,5); tube([(.50,1.70,-2.3),(.56,1.70,-2.32),(.55,1.70,-2.58),(.48,1.70,-2.6)],.012,DARK,5)
+    # low-light formation strips in their frames: on the shoulders of the boom, above the exhaust deck, on the fin and along the cheeks
+    for z0,z1 in((-3.55,-4.45),(-6.55,-7.35)):
+        f=lambda z:float(np.interp(z,[-7.9,-6,-4,-3],[.165,.205,.255,.335])); h=lambda z:float(np.interp(z,[-7.9,-6,-4,-3],[2.005,2.025,2.055,2.14])); beam((f(z0),h(z0),z0),(f(z1),h(z1),z1),.105,.028,DARK,.005,(.6,.8,0)); beam((f(z0)+.005,h(z0)+.007,z0-.035),(f(z1)+.005,h(z1)+.007,z1+.035),.066,.030,LIGHT,.004,(.6,.8,0))
+    beam((.962,1.30,3.30),(.966,1.30,2.62),.03,.085,DARK,.004); beam((.967,1.30,3.27),(.971,1.30,2.65),.03,.050,LIGHT,.003)
+    # cheek bays: a framed cooling grille, hinges, latches and a pull handle on every door
+    box((.945,1.13,2.28),(.03,.34,.40),DARK,.008)
+    for i in range(q(8,5)): z=2.28+(i+.5)*(.36/q(8,5))-.18; beam((.962,.985,z),(.962,1.275,z),.030 if HI else .045,.014,PAINT,.003,(.6,0,.8))
+    for y in(.965,1.295): beam((.958,y,2.07),(.958,y,2.49),.04,.026,PAINT,.005)
+    for z in(2.07,2.49): beam((.958,.96,z),(.958,1.30,z),.026,.04,PAINT,.005,(1,0,0))
+    if HI:
+        for a,b in((1.42,1.84),(2.75,3.80)):
+            for k_ in(.2,.8): z=a+(b-a)*k_; x=float(np.interp(z,[1.12,1.5,2.4,3.5,4.15],[.88,.94,.95,.88,.69])); box((x,1.385,z),(.022,.035,.10),DARK,.005); box((x+.004,.90,z),(.022,.055,.045),STEEL,.006)
+        for z in(1.63,): tube([(.935,1.10,z-.08),(.985,1.10,z-.08),(.985,1.10,z+.08),(.935,1.10,z+.08)],.011,DARK,6)
     for z in(-3.4,-4.3,-5.2,-6.1,-7.0): box((.30-.028*(-z-4.3),1.40+.05*(-z-3.4)/1.0*.9,z),(.05,.02,.07),DARK,.004)
     box((.245,1.78,-6.9),(.02,.05,.8),LIGHT,.004)
     # ---- one-sided fittings
     node('body')
     # aft avionics bay vents, chaff box, antennas
-    extrude([(-5.3,2.16),(-5.62,2.14),(-5.60,2.50),(-5.50,2.52)],.022,'x',0,PAINT,.006) 
+    extrude([(-5.3,2.16),(-5.62,2.14),(-5.60,2.50),(-5.50,2.52)],.022,'x',0,PAINT,.006)
+    box((0,2.10,-5.45),(.10,.05,.46),DARK,.012); extrude([(-4.02,2.16),(-4.34,2.15),(-4.42,2.42),(-4.30,2.44)],.03,'x',0,DARK,.006); box((0,2.15,-4.18),(.11,.05,.40),DARK,.012)
     extrude([(-3.25,.99),(-3.62,1.06),(-3.58,.74),(-3.46,.73)],.022,'x',0,PAINT,.006)
     extrude([(1.9,.74),(1.55,.74),(1.58,.47),(1.70,.46)],.022,'x',.0,PAINT,.006)
-    lathe([(.11,0),(.11,.02),(.095,.05),(.05,.07),(0,.075)],MISSILE,18,(0,2.13,-4.55),(0,1,0)) # satellite dome
+    lathe([(.15,0),(.15,.03),(.135,.07),(.08,.105),(0,.115)],HELM,18,(0,2.14,-4.78),(0,1,0)) # satellite dome
     tube([(-.30,1.86,-4.5),(-.40,1.88,-4.52),(-.42,1.885,-4.7),(-.375,1.875,-7.4),(-.36,1.87,-7.5),(-.22,1.86,-7.52)],.016,DARK,8) # long rail antenna
     for z in(-5.4,-6.4): cyl((-.24,1.86,z),(-.39+.018*(-z-5.4),1.877,z),.012,None,DARK,6)
     box((.265,1.68,-7.35),(.10,.24,.34),DARK,.012)
     if HI:
         for i in range(5):
             for j in range(6): cyl((.313,1.60+i*.042,-7.48+j*.052),(.318,1.60+i*.042,-7.48+j*.052),.016,None,INSIDE,6)
-    # infrared jammer behind the mast: a faceted lantern on a pedestal
-    lathe([(.10,0),(.10,.10),(.15,.12),(.15,.15)],PAINT,16,(0,2.84,-1.62),(0,1,0)); lathe([(.135,.15),(.165,.20),(.165,.26),(.15,.30),(.165,.34),(.165,.40),(.13,.45)],LENS,16,(0,2.84,-1.62),(0,1,0),ang=12); lathe([(.14,.45),(.13,.48),(.05,.50),(0,.505)],PAINT,16,(0,2.84,-1.62),(0,1,0))
+    # infrared jammer behind the mast: a straight drum of dark faceted glass between metal bars, flat cap, square foot
+    J=(0,2.80,-1.62); up=(0,1,0); box((0,2.875,-1.62),(.30,.11,.32),DARK,.02)
+    lathe([(.155,.12),(.165,.13),(.165,.165),(.150,.17)],DARK,16,J,up); lathe([(.140,.165),(.134,.365)],LENS,8,J,up,ang=12)
+    for i in range(8): a=i*math.pi/4+(0 if HI else 9); cyl((.146*math.cos(a),J[1]+.165,J[2]+.146*math.sin(a)),(.140*math.cos(a),J[1]+.365,J[2]+.140*math.sin(a)),.0075,None,STEEL,5)
+    lathe([(.145,.36),(.158,.365),(.158,.395),(.150,.402),(.06,.404),(.055,.418),(0,.42)],STEEL,16,J,up)
     # small exhaust of the auxiliary power unit, and air scoops on the deck
     lathe([(.085,0),(.085,.22),(.07,.225),(.065,.05)],HOT,14,(-.30,2.60,-2.45),(-.55,.62,-.55),60)
     for s in(-1,1): loft([(-1.28,sym((.05,3.04,.02),(.09,3.02,.03),(.1,2.9,.01),(.1,2.80,.01))),(-.98,sym((.07,3.11,.03),(.11,3.08,.03),(.12,2.95,.01),(.12,2.80,.01)))],PAINT,.3,x0=s*.2,k=2,tip=(.03,0))
@@ -282,7 +299,7 @@ def stab():
     node('stab',at=STAB)
     for s in(-1,1): wing([[(s*.0,0,.22),(0,0,-.92),(0,1,0),.15],[(s*1.0,0,.20),(0,0,-.88),(0,1,0),.14],[(s*1.66,0,.16),(0,0,-.80),(0,1,0),.13]],PAINT,11)
     for s in(-1,1): box((s*.19,.0,-.02),(.05,.17,.42),PAINT,.015)
-    for s in(-1,1): 
+    for s in(-1,1):
         for x in(.55,1.1,1.5): tube([(s*x,0,-.60),(s*x,0,-.78)],.005,DARK,5)
 
 def cockpit():
@@ -351,10 +368,18 @@ def sensors():
     lathe([(.10,-.10),(.12,-.06),(.12,.06),(.10,.10)],DARK,16,(0,0,-.02),(1,0,0)); cyl((0,0,-.14),(0,0,.0),.10,None,DARK,14)
     for s,w in((1,.235),(-1,.235)):
         x=s*(.075+w/2); lathe([(.20,-w/2),(.245,-w/2+.035),(.255,-w/2+.07),(.255,w/2-.05),(.235,w/2-.012),(.16,w/2)],PAINT,q(30,14),(x,0,.06),(1,0,0))
-        # flat face with its window, hooded
-        box((x,.0,.27),(w*.86,.36,.10),PAINT,.022,seg=3)
-        if s>0: lathe([(.085,0),(.085,.018),(.072,.02),(.070,-.01)],DARK,q(24,12),(x,.045,.318),(0,0,1)); lathe([(.071,.004),(.03,.009),(0,.010)],LENS,q(24,12),(x,.045,.318)); box((x-.045,-.115,.322),(.085,.07,.012),LENS,.008); box((x+.055,-.115,.322),(.07,.07,.012),DARK,.008)
-        else: box((x,.03,.322),(w*.66,.20,.014),LENS,.014); box((x,-.125,.322),(w*.5,.05,.012),DARK,.01)
+        # face: windows of coated glass set deep behind a screwed frame, a brow above
+        box((x,0,.225),(w*.86,.38,.10),PAINT,.022,seg=3); hw=w*.43; fr=lambda p,r_,a_=.024,b_=.085: beam(p,r_,a_,b_,DARK,.006,(0,0,1))
+        def window(x0,x1,y0,y1,d=.030):
+            X0,X1=x+x0,x+x1; zf=.30
+            fr((X0,y0,zf),(X1,y0,zf)); fr((X0,y1,zf),(X1,y1,zf)); fr((X0,y0,zf),(X0,y1,zf)); fr((X1,y0,zf),(X1,y1,zf)); t=.02; z=.338-d-.02
+            add([(X0,y0,z),(X1,y0,z),(X1,y1,z+t),(X0,y1,z+t)],[(0,1,2,3)],LENS)
+        box((x,.185,.315),(w*.92,.020,.13),PAINT,.007)
+        if s>0: window(-hw+.018,hw-.018,-.045,.150); window(-hw+.018,-.012,-.158,-.075); window(.012,hw-.018,-.158,-.075)
+        else: window(-hw+.018,hw-.018,-.105,.150); box((x,-.150,.285),(w*.55,.045,.03),STEEL,.008)
+        if s>0 and HI: lathe([(.078,-.012),(.070,.010),(.066,.0)],STEEL,24,(x,.052,.300),(0,0,1),50,False)
+        if HI:
+            for i in range(4): rivet((x+hw-.012 if i%2 else x-hw+.012,(-.172,.172)[i//2],.276),(0,0,1),.008,STEEL)
     if HI:
         for s in(-1,1):
             for a in range(0,360,45): rivet((s*.311,.11*math.cos(math.radians(a)),.06+.11*math.sin(math.radians(a))),(s,0,0),.011,STEEL)
@@ -373,7 +398,7 @@ def gun():
     box((0,-.08,.34),(.20,.13,.05),DARK,.012); box((0,-.08,.52),(.20,.12,.04),DARK,.012)
     # belt chute, ribbed, up into the belly
     P=arc([(-.12,-.02,-.30),(-.30,-.02,-.34),(-.36,.08,-.36),(-.30,.20,-.38),(-.20,.26,-.38)],4)
-    for a,b in zip(P,P[1:]): beam(tuple(a),tuple(np.array(a)+(np.array(b)-np.array(a))*.78),.12,.075,DARK,.008,(0,0,1)) 
+    for a,b in zip(P,P[1:]): beam(tuple(a),tuple(np.array(a)+(np.array(b)-np.array(a))*.78),.12,.075,DARK,.008,(0,0,1))
     tube([(-.13,-.02,-.33),(-.30,-.01,-.35),(-.33,.1,-.37),(-.2,.24,-.38)],.03,STEEL,5)
     node('barrel',at=GUN)
     lathe([(.055,.15),(.055,.30),(.042,.32),(.042,.60),(.034,.62),(.030,1.50),(.036,1.52),(.040,1.54),(.040,1.72),(.034,1.74),(.018,1.74),(.016,1.60)],STEEL,q(18,8),(0,-.05,0))
@@ -391,15 +416,15 @@ def hub():
     if HI:
         for i in range(12): a=i*math.pi/6; cyl((.265*math.cos(a),.085,.265*math.sin(a)),(.265*math.cos(a),.102,.265*math.sin(a)),.016,None,STEEL,6)
     for i in range(4):
-        FRAME0=globals()['FRAME']; globals()['FRAME']=FRAME0@rot('Y',i*90)
+        node('arms'); globals()['FRAME']=Matrix.Translation(HUB)@rot('Y',i*90)
         # strap pack between the plates, pitch case, two dampers, link and horn
         box((0,0,.34),(.22,.075,.34),STEEL,.012); box((0,0,.66),(.24,.15,.52),DARK,.035,taper=(.82,.9),seg=3); lathe([(.085,0),(.10,.02),(.10,.10),(.085,.12)],STEEL,14,(0,0,.38))
         for s in(-1,1): cyl((s*.13,.012,.42),(s*.165,.012,.80),.038,None,DARK,12,.006); cyl((s*.165,.012,.80),(s*.15,.012,.97),.020,None,STEEL,8); cyl((s*.12,.012,.36),(s*.13,.012,.42),.02,None,STEEL,8)
         beam((.10,-.02,.52),(.30,-.045,.46),.06,.06,DARK,.012); cyl((.285,-.06,.465),(.262,-.44,.19),.016,None,STEEL,8); cyl((.285,-.10,.455),(.280,-.18,.40),.026,None,DARK,8); cyl((.268,-.33,.27),(.264,-.40,.215),.026,None,DARK,8)
-        box((0,0,.965),(.17,.12,.14),STEEL,.015); 
+        box((0,0,.965),(.17,.12,.14),STEEL,.015);
         for s in(-1,1): cyl((s*.055,-.085,.985),(s*.055,.085,.985),.028,None,STEEL,10,.004)
         cyl((0,.07,.6),(0,.11,.6),.03,None,STEEL,10,.006); tube([(.02,.20,.13),(.05,.19,.28),(.05,.11,.44),(.05,.08,.72)],.010,RUBBER,5)
-        globals()['FRAME']=FRAME0
+        node('hub',at=HUB)
     beam((.30,-.45,0),(.24,-.36,.1),.05,.03,STEEL,.006); beam((.24,-.36,.1),(.12,-.22,0),.05,.03,STEEL,.006)
 
 def blades():
@@ -475,7 +500,7 @@ def drop_hidden(o,names):
             if n in rest and (not mir or n[-1]=='*' or n in('pod','rack')): tris.append([v.index+b for v in f.verts])
     bvh=BVHTree.FromPolygons(verts,tris); D=rng.normal(size=(90,3)); D/=np.linalg.norm(D,axis=1)[:,None]; D=[Vector(d) for d in D]; out=[]
     for f in bm.faces:
-        if names[f[g]] in('glass','blade','rocket','tail','hub'): continue
+        if names[f[g]] in('glass','blade','rocket','tail','hub','arms'): continue
         c=f.calc_center_median(); n=f.normal; P=[c]+[c.lerp(v.co,.8) for v in f.verts]; seen=False
         for p in P:
             p=p+n*.0015
@@ -492,7 +517,7 @@ def model():
         src=open(__file__).read().split('\n')
         for (n,ln),v in c.most_common(45): print(v,n,ln,src[ln-1].strip()[:110])
     for n,m,o in parts:
-        k=n+('*' if m else ''); 
+        k=n+('*' if m else '');
         if k not in names: names.append(k)
         a=o.data.attributes.new('grp','INT','FACE'); a.data.foreach_set('value',[names.index(k)]*len(o.data.polygons))
         if n in REST: o.data.transform(TOB@Matrix.Translation(REST[n])@TOB.inverted())
@@ -505,7 +530,7 @@ def model():
     bpy.ops.uv.smart_project(angle_limit=math.radians(64),island_margin=0,area_weight=.3,correct_aspect=True,scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     # people and the cockpit get fewer pixels, hidden faces fewer still, what hangs near the eye more
     isl,uv=islands(me); nrm=np.array([p.normal for p in me.polygons]); print('islands',len(np.unique(isl))); mat=np.array([p.material_index for p in me.polygons]); grp=np.array([d.value for d in me.attributes['grp'].data]); ls=np.array([p.loop_start for p in me.polygons]); lt=np.array([p.loop_total for p in me.polygons]); lf=np.repeat(np.arange(len(ls)),lt); k=np.ones(len(isl)); K={INSIDE:.35,CLOTH:.7,BRASSY:.7,LENS:.8}
-    for i in np.unique(isl): s=isl==i; k[s]=K.get(np.bincount(mat[s]).argmax(),1)*(.6 if nrm[s].mean(0)[2]<-.75 else 1); k[s]*=.02 if names[grp[s][0]]=='glass' else 1.25 if names[grp[s][0]] in('pod','rack','hub','stab','hellfire') else 1
+    for i in np.unique(isl): s=isl==i; k[s]=K.get(np.bincount(mat[s]).argmax(),1)*(.6 if nrm[s].mean(0)[2]<-.75 else 1); k[s]*=.02 if names[grp[s][0]]=='glass' else 1.25 if names[grp[s][0]] in('pod','rack','hub','arms','stab','hellfire') else 1
     me.uv_layers.active.data.foreach_set('uv',(uv*k[lf][:,None]).ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(margin=float(os.environ.get('MG',.001)),margin_method='FRACTION',rotate=True,shape_method='CONCAVE' if HI else 'CONVEX'); bpy.ops.object.mode_set(mode='OBJECT')
     V,N,U,T,_=arrays(o); me.calc_loop_triangles(); P=np.array([t.polygon_index for t in me.loop_triangles]); V=np.array(V)
@@ -543,14 +568,14 @@ def look():
     for p,d_ in zip(o.data.polygons,o.data.attributes['grp'].data):
         if d_.value==gi: p.material_index=k
     L=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); L.data.energy=4; L.data.angle=.02; L.rotation_euler=(math.radians(40),math.radians(15),math.radians(160)); sc.collection.objects.link(L)
-    cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); cam.data.lens=50; sc.collection.objects.link(cam); sc.camera=cam; 
+    cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); cam.data.lens=50; sc.collection.objects.link(cam); sc.camera=cam;
     for i,v in enumerate(sys.argv[5:]):
         a,h,d,*t=map(float,v.split(',')); c=TOB@Vector(t or (0,2,-1.5)); A=math.radians(a); p=c+TOB.to_3x3()@Vector((math.sin(A)*d,h,-math.cos(A)*d)); cam.location=p; cam.rotation_euler=(c-p).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=sys.argv[4]+str(i)+'.png'; bpy.ops.render.render(write_still=True)
 def pack_all():
     from common import pack
     out={}
     for lv in('hi','lo'):
-        d=np.load(f'{WORK}/{lv}.npz'); V,N,U,T,grp=[d[k] for k in('V','N','U','T','grp')]; names=list(d['names']); at_={'hub':HUB,'blade':HUB,'tail':TAIL,'tads':TADS,'yoke':GUN,'cradle':GUN,'barrel':GUN,'stab':STAB,'pnvs':(0,1.66,4.74),**REST}
+        d=np.load(f'{WORK}/{lv}.npz'); V,N,U,T,grp=[d[k] for k in('V','N','U','T','grp')]; names=list(d['names']); at_={'hub':HUB,'arms':HUB,'blade':HUB,'tail':TAIL,'tads':TADS,'yoke':GUN,'cradle':GUN,'barrel':GUN,'stab':STAB,'pnvs':(0,1.66,4.74),**REST}
         for n in names:
             if n[-1]=='*': continue
             k=grp==names.index(n); t=T[k]; u,i=np.unique(t,return_inverse=True); v,m,w,t=V[u],N[u],U[u],i.reshape(-1,3)
