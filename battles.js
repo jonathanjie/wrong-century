@@ -11,7 +11,7 @@
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.8,gunner:.9,low:1.1}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.42], even:{marine:.66,gunner:.78,tank:1.1,apache:1.05,low:1.2}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:280,c:2,w:17,d:7},{u:'hoplite',n:320,c:2,w:17,d:-12,res:1},{u:'hoplite',n:300,c:2,w:17,a:180,d:44}],
@@ -59,7 +59,7 @@ const BATTLES = [
   win:['England keeps its spelling','Harold died in bed at 81, both eyes intact. English never picked up ten thousand French words, so this page is being shown to you in a wordbook that got out of hand.'],
   lose:['William conquers','The tapestry has a strange figure near the end, in green, holding what scholars insist is a crossbow.'] },
 { id:'agincourt', name:'Agincourt', year:'1415', place:'Artois, France', side:'the French', foe:'the English',
-  terrain:'woods', sky:'rain', even:{marine:.92},
+  terrain:'woods', sky:'rain', even:{marine:.92,low:1.15},
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
   allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.66,gunner:.9,tank:.85,low:1.15},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.66,gunner:.9,tank:.85,low:1.25},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.78,gunner:.9},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.78,gunner:.9,low:1.15},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
