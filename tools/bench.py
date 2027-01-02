@@ -98,8 +98,11 @@ def main():
         print("Drawing with:", gpu)
         if re.search("swiftshader|llvmpipe", gpu, re.I):
             print("WARNING: this is software drawing, so the numbers below say nothing about a real GPU")
-        for battle, kit, what, name in [("thermopylae", "marine", "look", "Thermopylae, crowd"), ("thermopylae", "marine", "fight", "Thermopylae, blasts"), ("borodino", "marine", "fight", "Borodino, blasts"), ("cannae", "apache", "fight", "Cannae, Apache"),
-                                          ("constantinople", "marine", "fight", "Constantinople, blasts"), ("bunkerhill", "marine", "fight", "Bunker Hill, blasts"), ("fredericksburg", "marine", "fight", "Fredericksburg, blasts"), ("shiroyama", "tank", "fight", "Shiroyama, tank")]:
+        scenes = [("thermopylae", "marine", "look", "Thermopylae, crowd"), ("thermopylae", "marine", "fight", "Thermopylae, blasts"), ("borodino", "marine", "fight", "Borodino, blasts"), ("cannae", "apache", "fight", "Cannae, Apache"),
+                  ("constantinople", "marine", "fight", "Constantinople, blasts"), ("bunkerhill", "marine", "fight", "Bunker Hill, blasts"), ("fredericksburg", "marine", "fight", "Fredericksburg, blasts"), ("shiroyama", "tank", "fight", "Shiroyama, tank")]
+        if "SCENES" in os.environ:  # for example SCENES="hastings:tank:look cannae:marine:fight"
+            scenes = [(b, k, w, f"{b}, {k} {w}") for b, k, w in (s.split(":") for s in os.environ["SCENES"].split())]
+        for battle, kit, what, name in scenes:
             battle = page.evaluate("id=>BATTLES.findIndex(b=>(b.id||b.name)===id)", battle)
             if battle < 0:
                 continue
