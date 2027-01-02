@@ -14,9 +14,9 @@ const offField=(x,z)=>T.kind==='pass'?Math.abs(z)>256:x*x+z*z>248*248||T.L?.seaY
 const spaceOf=d=>d.gun?9:d.h>4?8:d.h>2.3?2.3:1.25;
 // Turns the lines of battles.js into companies: {u,side,n,w,gap,x,z,hd,W}. W is the wave they belong to.
 function orders(b){
-  const big=b.custom?1:Math.min({marine:1,gunner:1.06,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2)*(b.even?.[kitId]||1)*(gfx==='low'&&b.even?.low||1),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
+  const big=b.custom?1:Math.min({marine:1,gunner:1.06,sniper:.9,tank:1.05,apache:1.25}[kitId],{pass:1,woods:1.1}[b.terrain]||2)*(b.even?.[kitId]||1)*(gfx==='low'&&b.even?.low||1),all=[...b.allies.map(e=>[e,0]),...b.waves.map(e=>[e,1])],beast=e=>UNITS[e.u].h>4||!!UNITS[e.u].gun,Q=LANDS[b.terrain];
   let q=b.custom?1:SHARE(),sum=0; for(const[e,side]of all) sum+=e.n*(beast(e)?1:q*(side?big:1)); if(sum>HOST()) q*=HOST()/sum;
-  const out=[],waves=[],used={},more=b.custom?0:({marine:.12,gunner:.25,tank:.5,apache:.9}[kitId]*(b.whip&&kitId==='gunner'?1.5:1)+(1-SHARE())*1.1)*({pass:{tank:2.7,apache:1.9},woods:{tank:2,apache:1.9}}[b.terrain]?.[kitId]||(b.terrain==='pass'||b.terrain==='woods'?1.3:1));
+  const out=[],waves=[],used={},more=b.custom?0:({marine:.12,gunner:.25,sniper:.06,tank:.5,apache:.9}[kitId]*(b.whip&&kitId==='gunner'?1.5:1)+(1-SHARE())*1.1)*({pass:{tank:2.7,apache:1.9},woods:{tank:2,apache:1.9}}[b.terrain]?.[kitId]||(b.terrain==='pass'||b.terrain==='woods'?1.3:1));
   // Battles from the builder only say how many. They are drawn up in companies of about 130, in as many lines as it takes, each group behind the last.
   const plain=(e,side,n,d,gap,W)=>{ const a=(e.a||0)*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),room=Q?Q.room[side]:b.terrain==='pass'?44:b.terrain==='woods'?96:210,key=side+':'+Math.round((e.a||0)/15),back=side?1:-1,w=Math.min(e.w||34,Math.floor(room/gap)-1,Math.max(6,Math.round(Math.sqrt(n*4)))),per=Math.min(n,Math.max(w*4,130)),fit=Math.max(1,Math.floor((room+5)/((w-1)*gap+5)));
     let D=e.d??Q?.at.ally??(b.terrain==='hill'?-6:b.advance?2:6),left=n; if(used[key]!==undefined) D=side?Math.max(D,used[key]):Math.min(D,used[key]); while(left>0){ const c=Math.min(fit,Math.max(1,Math.round(left/per))),m=Math.min(left,c*per*1.35); let k=Math.round(m); left-=k; if(left<w*2){ k+=left; left=0; } const rows=Math.ceil(k/c/w); for(let i=0;i<c;i++){ const o=Math.round(k/(c-i)); k-=o; const l=(i-(c-1)/2)*((w-1)*gap+5); out.push({u:e.u,side,n:o,w,gap,x:sa*D+ca*l,z:ca*D-sa*l,hd:a+(side?Math.PI:0),W,res:!side&&out.some(q=>!q.side)&&D<(e.d??6)-8}); } D+=back*(rows*gap*1.15+9); } used[key]=D; };
@@ -168,7 +168,7 @@ function seek(s){ const g=s.g,in_=g&&g.on&&s.row>=0; if(!in_||s.row===0||g.near<
 function think(s){
   const d=s.d,A=army[s.side],g=s.g,ranked=g&&g.on&&s.row>=0,best=seek(s);
   s.tg=best; s.td=best?Math.hypot(best.x-s.x,best.z-s.z):99; s.tp=false;
-  if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes*(e>25?STANCE.seen():1)&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
+  if(K.hush){ if(s.side) SNIPER.target(s); } else if(s.side&&P.alive&&mode==='play'){ const e=Math.hypot(P.x-s.x,P.z-s.z)*(d.rng?.85:1.15); s.pd=e; if(e<s.td&&(g&&g.on&&!g.free&&e>25?false:d.rng&&e>6?s.seed<eyes*(e>25?STANCE.seen():1)&&d.rng.k!=='shell'||d.rng?.k==="shell"&&s.seed<.12:e<60&&playerBody())){ s.tp=true; s.td=e; } }
   // nerve
   const crowd=s.fr+s.fl; if(s.far) s.nv-=ranked?.12*g.run*(1.15-s.disc):0; else if(crowd>1) s.nv-=.2*(s.fl/crowd)*(1.15-s.disc); // panic spreads
   if(boss&&s.side&&live(boss)&&Math.hypot(boss.x-s.x,boss.z-s.z)<22) s.nv+=.05;
@@ -205,6 +205,7 @@ function stepFar(s,i){
   else if(q&&(s.st==='adv'||ranked)){ face=Math.atan2(dx,dz); const stop=reach*.8; if(d.rng&&!ranked&&dd<d.rng.d&&dd>11&&!(s.blind>time)&&!(s.side===0&&army[0].charge)){} else if(dd>stop){ const v=Math.min(spd*(dd<18?1.2:.8),.5+(dd-stop)*2); vx=dx/dd*v; vz=dz/dd*v; }
     if(dd<4) room(s,i); vx+=RX*2.2; vz+=RZ*2.2; RX=RZ=0; }
   else if(s.st==='hold'){ const a=s.hx-s.x,b=s.hz-s.z,l=Math.hypot(a,b); if(l>1.5){ vx=a/l*spd*.6; vz=b/l*spd*.6; face=Math.atan2(vx,vz); } }
+  const go=KEY.bend(s); if(go){ const x=go.x-s.x,z=go.z-s.z,l=Math.hypot(x,z)||1; vx=x/l*go.v; vz=z/l*go.v; if(go.v) face=Math.atan2(x,z); s.set=false; }
   if(s.veer){ face=s.veer.a; const v=d.spd*.95; vx=Math.sin(s.yaw)*v; vz=Math.cos(s.yaw)*v; if((s.veer.t-=e)<0) s.veer=null; } if(s.rear>0) s.rear-=e;
   if(s.flinch>.45){ vx*=.15; vz*=.15; }
   // blows

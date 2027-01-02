@@ -221,13 +221,13 @@ const LIGHT=(()=>{
     if (!q || !ready) return;
     const eye=mode==='play' && K.eye, c=mode==='menu' ? P : camera.position;
     const sx=mode==='play' ? Math.sin(P.yaw) : 0, sz=mode==='play' ? Math.cos(P.yaw) : 0;
-    const lead=eye ? 8.5 : 10, x=c.x+sx*lead, z=c.z+sz*lead;
+    const lead=SNIPER.focus(eye ? 8.5 : 10), x=c.x+sx*lead, z=c.z+sz*lead;
     const height=kitId==='apache' && !eye ? Math.max(0,(P.y-H(P.x,P.z))*.5) : .8;
     const close=eye || (mode!=='play' && kitId!=='apache');
-    aimAt(L[0],x,H(x,z)+height,z,close ? 13 : 24);
+    aimAt(L[0],x,H(x,z)+height,z,close && SNIPER.zoom()===1 ? 13 : 24);
     const interval=stage===0 ? 1 : stage>2 ? 3 : 2;
     if (fr%interval===0 || L[1].fresh) {
-      const X=c.x+sx*30,Z=c.z+sz*30;
+      const far=SNIPER.focus(30), X=c.x+sx*far,Z=c.z+sz*far; // through the scope both maps lie where he looks
       aimAt(L[1],X,H(X,Z),Z,54);
       L[1].due=true;
     }
@@ -237,7 +237,7 @@ const LIGHT=(()=>{
   const mY=new THREE.Matrix4(),mZ=new THREE.Matrix4(),body={};
   function you(k) {
     if (!body[k]) {
-      const geo=marineGeo(k==='gunner');
+      const geo=k==='sniper'?SNIPER.figure():marineGeo(k==='gunner');
       geo.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array([0,.28,0,.06]),4));
       geo.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array([0,.6]),2));
       const mesh=body[k]=new THREE.InstancedMesh(geo,crowdMat,1);
@@ -289,8 +289,9 @@ const LIGHT=(()=>{
 
     camera.getWorldPosition(pc);
     camera.getWorldDirection(gunDirection);
-    pc.addScaledVector(gunDirection,.42);
-    aimAt(L[2],pc.x,pc.y-.1,pc.z,.62,true);
+    const long=kitId==='sniper'; // the long rifle needs a wider map
+    pc.addScaledVector(gunDirection,long?.5:.42);
+    aimAt(L[2],pc.x,pc.y-.1,pc.z,long?.95:.62,true);
     // Borrow the already positioned weapon without reparenting it away
     // from the eye camera, or drawing the entire battlefield a third time.
     gunScene.children.push(gun);
@@ -328,8 +329,8 @@ const LIGHT=(()=>{
 
   /* ---------- eyes ---------- */
   // The mean light of the picture, in one dot, drifting slowly: the film pass opens or closes by it.
-  let mRT=null,mQ=null; function meter(r,rb){ if(!mRT){ mRT=new THREE.RenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); mQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,transparent:true,uniforms:{t:{value:null},a:{value:1}},vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',fragmentShader:`uniform sampler2D t; uniform float a; void main(){ float s=0.,w=0.; for(int i=0;i<64;i++){ vec2 p=(vec2(mod(float(i),8.),floor(float(i)/8.))+.5)/8.; float k=1.2-length(p-.5); s+=k*log2(clamp(dot(textureLod(t,p,0.).rgb,vec3(.3,.59,.11)),.004,3.)); w+=k; } gl_FragColor=vec4(vec3(s/w),a); }`})); }
-    const u=mQ.material.uniforms; u.t.value=rb.texture; u.a.value=first?1:clamp(dtL*.9,.004,.2); first=false; const c=r.autoClear; r.autoClear=false; r.setRenderTarget(mRT); mQ.render(r); r.autoClear=c; return mRT.texture; }
+  let mRT=null,mQ=null; function meter(r,rb){ if(!mRT){ mRT=new THREE.RenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); mQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,transparent:true,uniforms:{t:{value:null},a:{value:1},v:{value:new THREE.Vector2(1,1)}},vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',fragmentShader:`uniform sampler2D t; uniform float a; uniform vec2 v; void main(){ float s=0.,w=0.; for(int i=0;i<64;i++){ vec2 p=(vec2(mod(float(i),8.),floor(float(i)/8.))+.5)/8.; float k=1.2-length(p-.5); s+=k*log2(clamp(dot(textureLod(t,(p-.5)*v+.5,0.).rgb,vec3(.3,.59,.11)),.004,3.)); w+=k; } gl_FragColor=vec4(vec3(s/w),a); }`})); }
+    const u=mQ.material.uniforms; u.t.value=rb.texture; SNIPER.window(u.v.value); /* a scope shows the eye only its own round picture */ u.a.value=first?1:clamp(dtL*.9,.004,.2); first=false; const c=r.autoClear; r.autoClear=false; r.setRenderTarget(mRT); mQ.render(r); r.autoClear=c; return mRT.texture; }
   let first=true,dtL=.016;
 
   /* ---------- every picture ---------- */

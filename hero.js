@@ -3,7 +3,7 @@
 // He breathes, shifts his weight, looks about and blinks. He has a soft key and a rim of light of his own, painted into the sky he reflects,
 // so no lamp is added to the scene and nothing else changes colour.
 const HERO=(()=>{
-  const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+  const KIT={marine:1,gunner:1}, AS={sniper:'marine'}, who=()=>AS[kitId]||kitId, /* the sniper has no model of his own yet: until he does, the marine stands in for him */ men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
   // The field material places instanced soldiers itself. Here the native material
   // applies both the skeleton and the eyelid morph before lighting the skin.
   // On low he is printed like everything else there: see CustomToneMapping in look.js.
@@ -83,15 +83,15 @@ const HERO=(()=>{
   return { men,want:1.35,eye:[0,0],lid:.065,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
     // Called for every picture.
     step(dt){
-      const on=mode==='menu'&&KIT[kitId];
-      for(const k in men) if(men[k].G) men[k].G.visible=!!on&&k===kitId;
+      const k0=who(),on=mode==='menu'&&KIT[k0];
+      for(const k in men) if(men[k].G) men[k].G.visible=!!on&&k===k0;
       if(!on) return;
-      if(!men[kitId]&&seen<pend&&performance.now()<6000) return; // the field comes first
-      load(kitId);
-      const h=men[kitId];
+      if(!men[k0]&&seen<pend&&performance.now()<6000) return; // the field comes first
+      load(k0);
+      const h=men[k0];
       if(!h.G) return;
       if(!h.G.parent) scene.add(h.G);
-      const key=battle.sky+gfx+kitId+P.yaw+EXPO+GPU.direct;
+      const key=battle.sky+gfx+k0+P.yaw+EXPO+GPU.direct;
       if(lit!==key){ light(h); lit=key; }
       h.G.position.set(P.x,P.y,P.z);
       h.G.rotation.y=P.yaw+MENU.spin;

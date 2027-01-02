@@ -225,12 +225,12 @@ const HORDE=(()=>{
   function pass(dry){
     if(!dry){
       ANIM.begin();
-      if(typeof KEY!=='undefined') KEY.begin();
+      KEY.begin();
       turn++;
     }
     const c=camera.position,cx=c.x,cy=c.y,cz=c.z;
     for(const k in crew) crew[k].n.fill(0);
-    const rim=RIM(),magnification=typeof SNIPER==='undefined'?1:SNIPER.zoom();
+    const rim=RIM(),magnification=SNIPER.zoom();
     const halfFov=Math.tan(camera.fov*PI/360);
     const zoom=magnification>1?1/magnification:Math.min(1,halfFov/.7);
     const R1=rim[0]*PERF.near.k*magnification,R2=rim[1]*PERF.mid.k*magnification;
@@ -275,7 +275,7 @@ const HORDE=(()=>{
       s.dSeen=turn; s.dLv=level;
       man(D,o,s,s.dRow,s.y,group.k);
       if(!CROWD.gpu) CROWD.place(i,group.k,off);
-      if(s.key&&!off&&!(s.rag>=0)&&typeof KEY!=='undefined') KEY.dress(s,s.dRow,CROWD.matrix(o),0);
+      if(s.key&&!off&&!(s.rag>=0)) KEY.dress(s,s.dRow,CROWD.matrix(o));
       if(s.std&&group.std>=0&&!off){
         const flag=N+flags;
         if(flag>=CROWD.MAX) continue;
@@ -323,7 +323,7 @@ const HORDE=(()=>{
     midK=pull(midK,budget[1]*PERF.ease/light);
     PERF.rings(types);
     if(dry) return;
-    if(typeof KEY!=='undefined') KEY.end();
+    KEY.end();
     ANIM.end();
     CROWD.send(N+flags);
   }
@@ -334,6 +334,6 @@ const HORDE=(()=>{
     if(row<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
     D[o]=s.x; D[o+1]=y; D[o+2]=s.z; D[o+3]=s.lib?1:s.sc; D[o+4]=s.yaw; D[o+5]=s.pitch; D[o+6]=s.roll; D[o+13]=row; if(row>=0) return;
     if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; D[o+8]=p[0]; D[o+9]=p[1]*f; D[o+10]=p[2]*f; D[o+11]=p[3]*f; D[o+12]=p[4]*f; } else { D[o+8]=s.ph; D[o+9]=s.stride; D[o+10]=Math.sin(s.atk*PI); D[o+11]=s.cr+.02*Math.sin(time*1.7+s.seed*9); D[o+12]=s.fear; } }
-  return {draw,load,enlist,light,caster,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
+  return {draw,load,enlist,light,caster,bearers,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
 })();
 function crowdDraw(){ HORDE.draw(); }

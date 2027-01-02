@@ -74,6 +74,7 @@ function viewMaterial(){
 function dressGun(){
   const sides=vm.marine.geometry.userData.side,material=viewMaterial();
   for(const k in vm){
+    if(k==='sniper'){ SNIPER.dress(vm[k],material); continue; }
     const g=vm[k],arms=pickLeft(g.geometry),o=VM[k]={kick:new THREE.Group()};
     resetGun(o);
     g.geometry=arms.rest;
@@ -130,6 +131,7 @@ function reloadCarbine(g,o,u){
 }
 
 function gunPose(g,v,dt){
+  if(kitId==='sniper') return SNIPER.pose(g,v,dt);
   const o=VM[kitId],aim=P.ads,mg=kitId==='gunner';
   // gunner.js owns both of the gunner's reload clocks and all their hand poses.
   const u=!mg&&P.rel>0?clamp(1-P.rel/K.p.rel,0,1):1;
@@ -190,6 +192,7 @@ function gunPose(g,v,dt){
 // Cross each carbine contact on the same clock as the hand. Pausing or
 // interrupting a reload leaves no future clicks scheduled on the sound bus.
 function reloadSound(remaining,dt){
+  if(kitId==='sniper') return SNIPER.reloadSnd(remaining,dt);
   const before=1-remaining/K.p.rel, after=before+dt/K.p.rel;
   const crossed=at=>before<at && after>=at;
   if(crossed(.17)) Snd.mechanism('latch',0,3200,.22,.03);
@@ -204,9 +207,9 @@ function reloadSound(remaining,dt){
 
 /* ---------- brass and the dropped magazine ---------- */
 const CN=44,brass=new THREE.InstancedMesh(new THREE.CylinderGeometry(.0042,.0048,.044,9),new THREE.MeshStandardMaterial({color:0xa87f3a,metalness:1,roughness:.34,envMapIntensity:1}),CN); brass.frustumCulled=false; brass.castShadow=false; scene.add(brass); const cases=Array.from({length:CN},()=>({l:0})); let cI=0;
-function throwCase(p,vx,vy,vz){ const c=cases[cI]; cI=(cI+1)%CN; Object.assign(c,{x:p.x,y:p.y,z:p.z,vx,vy,vz,l:7,a:rnd(6.3),b:rnd(6.3),wa:rnd(-28,28),wb:rnd(-22,22),n:0}); }
+function throwCase(p,vx,vy,vz,k=1){ const c=cases[cI]; cI=(cI+1)%CN; Object.assign(c,{x:p.x,y:p.y,z:p.z,vx,vy,vz,l:7,a:rnd(6.3),b:rnd(6.3),wa:rnd(-28,28),wb:rnd(-22,22),n:0,k}); }
 let magD=null; function dropMag(m){ if(!magD){ magD=new THREE.Mesh(m.geometry.clone().translate(0,.09,.06),m.material); scene.add(magD); } m.getWorldPosition(magD.position); const e=V(0,-.09,.06).applyMatrix4(vm[kitId].matrixWorld); magD.position.copy(e); m.getWorldQuaternion(magD.quaternion); magD.visible=true; magD.userData={vy:-.4,vx:P.vx,vz:P.vz,w:rnd(2,5),l:25}; }
-function stepBrass(dt){ let n=0; for(const c of cases){ if(c.l<=0) continue; c.l-=dt; if(c.n<4){ c.vy-=9.8*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.z+=c.vz*dt; c.a+=c.wa*dt; c.b+=c.wb*dt; const g=H(c.x,c.z)+.008; if(c.y<g){ c.y=g; if(c.n===0&&Math.random()<.5) Snd.brass(c.x,c.z); c.n++; c.vy*=-.32; c.vx*=.45; c.vz*=.45; c.wa*=.4; c.wb*=.4; if(c.n>3||Math.abs(c.vy)<.3){ c.n=4; c.a=Math.PI/2; } } } tmpE.set(c.a,c.b,0); q4.setFromEuler(tmpE); m4.compose(tv.set(c.x,c.y,c.z),q4,ts.set(1,1,1)); brass.setMatrixAt(n++,m4); } GPU.instances(brass,n);
+function stepBrass(dt){ let n=0; for(const c of cases){ if(c.l<=0) continue; c.l-=dt; if(c.n<4){ c.vy-=9.8*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.z+=c.vz*dt; c.a+=c.wa*dt; c.b+=c.wb*dt; const g=H(c.x,c.z)+.008; if(c.y<g){ c.y=g; if(c.n===0&&Math.random()<.5) Snd.brass(c.x,c.z); c.n++; c.vy*=-.32; c.vx*=.45; c.vz*=.45; c.wa*=.4; c.wb*=.4; if(c.n>3||Math.abs(c.vy)<.3){ c.n=4; c.a=Math.PI/2; } } } tmpE.set(c.a,c.b,0); q4.setFromEuler(tmpE); m4.compose(tv.set(c.x,c.y,c.z),q4,ts.set(c.k,c.k,c.k)); brass.setMatrixAt(n++,m4); } GPU.instances(brass,n);
   if(magD&&magD.visible){ const u=magD.userData,p=magD.position,g=H(p.x,p.z)+.03; if((u.l-=dt)<0) magD.visible=false; if(p.y>g){ u.vy-=9.8*dt; p.y+=u.vy*dt; p.x+=u.vx*dt; p.z+=u.vz*dt; magD.rotateX(u.w*dt); if(p.y<=g){ p.y=g; magD.rotation.set(0,rnd(6),Math.PI/2); Snd.noise(0,.05,900,300,.12,'bandpass',2); } } } }
 const tmpE=new THREE.Euler();
 

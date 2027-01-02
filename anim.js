@@ -453,7 +453,7 @@ const ANIM=(()=>{
       A.g=null;
     }
     // men watch whatever frightens them
-    let lk=0; if(P&&P.alive&&mode==='play'&&s.side&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
+    let lk=0; if(s.peer>time&&s.st!=='dead'&&s.st!=='hurt'&&!A.atk) lk=1.15*Math.sin(time*1.9+s.seed*40); /* where did that come from? */ else if(P&&P.alive&&mode==='play'&&(!K.hush||SNIPER.found)&&s.side&&d<40&&!A.atk&&s.st!=='hurt'&&s.st!=='flee'&&s.st!=='dead'&&(s.seed*23%1<.7||s.st==='balk')){ lk=((Math.atan2(P.x-s.x,P.z-s.z)-s.yaw+Math.PI)%PI2+PI2)%PI2-Math.PI; lk=Math.abs(lk)>2?0:clamp(lk,-1,1); } else if(s.st==='flee'&&s.seed>.5) lk=Math.sin(time*1.1+s.seed*50)>.8?(s.seed>.75?1.1:-1.1):0; A.look+=(lk-A.look)*(dt<0?1:1-Math.exp(-dt*5));
     pose(k,A,out,o);
   }
 
@@ -528,5 +528,5 @@ const ANIM=(()=>{
     row.array[0]=10+playerRow;
     row.needsUpdate=true;
   }
-  return {rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
+  return {rate,row,own:(s,r)=>r>=NEAR&&r===NEAR+s.prow&&holder[s.prow]===s,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
 })();
