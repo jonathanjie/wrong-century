@@ -48,7 +48,7 @@ const MORALE=(()=>{
   const SHOCK={
     rout:{n:.1,r:75,line:1.25,better:1.1,men:.12},// friends run: worse when they stood next to you (line), and when they were thought steadier (better)
     cheer:{n:.045,r:80},                     // enemies run
-    charge:{n:.07,r:28},                     // horse at the gallop, this far off
+    charge:{n:.07,r:28,again:20},            // horse at the gallop, this far off; the same troop frightens again only after so many seconds
     column:{n:.03,r:38,ranks:7},             // a deep, whole, fresh body comes up
     blast:.035,                              // part of a very near blast that stays for good
     unseen:.35,                              // share of it all when a hill is in the way: they hear, and guess
@@ -115,10 +115,10 @@ const MORALE=(()=>{
     add('leonidas','hoplite',{n:'Spartan king',...foot,s:{crest:0xf2eee2}}); add('hopcaptain','hoplite',{n:'Thespian captain',...foot,s:{kit:'thespian',crest:0x23201e,skirt:0xe4dcc6,cape:0x3a4a63,sc:0x2b2b2e}});
     add('psatrap','immortal',{n:'Persian prince',...foot,s:{body:0x5a2a72,sleeve:0xd7a82f,skirt:0x5a2a72,cape:0x5a2a72}});
     add('consul','pcommander',{n:'Roman consul',horse:0x8a7a68,cloth:0x8f1f1c,s:{skirt:0xe9e2d0,cape:0x9c1f1a,crest:0x9c1f1a,flag:0x9c1f1a}}); add('pcaptain','pcommander',{n:'Carthaginian general',horse:0x3a2a20,cloth:0x5d2c83,s:{skirt:0xf0e8d6,cape:0x3a2450,crest:0x1c1a1a}});
-    add('harold','huscarl',{n:'King of the English',...foot,s:{hc:0xe0b63c,cape:0x9c1f1a,sc:0x9c1f1a}}); add('thegn','huscarl',{n:'English earl',...foot,s:{hc:0xc9a24a,cape:0x2e5c3c}});
+    add('harold','huscarl',{n:'King of the English',...foot,s:{hc:0xa07c34,cape:0x9c1f1a,sc:0x9c1f1a}}); add('thegn','huscarl',{n:'English earl',...foot,s:{hc:0x8f7436,cape:0x2e5c3c}});
     add('normlord','knight',{n:'Norman lord',horse:0xb9ad9a,s:{flag:0xe9e2d0,cape:0x2f5f9a}});
-    add('constable','manatarms',{n:'French commander',...foot,s:{hc:0xd8c27a,cape:0x2746a0}}); add('york','english',{n:'English duke',...foot,s:{hc:0xd8c27a,cape:0xc22f2b}});
-    add('giustiniani','genoese',{n:'Genoese captain',...foot,s:{hc:0xe0b63c,cape:0x9c1f1a,skirt:0xe9e2d0}}); add('basileus','byzantine',{n:'Emperor of the Romans',...foot,s:{hc:0xe0b63c,cape:0x5c1f4e,body:0x5c1f4e,sleeve:0x5c1f4e,skirt:0x5c1f4e,sc:0x5c1f4e}});
+    add('constable','manatarms',{n:'French commander',...foot,s:{hc:0x9c8648,cape:0x2746a0}}); add('york','english',{n:'English duke',...foot,s:{hc:0x9c8648,cape:0xc22f2b}});
+    add('giustiniani','genoese',{n:'Genoese captain',...foot,s:{hc:0xa07c34,cape:0x9c1f1a,skirt:0xe9e2d0}}); add('basileus','byzantine',{n:'Emperor of the Romans',...foot,s:{hc:0xa07c34,cape:0x5c1f4e,body:0x5c1f4e,sleeve:0x5c1f4e,skirt:0x5c1f4e,sc:0x5c1f4e}});
     add('pasha','sipahi',{n:'Ottoman pasha',s:{cape:0x2f5f4a,flag:0x8a2a22}});
     const blade={rng:undefined,atk:.7,def:.6},walk={horse:undefined,cloth:undefined,h:1.9,r:.42,spd:3.3,reach:1.72}; // officers on foot with a sword
     add('prescott','colonist',{n:'Colonial colonel',...blade,s:{body:0xe8dfc6,sleeve:0xe8dfc6,skirt:0xe8dfc6,sl:.42,weapon:'sword',gun:'sabre'}}); add('stark','colonist',{n:'New Hampshire colonel',...blade,s:{body:0x3f5138,sleeve:0x3f5138,skirt:0x3f5138,sl:.36,weapon:'sword',gun:'sabre'}}); // Prescott is said to have worn a loose linen coat; Stark's green is a guess
@@ -142,7 +142,7 @@ const MORALE=(()=>{
   // Called once the companies stand, before anything is drawn.
   function muster(){ LD=[]; news=[]; beasts=[]; t1=t2=0; mark=null; const key=LEAD[battle.id]?battle.id:'any',B=LEAD[key],day=DAY[battle.id]||{};
     AR=[B.us,B.them].map(a=>({bound:a.bound,next:a.next,heirs:0,due:0,from:null}));
-    for(const g of GR){ const[a,b]=day[g.side?'them':'us']||[0,1]; g.kind=graded(g.d); g.disc=clamp(g.d.disc+a,.1,1); g.scare=g.grief=g.heart=g.bleed=g.tire=g.fought=g.saw=g.aura=g.wav=0; g.m0=g.left; g.met=null; for(const s of g.all){ s.disc+=a; s.top=s.nv=b*rnd(.96,1); } }
+    for(const g of GR){ const[a,b]=day[g.side?'them':'us']||[0,1]; g.kind=graded(g.d); g.disc=clamp(g.d.disc+a,.1,1); g.scare=g.grief=g.heart=g.bleed=g.tire=g.fought=g.saw=g.aura=g.wav=0; g.m0=g.left; g.met=new Map(); for(const s of g.all){ s.disc+=a; s.top=s.nv=b*rnd(.96,1); } }
     if(boss) enrol(boss,{n:boss.boss},1,boss.bg);
     for(const[side,A]of[[0,B.us],[1,B.them]]) for(const m of A.men) raise(m,side);
     if(!LD.some(l=>!l.side&&!l.sub)) heir(0,0,0,1); }
@@ -190,7 +190,7 @@ const MORALE=(()=>{
     g.scare=ebb(g.scare,dt,SHOCK.scareT/K.heal); g.heart=ebb(g.heart,dt,SHOCK.heartT); g.grief=ebb(g.grief,dt,FALL.fade/K.heal); g.saw=ebb(g.saw,dt,60);
     for(const f of HOT[1-g.side]){ const ex=f.x-cx,ez=f.z-cz,d2=ex*ex+ez*ez; if(d2>6400) continue; const e=boxGap(g,f.x,f.z); if(e<PRESS.oddsR) them+=f.left; const c=Math.cos(f.hd-g.hd),size=Math.min(1,f.left/40),ahead=ex*fx+ez*fz>g.dep/2+.5;
       if(f.con&&e<4&&(f!==q||c>-.25&&!ahead)){ if(c>.5&&!ahead) rear=Math.max(rear,size); else if(c>-.5) flank+=size; else front=true; } else if(e<PRESS.threatR&&f.v>.4&&c>-.4&&!ahead) threat=Math.max(threat,size*(1-e/PRESS.threatR));
-      if(!f.con&&e<30&&f!==g.met){ if(f.ride&&f.v>4&&e<SHOCK.charge.r&&Math.cos(Math.atan2(cx-f.x,cz-f.z)-f.hd)>.6){ g.met=f; jolt(g,SHOCK.charge.n*(1.3-g.disc)*(ahead?1:1.6)*(g.ride?.5:1)); } } if(!f.ride&&!f.fought&&e<SHOCK.column.r&&f.left/f.files.length>=SHOCK.column.ranks&&f.left>f.n*.85&&g.fought>8&&!(g.cols||(g.cols=new Set())).has(f)){ g.cols.add(f); jolt(g,SHOCK.column.n*(1.3-g.disc)); } }
+      if(!f.con&&e<30&&!(time-g.met.get(f)<SHOCK.charge.again)){ if(f.ride&&f.v>4&&e<SHOCK.charge.r&&Math.cos(Math.atan2(cx-f.x,cz-f.z)-f.hd)>.6){ g.met.set(f,time); jolt(g,SHOCK.charge.n*(1.3-g.disc)*(ahead?1:1.6)*(g.ride?.5:1)); } } if(!f.ride&&!f.fought&&e<SHOCK.column.r&&f.left/f.files.length>=SHOCK.column.ranks&&f.left>f.n*.85&&g.fought>8&&!(g.cols||(g.cols=new Set())).has(f)){ g.cols.add(f); jolt(g,SHOCK.column.n*(1.3-g.disc)); } }
     for(const o of HOT[g.side]){ if(o===g) continue; const ex=o.x-Math.sin(o.hd)*o.dep/2-cx,ez=o.z-Math.cos(o.hd)*o.dep/2-cz,a=ex*fx+ez*fz,b=ex*fz-ez*fx,l=Math.abs(b); if(l>70||Math.abs(a)>50) continue; if(l<45&&Math.abs(a)<40) us+=o.left; if(o.wav>.4) continue; if(Math.abs(a)<12&&l-o.hw-g.hw<14) beside|=b>0?1:2; else if(a<-6&&l<g.hw+o.hw) behind=1; }
     flank=Math.min(1.3,flank); p+=Math.max(rear*PRESS.rear,flank*PRESS.flank)+.35*Math.min(rear*PRESS.rear,flank*PRESS.flank)+(rear&&front?PRESS.ring:0); g.hemmed=rear>0||flank>0; if(!rear&&!flank) p+=threat*PRESS.threat;
     // losses in the last seconds; and whether it could hit back
