@@ -24,15 +24,19 @@ const HERO=(()=>{
   const pic=(f,srgb,most)=>new Promise((ok,no)=>new THREE.TextureLoader().load('assets/'+f,t=>{ if(t.image.width>most){ const c=document.createElement('canvas'); c.width=c.height=most; c.getContext('2d').drawImage(t.image,0,0,most,most); t.image=c; } if(srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; ok(t); },undefined,no));
   function load(kit){ if(men[kit]) return; men[kit]={wait:1}; const a=small()?1024:2048,h=small()?512:1024,names=['c','n','r','hc','hn','hr']; Promise.all([load1(kit),...names.map(n=>pic('hero_'+kit+'_'+n+'.webp',n==='c'||n==='hc',n[0]==='h'&&n.length>1?h:a))]).then(([D,...t])=>{ const tex={}; names.forEach((n,i)=>tex[n]=t[i]); delete window.HEROES[kit]; build(kit,D,tex); lit=''; },()=>{ men[kit]={bad:1}; }); }
   // ---- light: the battle's own sky, with a soft key on his face and a rim behind him, as strong as this sky needs
+  // the picture keeps the size of the battle's own (128 x 64): three.js r147 blurs another size into a buffer that does not fit, and he goes black
   function light(h){ const raw=skyRaw;
-    const W=256,H2=128,f=new Float32Array(W*H2*4),yaw=P.yaw,s=SKIES[battle.sky],D=sunL.userData.d,dir=(a,e)=>V(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),face=dir(yaw+.2,.05);
+    const W=128,H2=64,f=new Float32Array(W*H2*4),yaw=P.yaw,s=SKIES[battle.sky],D=sunL.userData.d,dir=(a,e)=>V(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),face=dir(yaw+.25,.05);
     const L=(r,g,b)=>.3*r+.59*g+.11*b; let E=0; // light that the sky alone throws on the face
     const dirAt=(x,y,W,H2)=>{ const a=(x+.5)/W*6.28318,e=((y+.5)/H2-.5)*Math.PI; return [-Math.cos(a)*Math.cos(e),Math.sin(e),-Math.sin(a)*Math.cos(e)]; }; // the way three.js reads such a picture
     for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const d=dirAt(x,y,128,64),c=d[0]*face.x+d[1]*face.y+d[2]*face.z; if(c>0){ const o=(y*128+x)*4; E+=c*Math.cos(((y+.5)/64-.5)*Math.PI)*L(raw[o],raw[o+1],raw[o+2]); } } E*=(6.28318/128)*(Math.PI/64)/Math.PI;
-    const sc=sunL.color,sun=Math.max(0,D.dot(face))*sunL.intensity*L(sc.r,sc.g,sc.b), want=HERO.want/EXPO, need=Math.max(want*.6,want-E-sun), tone=Math.min(1,want*1.35/Math.max(1e-3,need+E+sun));
+    // his face gets a set amount of light in every battle: what sky and sun leave open comes from a broad key beside the camera and a fill on the other cheek
+    const sc=sunL.color,sun=Math.max(0,D.dot(face))*sunL.intensity*L(sc.r,sc.g,sc.b), want=HERO.want/EXPO, need=Math.max(want*.45,want-E-sun), tone=Math.min(1,Math.pow(want*1.5/(need+E+sun),.75));
     const rt=Math.sqrt(tone),warm=new THREE.Color(1,.93,.84).lerp(sc,.25),cool=scene.fog.color.clone(); { const q=Math.max(cool.r,cool.g,cool.b,1e-3); cool.multiplyScalar(1/q).lerp(new THREE.Color(.86,.93,1),.5); }
-    const lamps=[[dir(yaw+.95,.62),.50,need*9.5,warm],[dir(yaw-.95,.15),.55,need*1.3,cool],[dir(yaw+.25+2.35,.42),.30,want*11/rt,cool],[dir(yaw+.25-2.25,.5),.26,want*13/rt,cool]];
-    for(let y=0;y<H2;y++) for(let x=0;x<W;x++){ const o=(y*W+x)*4,q=((y>>1)*128+(x>>1))*4,d=dirAt(x,y,W,H2); let r=raw[q],g=raw[q+1],b=raw[q+2]; for(const[l,w,i,c]of lamps){ const a=Math.acos(Math.min(1,d[0]*l.x+d[1]*l.y+d[2]*l.z)),k=i*(1-THREE.MathUtils.smoothstep(a,w*.55,w)); r+=k*c.r; g+=k*c.g; b+=k*c.b; } f[o]=r; f[o+1]=g; f[o+2]=b; f[o+3]=1; }
+    const spot=(d,l,w,a)=>1-THREE.MathUtils.smoothstep(Math.acos(Math.min(1,d[0]*l.x+d[1]*l.y+d[2]*l.z)),w*a,w);
+    const gain=(l,w)=>{ let g=0; for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const d=dirAt(x,y,128,64),c=d[0]*face.x+d[1]*face.y+d[2]*face.z; if(c>0) g+=c*spot(d,l,w,.35)*Math.cos(((y+.5)/64-.5)*Math.PI); } return g*(6.28318/128)*(Math.PI/64)/Math.PI; };
+    const kd=dir(yaw+.85,.55),fd=dir(yaw-.30,.10),lamps=[[kd,.85,need*.78/gain(kd,.85),warm,.35],[fd,1,need*.22/gain(fd,1),warm.clone().lerp(cool,.5),.35],[dir(yaw+2.6,.42),.30,want*7/rt,cool,.55],[dir(yaw-2,.5),.26,want*8/rt,cool,.55]];
+    for(let y=0;y<H2;y++) for(let x=0;x<W;x++){ const o=(y*W+x)*4,q=o,d=dirAt(x,y,W,H2); let r=raw[q],g=raw[q+1],b=raw[q+2]; for(const[l,w,i,c,a]of lamps){ const k=i*spot(d,l,w,a); r+=k*c.r; g+=k*c.g; b+=k*c.b; } f[o]=r; f[o+1]=g; f[o+2]=b; f[o+3]=1; }
     const t=new THREE.DataTexture(f,W,H2,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; env?.dispose(); env=pmrem.fromEquirectangular(t); t.dispose(); HERO.seen={E,sun,want,need,tone};
     for(const k in men) if(men[k].M) for(const m of Object.values(men[k].M)){ const n=!m.envMap; m.envMap=env.texture; m.envMapIntensity=m.name==='lash'?.3:1; m.color.setScalar(tone); if(n) m.needsUpdate=true; }
   }
@@ -44,7 +48,7 @@ const HERO=(()=>{
     if((s.next-=dt)<0){ const aside=Math.random()<.42&&!s.aside; s.aside=aside; s.next=aside?1.3+Math.random()*1.6:3.5+Math.random()*4.5; s.to=aside?[(Math.random()<.5?-1:1)*(.22+Math.random()*.22),(Math.random()-.4)*.10]:[(Math.random()-.5)*.10,(Math.random()-.5)*.04]; s.lag=.16; if(Math.random()<.5) s.blink=Math.min(s.blink,.02); }
     if((s.lag-=dt)<0){ s.hx=ease(s.hx,s.to[0]*.72,3.6,dt); s.hy=ease(s.hy,s.to[1]*.7,3.6,dt); } s.ex=ease(s.ex,s.to[0],26,dt); s.ey=ease(s.ey,s.to[1],26,dt); B.head.rotation.set(-s.hy+b2*.010+.006*Math.sin(t*.67),s.hx+.012*Math.sin(t*.37+.5),.008*Math.sin(t*.29),'YXZ'); for(const e of h.eyes) e.rotation.set(-clamp(s.ey-s.hy,-.2,.2)+HERO.eye[1],clamp(s.ex-s.hx,-.38,.38)+HERO.eye[0],0,'YXZ');
     if((s.blink-=dt)<-.20) s.blink=Math.random()<.14?.12:2.2+Math.random()*3.6; const q=-s.blink; h.mh.morphTargetInfluences[0]=q<=0?HERO.lid:Math.max(HERO.lid,.9*(q<.07?q/.07:Math.max(0,1-(q-.07)/.13))); }
-  return { men,want:1.15,eye:[0,0],lid:.02,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
+  return { men,want:1.35,eye:[0,0],lid:.13,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
     // called for every picture; true when the new man stands there (or is on his way)
     step(dt){ const on=mode==='menu'&&KIT[kitId]; for(const k in men) if(men[k].G) men[k].G.visible=on&&k===kitId; if(!on) return false; if(!men[kitId]&&seen<pend&&performance.now()<6000) return true; /* the field comes first */ load(kitId); const h=men[kitId]; if(h.bad) return false; if(!h.G) return true; const key=battle.sky+gfx+kitId+P.yaw+EXPO; if(lit!==key){ light(h); lit=key; } h.G.position.set(P.x,P.y,P.z); h.G.rotation.y=P.yaw; live(h,dt); return true; },
     // in battle he is not drawn: his pictures leave the graphics memory and come back with the menu
