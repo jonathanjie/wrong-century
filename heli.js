@@ -41,7 +41,7 @@ const HELI=(()=>{
     if(P.mag<mag) kick=1; mag=P.mag; kick*=Math.exp(-dt*26); now.barrel.position.z=-.13*kick; now.cradle.position.z=-.018*kick;
     if(play) stow(dt); if(dirty){ dirty=false; show(now.rocket,TUBES,tub); show(now.shot,SHOTS,rail); } }
   // On the title it stands on its wheels, following the slope.
-  function ground(g,b){ const s=Math.sin(P.yaw),c=Math.cos(P.yaw),h=(f,l)=>H(P.x+s*f+c*l,P.z+c*f-s*l),F=(h(.92,.9)+h(.92,-.9))/2,B=h(-8.4,0)-.20; g.rotation.set(0,P.yaw,0); b.rotation.set(Math.atan((B-F)/9.3),0,Math.atan((h(.92,.9)-h(.92,-.9))/1.8)); g.position.set(P.x,P.y,P.z); }
+  function ground(g,b){ const s=Math.sin(P.yaw),c=Math.cos(P.yaw),h=(f,l)=>H(P.x+s*f+c*l,P.z+c*f-s*l),F=(h(.92,.9)+h(.92,-.9))/2,B=h(-8.4,0)-.34; g.rotation.set(0,P.yaw,0); b.rotation.set(Math.atan((B-F)/9.3),0,Math.atan((h(.92,.9)-h(.92,-.9))/1.8)); g.position.set(P.x,P.y-.11,P.z); }
   function reset(){ tub.fill(1); rail.fill(1); load=0; rl=0; yaw=null; yr=vf0=vr0=px=rz=kick=0; lean.set(0,0,0); dirty=true; }
   return {build,pose,reset,LAND,rocket:i=>from(TUBES,tub,i),hellfire:i=>from(SHOTS,rail,i),get parts(){ return now; }}; })();
 const apacheModel=()=>HELI.build();
