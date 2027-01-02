@@ -238,8 +238,8 @@ pub fn step_later(dt: f64) {
         }
     }
 }
-/// A blow, bite or butt that reaches you.
-pub fn at_you(s: usize) { let m = &*M; let h = m.kind(s).h.get(); hit_you(if h > 4.0 { 55.0 } else if h > 2.0 { 17.0 } else { 9.0 } * wo().melee.get(), m.x.at(s), m.z.at(s), s as f64, false) }
+/// A blow, bite or butt that reaches you. Marked 2: the page limits how many of these land in a second, which it does not do with shots.
+pub fn at_you(s: usize) { let m = &*M; let h = m.kind(s).h.get(); let n = if h > 4.0 { 55.0 } else if h > 2.0 { 17.0 } else { 9.0 } * wo().melee.get(); tell(ev::HIT, s as f64, &[n, m.x.at(s), m.z.at(s), 2.0]) }
 pub fn hit_you(n: f64, x: f64, z: f64, who: f64, ting: bool) { tell(ev::HIT, who, &[n, x, z, ting as u8 as f64]) }
 
 /* ---------- shooting ---------- */

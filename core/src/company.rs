@@ -27,8 +27,7 @@ pub fn add(all: &[u32], cols: usize) -> usize {
 }
 pub fn man_at(g: i32, c: usize, r: usize) -> i32 {
     let l = ROLLS.borrow();
-    let f = &l[g as usize].files;
-    if f.is_empty() { return NONE }
+    let Some(f) = l.get(g as usize).map(|r| &r.files).filter(|f| !f.is_empty()) else { return NONE };
     f[c.min(f.len() - 1)].get(r).map_or(NONE, |s| *s as i32)
 }
 fn all(g: usize) -> Vec<u32> { ROLLS.borrow()[g].all.clone() }
@@ -452,6 +451,7 @@ pub fn opposite(f: i32, x: f64, z: f64) -> i32 {
     let l = &r[f as usize].files;
     let n = l.len() as f64;
     let k = clamp(round(((x - c.x.get()) * cos(c.hd.get()) - (z - c.z.get()) * sin(c.hd.get())) / c.cg.get() + (n - 1.0) / 2.0), 0.0, n - 1.0);
-    l[k as usize].iter().find(|s| M.live(**s as usize)).map_or(NONE, |s| *s as i32)
+    l.get(k as usize).and_then(|l| l.iter().find(|s| M.live(**s as usize))).map_or(NONE, |s| *s as i32)
 }
-pub fn each_of(g: i32, f: impl FnMut(&u32)) { ROLLS.borrow()[g as usize].all.iter().for_each(f) }
+/// Nobody, for a man whom the page has taken out of his company.
+pub fn each_of(g: i32, f: impl FnMut(&u32)) { if let Some(r) = ROLLS.borrow().get(g as usize) { r.all.iter().for_each(f) } }

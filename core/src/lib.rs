@@ -20,6 +20,7 @@ static DESK: One<RefCell<Vec<f64>>> = One(RefCell::new(Vec::new()));
 static TEXT: One<RefCell<String>> = One(RefCell::new(String::new()));
 static SEEN: One<RefCell<Vec<u32>>> = One(RefCell::new(Vec::new()));
 static FOUND: One<RefCell<Vec<(usize, f64, f64)>>> = One(RefCell::new(Vec::new()));
+static WHY: One<std::cell::Cell<(*const u8, usize)>> = One(std::cell::Cell::new((std::ptr::null(), 0)));
 fn desk<T>(n: usize, f: impl FnOnce(&[f64]) -> T) -> T { f(&DESK.borrow()[..n]) }
 fn put(v: &[f64]) { let mut d = DESK.borrow_mut(); if d.len() < v.len() { d.resize(v.len().max(65536), 0.0) } d[..v.len()].copy_from_slice(v) }
 fn f32s(v: &[f64]) -> Vec<f32> { v.iter().map(|v| *v as f32).collect() }
@@ -36,6 +37,11 @@ page! {
         t.len()
     }
     fn layout_at() -> *const u8 { TEXT.borrow().as_ptr() }
+
+    /// Keeps the words of a panic, which would otherwise only be "unreachable", for `why_at` and `why_len` to give out afterwards.
+    fn watch() { std::panic::set_hook(Box::new(|e| { let t = e.to_string().into_boxed_str(); WHY.set((t.as_ptr(), t.len())); std::mem::forget(t) })) }
+    fn why_at() -> *const u8 { WHY.get().0 }
+    fn why_len() -> usize { WHY.get().1 }
 
     /* chance and sums, which the tests lend to JavaScript */
     fn seed(v: f64) { base::seed(v) }

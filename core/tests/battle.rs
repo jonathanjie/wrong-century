@@ -186,3 +186,52 @@ fn a_body_falls_rests_and_can_be_woken() {
     body::blast([5.0, 2.0, -3.0], 5.0, false, 40);
     assert_eq!(body::awake(), 1);
 }
+/// A long, crowded time of bodies, blasts, clods and a tank driving through: nothing may stop the engine, leave the ground or be lost count of.
+#[test]
+fn many_bodies_for_a_long_time() {
+    let _g = field(0);
+    base::seed(5.0);
+    let rise: Vec<f32> = (0..221 * 221).map(|i| ((i / 221) as f32 * 0.3).sin() * 1.5 + ((i % 221) as f32 * 0.2).cos()).collect();
+    for round in 0..3 {
+        body::reset(&rise);
+        body::spec(0, &doll());
+        body::solid(1, [4.0, 1.0, 6.0], [0.0, 0.0, 0.0, 1.0], &[0.8, 0.5]);
+        body::settle();
+        let (mut man, mut asked) = (0, 0);
+        for i in 0..60 * 60 {
+            let t = i as f32 / 60.0;
+            if i % 9 == 0 {
+                let (x, z, a) = (rng(-9.0, 9.0) as f32, rng(-9.0, 9.0) as f32, rng(0.0, 6.28) as f32);
+                let (s, c) = a.sin_cos();
+                let id = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+                let at = [c, 0.0, s, x, 0.0, 1.0, 0.0, 2.6, -s, 0.0, c, z];
+                // now and then on exactly the same spot as another, which engines like least
+                let at = if i % 45 == 0 { [1.0, 0.0, 0.0, 2.0, 0.0, 1.0, 0.0, 2.6, 0.0, 0.0, 1.0, 2.0] } else { at };
+                let v = chance() < 0.5;
+                let hit = body::Hit { v: v.then(|| [rng(-14.0, 14.0) as f32, rng(3.0, 12.0) as f32, rng(-14.0, 14.0) as f32]), dir: a, bx: f32::NAN, bz: f32::NAN, hy: if v { f32::NAN } else { rng(0.1, 1.8) as f32 }, f: 4.0 };
+                asked += body::make(&body::Who { man, kind: 0, k: 1.0, yaw: a, sp: 2.0, boxed: i % 2 == 0, tall: false }, &at, &[id; 28], &hit, 40) as i32;
+                man += 1;
+            }
+            if i % 70 == 0 { body::blast([rng(-5.0, 5.0) as f32, 1.5, rng(-5.0, 5.0) as f32], 6.0, i % 140 == 0, 40); body::throw_clods(0.0, 0.0, 5.0, 14) }
+            if i % 11 == 0 { body::shot([0.0, 2.0, -20.0], [0.02, -0.02, 1.0], 80.0) }
+            let tank = body::Tank { p: [(t * 0.7).sin() * 8.0, 1.0, (t * 0.5).cos() * 8.0], body: t, sp: 6.0, alive: true };
+            if body::prepare((round == 1).then_some(tank)) { body::solve(if i % 5 == 0 { 0.04 } else { 1.0 / 60.0 }); body::tidy(1.0 / 60.0, 40, i % 500 > 450) }
+            for r in unsafe { std::slice::from_raw_parts(body::reports().0, body::reports().1) }.chunks(8) { assert!(r.iter().all(|v| v.is_finite()) && r[4] > -8.0, "{r:?}") }
+            body::heard();
+            assert!(body::moving() <= body::LIVE && body::bodies() < body::LIVE * 5 + 95);
+        }
+        assert!(asked > 150, "{asked}");
+    }
+}
+/// The page may take men out of their companies at any moment (s.g = null), also while they rally, run or lead.
+#[test]
+fn men_taken_out_of_their_companies_go_on() {
+    let _g = field(0);
+    base::seed(9.0);
+    for k in 0..3 { band(k % 2, 0, k as f64 * 34.0 - 34.0, 0.0, 0.0, 24, 5); band(if k == 1 { 2 } else { 0 }, 1, k as f64 * 34.0 - 34.0, 35.0, PI, 24, 6); }
+    for t in 0..40 {
+        go(60);
+        for _ in 0..12 { let s = rnd(count() as f64) as usize; M.g.set(s, -1); if t % 3 == 0 { M.row.set(s, -1) } if t % 2 == 0 && M.live(s) { M.rally.set(s, 3.0) } }
+    }
+    for i in 0..count() { assert!(M.x.at(i).is_finite() && M.nv.at(i).is_finite()) }
+}

@@ -18,7 +18,7 @@ const CORE=(()=>{
   async function start(b){ C.module=await WebAssembly.compile(b); wire((await WebAssembly.instantiate(C.module,{})).exports); ready=true; }
   function wire(x){ X=C.X=x; mem=x.memory; const t=()=>new TextDecoder().decode(new Uint8Array(mem.buffer,x.layout_at(),n)); const n=x.layout_len(); L={}; for(const l of t().split('\n')){ const[k,...v]=l.trim().split(' '); if(k) L[k]=v; }
     L.states[0].split(',').forEach((s,i)=>{ ST[i]=s; STI[s]=i; }); L.events[1].split(',').forEach((s,i)=>EV[i]=s); L.scares[0].split(',').forEach((s,i)=>SCARE[s]=i); L.lands[0].split(',').forEach((s,i)=>LAND[s]=i); L.world.slice(2).forEach((s,i)=>WI[s]=i);
-    L.cols=L.men.map(f=>{ const[n,t,p]=f.split(':'); box[n]={a:null}; return [n,t,+p]; }); x.room(4096); x.seed(Math.random()*1e9); see(); accessors(); }
+    L.cols=L.men.map(f=>{ const[n,t,p]=f.split(':'); box[n]={a:null}; return [n,t,+p]; }); x.watch(); x.room(4096); x.seed(Math.random()*1e9); see(); accessors(); }
   // Typed arrays die when the module's memory grows, so they are made again after any call that may have done that.
   const MAXM=16400; function see(){ if(mem.buffer===buf) return; buf=mem.buffer; for(const[n,t,p]of L.cols) C.col[n]=box[n].a=t==='F'?new Float32Array(buf,p,MAXM):t==='I'?new Int32Array(buf,p,MAXM):new Uint8Array(buf,p,MAXM);
     D=C.desk=new Float64Array(buf,X.room(4096),4096); W=C.world=new Float64Array(buf,+L.world[0],+L.world[1]); WD=new Uint8Array(buf,+L.waves[0],256); Co=C.companies=new Float64Array(buf,+L.companies[0],+L.companies[1]*512); KO=new Float64Array(buf,+L.kinds[0],+L.kinds[1]*64); }
@@ -31,7 +31,12 @@ const CORE=(()=>{
   let made=false;
   function accessors(){ if(made) return; made=true; const def=(n,get,set)=>Object.defineProperty(Man.prototype,n,{get,set,configurable:true}),own=new Set(['side','kind','w','posedOn','veerOn','viaOn','va','vt','vix','viz','p0','p1','p2','p3','p4','posed','boss']);
     def('boss',function(){ return this.title; },function(v){ this.title=v; box.boss.a[this.i]=v?1:0; }); // the name of a commander
-    const num=(n,b)=>def(n,function(){ return b.a[this.i]; },function(v){ b.a[this.i]=v; }),maybe=(n,b)=>def(n,function(){ const v=b.a[this.i]; return v===v?v:undefined; },function(v){ b.a[this.i]=v===undefined||v===null?NaN:v; }),yes=(n,b)=>def(n,function(){ return b.a[this.i]!==0; },function(v){ b.a[this.i]=v?1:0; }),word=(n,b)=>def(n,function(){ return ST[b.a[this.i]]; },function(v){ b.a[this.i]=STI[v]; });
+    // Each accessor is written out as a function of its own: browsers make those much faster than one function shared by every column. Where a page forbids that, one is shared.
+    let may=true; const acc=(n,b,get,set,g,w)=>{ if(may) try{ const f=new Function('b','ST','STI',`return [function(){ ${g} },function(v){ ${w} }]`)(b,ST,STI); return def(n,f[0],f[1]); }catch{ may=false; } def(n,get,set); };
+    const num=(n,b)=>acc(n,b,function(){ return b.a[this.i]; },function(v){ b.a[this.i]=v; },'return b.a[this.i];','b.a[this.i]=v;');
+    const maybe=(n,b)=>acc(n,b,function(){ const v=b.a[this.i]; return v===v?v:undefined; },function(v){ b.a[this.i]=v===undefined||v===null?NaN:v; },'const v=b.a[this.i]; return v===v?v:undefined;','b.a[this.i]=v===undefined||v===null?NaN:v;');
+    const yes=(n,b)=>acc(n,b,function(){ return b.a[this.i]!==0; },function(v){ b.a[this.i]=v?1:0; },'return b.a[this.i]!==0;','b.a[this.i]=v?1:0;');
+    const word=(n,b)=>acc(n,b,function(){ return ST[b.a[this.i]]; },function(v){ b.a[this.i]=STI[v]; },'return ST[b.a[this.i]];','b.a[this.i]=STI[v];');
     const man=(n,b)=>def(n,function(){ const k=b.a[this.i]; return k<0?null:men[k]; },function(v){ b.a[this.i]=v?v===P?-2:v.i:-1; }),co=(n,b,raw)=>def(n,function(){ if(this[raw]) return this[raw]; const k=b.a[this.i]; return k<0?null:GV[k]; },function(v){ if(v instanceof Band){ this[raw]=null; b.a[this.i]=v.i; } else { this[raw]=v; if(!v) b.a[this.i]=-1; } });
     for(const[n,t]of L.cols){ if(own.has(n)) continue; const b=box[n]; if(n==='st'||n==='was') word(n,b); else if(n==='tg'||n==='look') man(n,b); else if(n==='g') co(n,b,'raw'); else if(n==='bg') co(n,b,'behind'); else if(n==='fh'||n==='hitAt'||n==='shotAt') maybe(n,b); else t==='B'&&n!=='off'&&n!=='stood'&&n!=='ran'&&n!=='lostCo'&&n!=='out'?yes(n,b):num(n,b); }
     pair('veer','veerOn','a','t','va','vt'); pair('via','viaOn','x','z','vix','viz');
@@ -65,7 +70,7 @@ const CORE=(()=>{
     cry(s,e){ if(Snd.ctx) Snd.cry(Math.hypot(s.x-P.x,s.z-P.z),!!e[2],s.x,s.z); },
     musket(s,e){ musketSeen(s,!!e[2],!!e[3],!!e[4]); },
     loose(s,e){ looseSeen(s,HOW[e[2]],e[3],e[4],e[5],!!e[6]); },
-    hit(s,e){ if(s&&typeof stab==='function') stab(s); else damage(e[2],s||{x:e[3],z:e[4]}); if(e[5]) Snd.tone(0,.12,rnd(1800,2800),1500,.06,'triangle'); },
+    hit(s,e){ if(e[5]===2&&typeof stab==='function') stab(s); else damage(e[2],s||{x:e[3],z:e[4]}); if(e[5]===1) Snd.tone(0,.12,rnd(1800,2800),1500,.06,'triangle'); },
     clash(s,e){ Snd.clash(e[2],e[3],!!e[4]); },
     neigh(s,e){ Snd.neigh?.(e[2],e[3]); },
     heave(s,e){ Snd.shove?.(e[2],e[3]); },
@@ -81,6 +86,9 @@ const CORE=(()=>{
   /* ---------- taking over ---------- */
   // Same names, same arguments, same answers as the functions they replace. `was` keeps the JavaScript ones for the tests and for the battle shown while loading.
   const was={};
+  // If the module ever stops with an error it cannot go on, so the JavaScript rules take the battle from its beginning.
+  function broke(e){ if(C.failed) return; C.failed=e; C.off=true; console.error('The core stopped: '+e.message+' '+new TextDecoder().decode(new Uint8Array(mem.buffer,X.why_at(),X.why_len()))); leave(); bodies(false); RAG.load(); setTimeout(()=>{ if(mode==='play') deploy(); else if(mode==='menu') choose(battle); },0); }
+  const safe=f=>(...a)=>{ try{ return f(...a); }catch(e){ if(e instanceof WebAssembly.RuntimeError) broke(e); throw e; } };
   function take(){ if(C.on||!ready) return; C.on=true; Object.assign(was,{soldier,enlist,buildGrid,stepRanks,stepMen,stepShots,shock,kill,hurt,nearest,blastMen,rayMen,raySolid,groundHit});
     soldier=(...a)=>enrol(was.soldier(...a));
     enlist=()=>{ clear(); was.enlist(); join(); };
@@ -95,7 +103,8 @@ const CORE=(()=>{
     blastMen=(x,y,z,r,pow,side,small)=>{ const n=X.blast(x,y,z,r,pow,side,small?1:0,side===1?1:0); hear(); return n; };
     rayMen=(o,d,max)=>{ line(o,d); const n=X.ray_men(max,1); see(); const h=[]; for(let i=0;i<n;i++) h.push({s:men[D[i*3]],t:D[i*3+1],y:D[i*3+2]}); return h; };
     raySolid=(o,d,max)=>{ line(o,d); const i=X.ray_solid(max); see(); return {t:D[0],b:i<0?null:T.solid[i]}; };
-    groundHit=(o,d,max=320)=>{ line(o,d); return X.ray_ground(max); }; }
+    groundHit=(o,d,max=320)=>{ line(o,d); return X.ray_ground(max); };
+    buildGrid=safe(buildGrid); stepRanks=safe(stepRanks); stepMen=safe(stepMen); stepShots=safe(stepShots); shock=safe(shock); kill=safe(kill); hurt=safe(hurt); nearest=safe(nearest); blastMen=safe(blastMen); rayMen=safe(rayMen); raySolid=safe(raySolid); groundHit=safe(groundHit); }
   // The places in men[] of everyone who can be in the picture, for a loop that draws them: the camera's place, and its four side planes of 4 numbers.
   function inView(x,y,z,planes,shadows){ D[0]=x; D[1]=y; D[2]=z; D.set(planes,3); const n=X.in_view(shadows?1:0); see(); return new Uint32Array(buf,X.in_view_at(),n); }
   // Back to the JavaScript rules, from the next battle. For comparing the two.
@@ -105,16 +114,18 @@ const CORE=(()=>{
   // ragdoll.js, with the engine in the module. It still measures the bodies and poses them, and keeps the picture of the bones; the bodies themselves are in core/src/body.rs.
   // They share nothing with the battle, so a second copy of the module works them out in a worker, where the page allows one: what happened this step goes over,
   // and where the bodies are comes back for the next. Without a worker the same calls are made here.
-  const js={...RAG},Q=RAG.parts,{W:RW,LIVE,EACH,MOST,FAR,near,boxed,fallen,liveT,mkT,at,clodM,CL}=Q,LEN=RW*4,data=RAG.data,v1=V(0,0,0),v2=V(0,0,0),e1=new THREE.Euler(),c1=new THREE.Color();
+  const js={...RAG},count=Object.getOwnPropertyDescriptor(RAG,'live'),Q=RAG.parts,{W:RW,LIVE,EACH,MOST,FAR,near,boxed,fallen,liveT,mkT,at,clodM,CL}=Q,LEN=RW*4,data=RAG.data,v1=V(0,0,0),v2=V(0,0,0),e1=new THREE.Euler(),c1=new THREE.Color();
   let up=false,away=false,who=[],knows=new Set(),late=[],fresh=0,owed=0,cost=0,share=1,dirty=false,hot=false,ci=0,moving=0,pic=null,earth=null,nEarth=0; const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),fleshed=u=>UNITS[u].s&&UNITS[u].h<4&&u!=='cannon';
   const call=(name,args,desk)=>{ if(away){ todo.push([name,args,desk?Float64Array.from(desk):null]); return 1; } if(desk) hand(desk); const r=X[name](...args); see(); return r; };
   // --- the worker
   let helper=null,ok=false,busy=0,round=0,todo=[],back=[],due=0; const spare=[];
-  const HELP=`let X,M,round=0; onmessage=async({data:d})=>{ if(d.module){ X=(await WebAssembly.instantiate(d.module,{})).exports; M=X.memory; X.seed(d.seed); postMessage({ready:1}); return; } if(d.round!==undefined) round=d.round;
+  const HELP=`let X,M,round=0; onmessage=async e=>{ try{ await work(e.data); }catch(x){ postMessage({fail:x+' '+(X?new TextDecoder().decode(new Uint8Array(M.buffer,X.why_at(),X.why_len())):'')}); } }; const work=async d=>{ if(d.module){ X=(await WebAssembly.instantiate(d.module,{})).exports; M=X.memory; X.watch(); X.seed(d.seed); postMessage({ready:1}); return; } if(d.round!==undefined) round=d.round;
     for(const[n,a,k]of d.todo){ if(k) new Float64Array(M.buffer,X.room(k.length),k.length).set(k); const r=X[n](...a); if(n==='b_make'&&!r) (d.no??=[]).push(k[0]); } let ms=0,ran=false; const t=d.tank; if(d.dt>0&&X.b_prepare(...t)){ const t0=performance.now(); X.b_solve(d.dt); ms=performance.now()-t0; X.b_tidy(d.dt,d.cap,d.over); ran=true; }
     const n=X.b_reports(),rep=new Float32Array(M.buffer,X.b_reports_at(),n).slice(); let rest=0,moved=false; for(let i=0;i<n;i+=8){ if(rep[i]===2) rest++; if(rep[i]===1) moved=true; } const L=48*336,pic=d.pic||new Float32Array(L); if(moved) pic.set(new Float32Array(M.buffer,X.b_picture(),L)); const set=new Float32Array(M.buffer,X.b_settled_at(),rest*336).slice(); X.b_heard(); const e=X.b_earth(),earth=new Float32Array(M.buffer,X.b_earth_at(),e*8).slice();
     postMessage({round,rep,set,pic,moved,earth,e,ms,ran,no:d.no,moving:X.b_moving()},[rep.buffer,set.buffer,pic.buffer,earth.buffer]); }`;
-  function hire(){ if(helper||/[?&]worker=0/.test(location.search)) return; try{ helper=new Worker(URL.createObjectURL(new Blob([HELP],{type:'text/javascript'}))); helper.onerror=()=>{ ok=false; C.noWorker=true; }; helper.onmessage=({data:d})=>{ if(d.ready){ ok=true; return; } busy--; d.round===round?back.push(d):spare.push(d.pic); }; helper.postMessage({module:C.module,seed:Math.random()*1e9}); }catch(e){ C.noWorker=true; } }
+  function hire(){ if(helper||/[?&]worker=0/.test(location.search)) return; try{ helper=new Worker(URL.createObjectURL(new Blob([HELP],{type:'text/javascript'}))); helper.onerror=e=>lost(e.message); helper.onmessage=({data:d})=>{ if(d.fail) lost(d.fail); else if(d.ready){ ok=true; return; } busy--; d.round===round?back.push(d):spare.push(d.pic); }; helper.postMessage({module:C.module,seed:Math.random()*1e9}); }catch(e){ C.noWorker=true; } }
+  // The worker could not start, or the engine stopped in it: from now on the page does the work. Who was falling lies down, and the field is made afresh.
+  function lost(why){ if(C.noWorker) return; C.noWorker=true; ok=false; console.info('Bodies on the page: '+why); if(helper){ helper.onmessage=null; helper.terminate(); } busy=0; if(!away) return; const all=who; for(const s of all){ if(s.st!=='dead') continue; if(s.late){ s.late=false; s.done=false; s.air=!!s.flung; } else if(s.rag!==undefined) fallen(s); } bReset(); }
   function send(dt){ busy++; const pic=spare.pop(); helper.postMessage({todo,dt,cap:CAP(),over:cost>9?1:0,round,pic,tank:[kitId==='tank'?1:0,P.x,P.y,P.z,P.body||0,P.sp||0,P.alive?1:0]},pic?[pic.buffer]:[]); todo=[]; }
   // --- the same either way
   function measureUp(u){ const i=C.kinds.indexOf(u); if(knows.has(i)) return; knows.add(i); const sp=js.spec(u),o=[sp.ride?1:0,UNITS[u].s.weapon==='bow'?1:0,sp.S.length]; for(const p of sp.S){ const h=p.hinge,l=p.lim,L=h?[l,[0,0],[0,0]]:l||[[0,0],[0,0],[0,0]]; o.push(p.b,p.m,p.par??-1,...(p.an||[0,0,0]),h?1:0,...(h?[h.x,h.y,h.z]:[0,0,0]),l?1:0,...L.flat(),p.loose?1:0,p.long?1:0,...p.c,p.col.length); for(const f of p.col) f.k==='cap'?o.push(0,...f.a,...f.c,f.r):f.k==='ball'?o.push(1,...f.c,f.r):o.push(2,...f.c,...f.h,f.e||.05); } call('b_spec',[i,o.length],o); }
@@ -148,7 +159,7 @@ const CORE=(()=>{
   // One explosion while loading, then a clean field: the browser compiles the busiest code properly only once it has run.
   function bRehearse(){ if(hot||!up) return; hot=true; const us=[...new Set(men.map(s=>s.u))].filter(fleshed),n=gfx==='low'?8:16; if(!us.length) return; camera.getWorldDirection(v1); const x=camera.position.x+v1.x*9,z=camera.position.z+v1.z*9;
     for(let i=0;i<n;i++){ const s=was.soldier(us[i%us.length],1,x+i%4*.9,z+(i>>2)*.9,rnd(6.28)); s.y=H(s.x,s.z); s.st='dead'; make(s,i%2?{v:[rnd(-5,5),rnd(3,7),rnd(-5,5)]}:{bx:0,bz:1,hy:1.3,f:3}); } bClods(x,z,5); for(let i=0;i<50;i++){ if(i===25) bBlast(x+1,H(x,z),z+1,5,1); away?send(1/60):bStep(1/60); } bDraw(); bReset(); }
-  function bodies(on){ up=on; if(on){ Object.assign(RAG,{reset:bReset,take:bTake,blast:bBlast,shot:bShot,step:bStep,draw:bDraw,rehearse:bRehearse}); Object.defineProperty(RAG,'live',{configurable:true,get:()=>({length:moving})}); } else for(const k of['reset','take','blast','shot','step','draw','rehearse']) RAG[k]=js[k]; }
+  function bodies(on){ up=on; if(on){ Object.assign(RAG,{reset:safe(bReset),take:safe(bTake),blast:safe(bBlast),shot:safe(bShot),step:safe(bStep),draw:safe(bDraw),rehearse:safe(bRehearse)}); Object.defineProperty(RAG,'live',{configurable:true,get:()=>({length:moving})}); } else for(const k of['reset','take','blast','shot','step','draw','rehearse']) RAG[k]=js[k],Object.defineProperty(RAG,'live',count); }
 
   /* ---------- start ---------- */
   // A battle waits for the module as it waits for its ground and sky. If the module cannot run here, the JavaScript rules fight the battle and Rapier is fetched for the bodies.
