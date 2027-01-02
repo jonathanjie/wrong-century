@@ -142,9 +142,9 @@ MISSIONS.push(
     waves:[{t:0,u:'narcher',n:80,c:2,w:24,d:60},{t:12,u:'norman',n:300,c:4,w:26,d:78},{t:72,u:'knight',n:50,c:2,w:12,a:34,d:128},{t:96,u:'norman',n:240,c:3,w:26,d:122},{t:190,u:'norman',n:240,c:3,w:24,d:134},{t:205,u:'knight',n:60,c:2,w:14,a:-30,d:138}],
     barks:[], win:['He lifted his helmet',''], lose:['William conquers','He pushed his helmet back, they saw his face, and that was England. The Tapestry shows it with some satisfaction.'] } },
 { of:'bunkerhill', field:'powder', kits:['marine','gunner','sniper'], odds:'Fifteen rounds a man, and they are coming three times',
-  load:{ marine:{mag:30,res:60,q:3,say:'Ninety rounds. The men with the gorgets walk in front. Let them come close, like everybody else here.'},
+  load:{ marine:{mag:30,res:60,q:3,say:'Ninety rounds. The men with the gorgets walk in front. Let them come close, and step back from the wall when they come over it.'},
     gunner:{mag:200,res:100,q:2,loud:1,say:'This is your day. A belt and a half behind a wall of earth, three assaults, and then somebody has to go last.'},
-    sniper:{mag:5,res:15,f:2,say:'Twenty rounds. Officers first, then the guns on the slope. The redcoats stop when nobody tells them to go on.'} },
+    sniper:{mag:5,res:15,f:2,say:'Twenty rounds. Officers first, then the guns on the slope. When the first redcoat reaches the wall, be at the back.'} },
   start:{x:3,z:10.5,yaw:0}, wide:1, nerve:[.14,.2], hold:0,
   // second and third = the number of the first attack that belongs to the second and the third assault; shots = all the powder there is; fireAt = nobody fires farther than that
   // officers = how many must fall; scare = what each costs his company; save = share of the men who must come away; leave = seconds they have for it; cover = those right of x go later; hill = [x, x, z] how far you may stray before they go: twelve seconds beyond it and you have left them
