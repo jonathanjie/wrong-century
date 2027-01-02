@@ -7,11 +7,11 @@
 //   msg = worth a warning when they set off, till = the second at which those who hold come on after all.
 // allies only: res = reserve, which steps in where the line breaks, go = the second at which the line sets off (with advance),
 //   least = never fewer than this, however small the machine.
-// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` the same for small machines, one number or one for each kit.
+// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` or `medium` the same again for that picture quality, one number or one for each kit.
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,low:{tank:.7,apache:.68}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,medium:{marine:.72},low:{tank:.7,apache:.68}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:200,least:72,c:2,w:17,d:7},{u:'hoplite',n:210,least:76,c:2,w:17,d:-12,res:1},{u:'hoplite',n:200,least:72,c:2,w:17,a:180,d:44}],
@@ -23,7 +23,7 @@ const BATTLES = [
   win:['Xerxes cancels Greece','The Great King went home and told everyone the weather was bad. The 300 retired to Sparta, where they complained about the noise for forty years. Herodotus wrote it all down and nobody believed a word.'],
   lose:['The pass falls','Go tell the Spartans, stranger passing by, that the one with the strange helmet ran out of luck.'] },
 { id:'heraclea', name:'Heraclea', year:'280 BC', place:'Lucania, Italy', side:'the Romans', foe:'Epirus',
-  terrain:'plain', sky:'noon', even:{marine:.83},
+  terrain:'plain', sky:'noon', even:{marine:.83,gunner:.95,medium:{marine:.88,gunner:.9}},
   fact:'Rome met war elephants for the first time when King Pyrrhus brought about twenty of them to Italy. Roman horses bolted and the line broke. Pyrrhus won, at a price that gave us the phrase.',
   goal:'Drop the elephants before they reach the line.',
   allies:[{u:'legionary',n:1140,c:6,w:28,d:6},{u:'legionary',n:700,c:5,w:28,d:-15,res:1},{u:'legionary',n:320,c:3,w:28,d:-34,res:1}],
@@ -107,7 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{gunner:.9,apache:.9,low:{apache:.8}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:1.12,gunner:.9,apache:.9,medium:{marine:.93},low:{apache:.8}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
