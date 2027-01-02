@@ -345,7 +345,7 @@ function envOf(b, ast, uniforms, stage, extra) {
   };
 }
 // What a shader piece in lights_fragment_end may use: material, geometry, reflectedLight, directionalLights[0] (the sun, without its shadow) and
-// RE_Direct, which adds one more lamp (colour already times pi).
+// RE_Direct, which adds one more lamp. Both have their colour already times pi; slSun in the field's own lighting has not.
 const sunC = TSL.uniform(new THREE.Color()).onRenderUpdate((f, n) => {
     n.value.copy(sunL.color).multiplyScalar(sunL.intensity);
   }),
@@ -368,7 +368,7 @@ function moreLight(q) {
   return {
     directionalLights: {
       isList: true,
-      list: [{ struct: { color: sunC, direction: sunD.transformDirection(T.cameraViewMatrix).toVar() } }],
+      list: [{ struct: { color: sunC.mul(Math.PI), direction: sunD.transformDirection(T.cameraViewMatrix).toVar() } }],
     },
     material: { struct: { diffuseColor: dif, specularColor: spc, roughness: ro } },
     geometry: { struct: { normal: n, viewDir: v } },
@@ -768,8 +768,16 @@ THREE.FullScreenQuad = class {
 };
 
 /* ---------- the renderer ---------- */
+// Kept for this tab as well, because a page inside another one may lose its address on a reload.
+const keptGL = () => {
+  try {
+    return sessionStorage.getItem('wc.gl') === '1';
+  } catch {
+    return false;
+  }
+};
 const o = window.GPU0 || {},
-  forceGL = !!o.gl || /\bgl\b/.test(location.hash),
+  forceGL = !!o.gl || /\bgl\b/.test(location.hash) || keptGL(),
   canvas = document.getElementById('view');
 // The fallback would ask for a see-through canvas, and the shaders use alpha for the edges of leaves: the page would shine through the grass.
 {
@@ -828,9 +836,14 @@ GPU.compute = GPU.webgpu && !renderer.backend.compatibilityMode && !o.plain;
 {
   const on = renderer.onError;
   renderer.onError = (e) => {
-    if (GPU.errors.length < 50) GPU.errors.push(e.type + ': ' + e.message);
+    trouble(e.type + ': ' + e.message, e.type !== 'GPUOutOfMemoryError');
     on?.call(renderer, e);
   };
+  // the library only prints a failed pipeline, and then leaves out what it should have drawn
+  THREE.setConsoleFunction((type, message, ...more) => {
+    console[type](message, ...more);
+    if (type === 'error' && /pipeline creation failed/.test(message)) trouble(message, true);
+  });
   const ol = renderer._onDeviceLost;
   renderer.onDeviceLost = (e) => {
     if (GPU.lost) return;
@@ -838,6 +851,19 @@ GPU.compute = GPU.webgpu && !renderer.backend.compatibilityMode && !o.plain;
     ol.call(renderer, e);
     revive();
   };
+}
+// A browser can offer WebGPU and then fail to draw something with it. Unless a battle is well under way, start again with WebGL 2.
+function trouble(message, faulty) {
+  if (GPU.errors.length < 50) GPU.errors.push(message);
+  if (!faulty || !GPU.webgpu || GPU.lost || forceGL) return;
+  if (GPU.ready && mode !== 'menu' && !(mode === 'play' && time < 3)) return;
+  try {
+    sessionStorage.setItem('wc.gl', '1');
+  } catch {}
+  if (!keptGL()) return; // without a note the page might start again for ever
+  GPU.lost = 'faulty';
+  location.hash = 'gl';
+  location.reload();
 }
 // A crashed driver, or a phone that has been asleep, can take the graphics processor away with everything on it. The battle stands still
 // meanwhile (frame() in game.js). The same renderer is started again with a new device, and everything is sent there afresh from memory.

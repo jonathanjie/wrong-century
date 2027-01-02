@@ -6,8 +6,11 @@ const HERO=(()=>{
   const KIT={marine:1,gunner:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
   // The field material places instanced soldiers itself. Here the native material
   // applies both the skeleton and the eyelid morph before lighting the skin.
-  const film=new SL.Run(SL.read(FILM,{},{}),()=>{}).shared('film');
-  const direct=TSL.vec4(film(TSL.output.rgb.mul(SL.uni(GPU.expo,'float'))),TSL.output.a);
+  // On low he is printed like everything else there: see CustomToneMapping in look.js.
+  const develop=new SL.Run(SL.read(FILM,{},{}),()=>{}).shared('develop');
+  const print=develop(TSL.output.rgb.mul(SL.uni(GPU.expo,'float')),TSL.float(1.14)).toVar();
+  const pale=TSL.mix(TSL.vec3(print.dot(TSL.vec3(.3,.59,.11))),print,.88);
+  const direct=TSL.vec4(TSL.sRGBTransferOETF(pale.pow(2.2)),TSL.output.a);
   let env=null,lit='';
   function mats(){
     const surface=()=>new THREE.MeshStandardNodeMaterial({roughness:1,metalness:1});

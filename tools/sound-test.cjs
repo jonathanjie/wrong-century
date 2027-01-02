@@ -50,7 +50,9 @@ assert.ok(Math.abs(previous-length)<1e-6);
 // for a bullet, even if old audio callbacks arrive after a restart.
 for (const small of [true,false]) {
   const voices = new BattleVoices(small);
-  const gain = {value:1,cancelScheduledValues(){},setValueAtTime(){},setTargetAtTime(){}};
+  const param = {setValueAtTime(){},setTargetAtTime(){}};
+  const node = () => ({gain:param,context:{createGain:node},connect:to=>to,disconnect(){}});
+  const gain = node();
   const field = {}, hit = {};
   voices.routes.set(field,voices.groups.field);
   voices.routes.set(hit,voices.groups.impact);
@@ -64,6 +66,14 @@ for (const small of [true,false]) {
   assert.equal(first.stopped,true);
   first.onended();
   assert.equal(voices.count,voices.groups.field.limit+voices.groups.impact.limit);
+  // A blast still on its way has not been heard. It keeps its place.
+  const far={};
+  voices.routes.set(far,voices.groups.blast);
+  const coming=Array.from({length:voices.groups.blast.limit},source);
+  for(const v of coming) assert.ok(voices.track(far,v,gain,1,1.4));
+  assert.equal(voices.track(far,source(),gain,1.1,1.5),false);
+  assert.ok(voices.track(far,source(),gain,1.5,1.9));
+  assert.equal(coming.filter(v=>v.stopped).length,1);
   const last=source();
   voices.track(hit,last,gain,.2);
   voices.clear();

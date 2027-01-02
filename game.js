@@ -123,8 +123,8 @@ function burst(x,y,z,r,pow=1,side=1,small,ai,impactSound){ let n=0; RAG.blast(x,
   if(side===1&&!ai){ stats.best=Math.max(stats.best,n); if(n) P.hitT=.18; } shock(x,z,small?14:r*6+12,small?.16:.95,small?'gun':'blast');
   const q=small?.35:Math.min(1.6,r/6),D=Math.hypot(x-P.x,y-P.y,z-P.z),g=H(x,z);
   if(small){ flashAt(x,y+.1,z,rnd(1.1,1.7),.05,5); for(let i=0;i<2;i++) puff(x+rnd(-1,1)*q,y+rnd(.2,1.4)*q,z+rnd(-1,1)*q,rnd(-5,5)*q,rnd(1,8)*q,rnd(-5,5)*q,{c:[7,2.6,.5],s:rnd(1.6,3)*q,gr:5*q,l:rnd(.12,.28),a:.95,cool:6,k:3}); for(let i=0;i<5;i++){ const a=rnd(6.28),v=rnd(2,13)*q; puff(x,g+.3,z,Math.cos(a)*v,rnd(3,17)*q,Math.sin(a)*v,{c:DUST().map(c=>c*.7),s:rnd(.3,1.4)*q,gr:1.6*q,l:rnd(.4,1),a:.8,g:13,k:.7}); } }
-  else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z,impactSound); LIGHT.flash(x,g+2,z,44*q,18+r*3.6,.4,[1,.6,.28]); LIGHT.fire(x,g+1,z,13*q,9+r*1.3,1.5); const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
-  if(small&&Math.random()<.5) Snd.boom(D,.32,x,z);
+  else { blastLook(x,y,z,r,q,D); mark(x,z,r*1.1,0x14100c); Snd.boom(D,Math.min(1.25,.6+r*.06),x,z,impactSound,side===1&&!ai); LIGHT.flash(x,g+2,z,44*q,18+r*3.6,.4,[1,.6,.28]); LIGHT.fire(x,g+1,z,13*q,9+r*1.3,1.5); const c=clamp(1.15-D/(r*2.1),0,1); if(c>.1&&K.eye){ concuss=Math.max(concuss,c); Snd.ring(c); } }
+  if(small&&Math.random()<.5) Snd.boom(D,.32,x,z,'blast',side===1&&!ai);
   if(side===0&&P.alive&&D<r+2) damage((38*K.arm.ball*(1-D/(r+2))+6*Math.min(1,K.arm.ball))*STANCE.blast()*(K.eye&&COV.hit(x,y+.5,z,P.x,P.y+STANCE.mid(),P.z,.5,.3)>=0?.3:1),{x,z}); return n; }
 
 /* ---------- player ---------- */
@@ -323,5 +323,5 @@ function update(dt){
   if(ending&&mode==='play'){ ending.t-=dt; if(ending.t<=0) result(); }
 }
 function frame(t){ requestAnimationFrame(frame); const raw=Math.min(.1,(t-last)/1000||.016); last=t; if(paused||GPU.lost) return; const a=performance.now(); update(raw*slow); draw(); const code=(performance.now()-a)/1000;
-  if(seen>=pend&&!window.__noauto){ if(mode==='play') AUTO.tick(raw,code); else if(mode==='menu') AUTO.menu(raw,code); } }
+  if(seen>=pend&&!window.__noauto){ if(mode==='play') AUTO.tick(raw,code); else if(mode==='menu') AUTO.menu(raw); } }
 buildModels(); HUD.init(); forgeInit(); bind(); resize(); clearMarks(); { const id=store.get('battle',''),b=[...BATTLES,...customs].find(b=>(b.id||b.name)===id)||BATTLES[0]; battle=b; K=KITS[kitId]||KITS[kitId='marine']; P={x:0,y:0,z:0,alive:true}; choose(b); } show('menu'); if(!window.__manual) requestAnimationFrame(frame);

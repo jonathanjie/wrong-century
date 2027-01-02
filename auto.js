@@ -1,4 +1,4 @@
-// Auto picks an initial level from the device, checks the simulation at deployment,
+// Auto picks an initial level from the device, checks drawing and simulation before a battle,
 // then adjusts sharpness and detail to the frame rate. A manual level disables Auto.
 // The device name and measurements stay on this device.
 const AUTO=(()=>{
@@ -17,7 +17,17 @@ const AUTO=(()=>{
   }
   const name=deviceName();
   const cores=navigator.hardwareConcurrency||4,ram=navigator.deviceMemory||8,small=COARSE&&Math.min(screen.width,screen.height)<700;
-  function guess(){ const n=name; if(/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; if(COARSE) return 'low'; if(cores<4||ram<4) return 'low';
+  // WebGPU names only the maker and the family. The model, which tells a fast card from a slow one, comes from WebGL.
+  function model(){
+    if(!GPU.webgpu) return name;
+    const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'});
+    if(!gl) return name;
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    const card=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name+' '+card;
+  }
+  function guess(){ if(/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low'; if(COARSE) return 'low'; if(cores<4||ram<4) return 'low'; const n=model();
     if(/apple/i.test(n)||/(RTX|Tesla|Quadro|Arc)\b/i.test(n)||/GTX\s?(10[6-9]|16|20)/i.test(n)||/RX\s?([5-9]\d{3}|Vega)/i.test(n)) return 'high';
     if(/UHD|HD Graphics|Mali|Adreno|PowerVR/i.test(n)) return 'low'; return 'medium'; }
   // most: the best level this device has coped with. k: share of the full sharpness. timed: levels already measured.
@@ -32,60 +42,82 @@ const AUTO=(()=>{
   let initialFrames=null, lightRestores=0;
   let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false;
   function reset(){ initialFrames=null; lightRestores=0; avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; }
-  function menu(raw,c){
-    code=lerp(code||c,c,.1);
+  function menu(raw){
     if(!raws) return;
     raws.push(raw);
     if(raws.length<100) return;
     // Ignore startup and use the quicker frames to avoid counting an occasional missed refresh.
     const interval=raws.slice(20).sort((a,b)=>a-b)[8];
     raws=null;
-    avg=beat=1/60;
-    if(interval>1/55) checkScreen(clamp(interval,1/60,1/29));
+    weigh(interval);
   }
-  // Long intervals: a screen held at 30 or 50 pictures a second, or a machine that cannot do better?
-  // Only if a picture is finished well within the interval is it the screen.
-  let code=0;
-  async function checkScreen(interval){
+  const lower=()=>{ m.lv=m.most=gfx=LV[LV.indexOf(gfx)-1]; m.k=1; save(); resize(); label(); };
+  // Wait until everything asked for so far has been drawn.
+  function drawn(){
+    const b=renderer.backend;
+    if(GPU.webgpu) return b.device.queue.onSubmittedWorkDone();
+    b.state.bindFramebuffer(b.gl.FRAMEBUFFER,null);
+    b.gl.readPixels(0,0,1,1,b.gl.RGBA,b.gl.UNSIGNED_BYTE,new Uint8Array(4));
+  }
+  // What a menu picture costs: a long interval between cheap pictures is a slow screen, otherwise it is a slow machine.
+  async function weigh(interval){
     let cost=1;
-    for(let i=0;i<4;i++){
-      await new Promise(requestAnimationFrame);
-      if(mode!=='menu'||GPU.lost) return;
+    for(let i=0;i<3;i++){
+      await drawn();
+      if(mode!=='menu'||GPU.lost){ raws=[]; return; }
       const start=performance.now();
       draw();
-      if(GPU.webgpu) await renderer.backend.device.queue.onSubmittedWorkDone();
-      else { const gl=renderer.backend.gl; gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); }
-      if(i) cost=Math.min(cost,code+(performance.now()-start)/1000);
+      await drawn();
+      if(i) cost=Math.min(cost,(performance.now()-start)/1000);
     }
-    if(mode==='menu'&&cost<interval*.7) avg=beat=interval;
+    if(mode!=='menu'){ raws=[]; return; }
+    beat=clamp(cost<interval*.7?interval:1/60,1/60,1/29);
+    avg=beat;
+    // WebGPU cannot be timed while a battle is being drawn up, so a level far too high for it is left here.
+    if(GPU.webgpu&&on&&gfx!=='low'&&!m.timed.includes(gfx)&&cost*LOW*LOW>beat*.8){
+      lower();
+      choose(battle);
+      raws=[];
+    }
   }
 
-  // Check simulation cost before the player takes control. A smaller army must be
-  // drawn up here, never in the middle of a battle.
+  // Check the cost of drawing (WebGL 2 only) and of the simulation before the player
+  // takes control. A smaller army must be drawn up here, never in the middle of a battle.
   function probe(){
     if(!on||window.__noauto||m.timed.includes(gfx)) return false;
-    const costs=[];
+    let picture=0;
+    if(!GPU.webgpu){
+      const times=[],began=performance.now();
+      for(let i=0;i<9&&(i<3||performance.now()-began<700);i++){
+        const start=performance.now();
+        draw();
+        drawn();
+        if(i>1) times.push((performance.now()-start)/1000);
+      }
+      picture=times.sort((a,b)=>a-b)[times.length>>1];
+      m.timed.push(gfx);
+    }
+    const costs=[],room=beat*.8;
     for(let i=0;i<6;i++){
       const start=performance.now();
       update(1/120);
       if(i>1) costs.push((performance.now()-start)/1000);
     }
-    const level=LV.indexOf(gfx);
     // The first ranks are standing still. Combat can cost twice as much CPU time.
-    if(level>0&&costs.sort((a,b)=>a-b)[1]>beat*.5){
-      m.lv=m.most=gfx=LV[level-1];
-      m.k=1;
-      save();
-      resize();
-      label();
+    if(gfx!=='low'&&(picture*LOW*LOW>room||costs.sort((a,b)=>a-b)[1]>beat*.5)){
+      lower();
       return true;
     }
-    initialFrames=[];
+    if(GPU.webgpu) initialFrames=[];
+    else {
+      if(picture>room) scale(Math.sqrt(room/picture));
+      save();
+    }
     return false;
   }
 
-  // WebGPU submits work asynchronously. Measure presented frames, without waiting
-  // on the GPU or reading pixels back to the CPU. Skip eight startup frames, then
+  // WebGPU submits work asynchronously. In battle, measure presented frames without
+  // waiting on the GPU or reading pixels back to the CPU. Skip eight startup frames, then
   // use the median of the next 24 to reduce the effect of brief stalls.
   function calibrate(raw){
     initialFrames.push(raw);
@@ -113,7 +145,10 @@ const AUTO=(()=>{
     if(initialFrames){ calibrate(raw); return; }
     if((wait-=raw)>0) return;
     // Fewer pixels must pay for themselves. If the last step bought nothing, the graphics card is not what is short: take it back.
-    if(bet){ const b=bet; bet=null; if(avg>b.avg*.95&&avg>beat*1.1){ idle=true; roof=1; scale(b.k); return; } }
+    if(bet){ const b=bet; bet=null; if(avg>b.avg*.95&&avg>beat*1.1){
+      // A screen shows whole refreshes only, so a step can pay without showing. Try the least sharpness before giving up.
+      if(m.k>LOW+.01){ bet=b; scale(LOW); return; }
+      idle=true; roof=1; scale(b.k); return; } }
     const late=avg>beat*1.16,code1=js>beat*.72; if(avg<beat*1.06) good+=raw;
     if(late){
       calm=0;

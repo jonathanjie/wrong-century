@@ -117,10 +117,10 @@ class BattleVoices {
     this.groups = {};
     // Allow a full automatic burst and the tails of successive impacts.
     const limits = small
-      ? {field:8, close:8, debris:3, whistle:4, blast:9, impact:8, player:12, air:2}
-      : {field:18, close:14, debris:6, whistle:4, blast:16, impact:14, player:20, air:2};
+      ? {field:8, close:8, debris:3, whistle:4, blast:12, impact:8, player:12, jet:2}
+      : {field:18, close:14, debris:6, whistle:4, blast:24, impact:14, player:20, jet:4};
     for (const [name, limit] of Object.entries(limits)) {
-      const replace = ['impact','player','blast','whistle','air'].includes(name);
+      const replace = ['impact','player','blast','whistle','jet'].includes(name);
       this.groups[name] = {limit, replace, active:new Map()};
     }
     this.routes = new WeakMap();
@@ -132,32 +132,42 @@ class BattleVoices {
   group(output) {
     return this.routes.get(output) || this.groups.player;
   }
-  track(output,source,gain,now) {
+  // level: the gain node between the source and output. start: when it will be heard.
+  track(output,source,level,now,start=now) {
     const group=this.group(output);
     if (!this.available(group)) return false;
     if (group.active.size >= group.limit) {
-      // Fade the oldest tail before its replacement. The old onended event
-      // can arrive later, so release ownership before scheduling the stop.
-      const [old,level]=group.active.entries().next().value;
+      // Fade the oldest tail before its replacement. A distant sound still on
+      // its way has not been heard yet, so leave it. The old onended event can
+      // arrive later, so release ownership before scheduling the stop.
+      let old=null;
+      for (const [voice,v] of group.active) if (v.start<=now) { old=voice; break; }
+      if (!old) return false;
+      const last=group.active.get(old);
       group.active.delete(old);
       this.count--;
-      // Fade from where the tail is now. Cancelling its decay alone would
-      // jump back to the first loud value and click.
-      if (level.cancelAndHoldAtTime) level.cancelAndHoldAtTime(now);
-      else {
-        const held=level.value;
-        level.cancelScheduledValues(now);
-        level.setValueAtTime(held,now);
-      }
-      level.setTargetAtTime(0,now,.002);
-      old.stop(now+.009);
+      // A gain of its own leaves the envelope alone. Cutting that short would
+      // throw the tail back to its opening volume.
+      const fade=last.level.context.createGain();
+      fade.gain.setValueAtTime(1,now+.004);
+      fade.gain.setTargetAtTime(0,now+.004,.002);
+      last.level.disconnect();
+      last.level.connect(fade).connect(last.output);
+      old.stop(now+.014);
     }
-    group.active.set(source,gain);
+    group.active.set(source,{level,output,start});
     this.count++;
     source.onended=()=>{
       if (group.active.delete(source)) this.count--;
     };
     return true;
+  }
+  // A way into one group for sounds that do not go through Snd.from().
+  lane(name,output) {
+    const node=output.context.createGain();
+    node.connect(output);
+    this.routes.set(node,this.groups[name]);
+    return node;
   }
   clear() {
     for (const group of Object.values(this.groups)) {
@@ -300,7 +310,7 @@ const Snd = {
     source.playbackRate.value=rate;
     level.gain.value=volume;
     source.connect(level).connect(to);
-    if (!this.voices.track(to,source,level.gain,c.currentTime)) return false;
+    if (!this.voices.track(to,source,level,c.currentTime,c.currentTime+delay)) return false;
     source.start(c.currentTime+delay,slice[0],slice[1]);
     return true;
   },
@@ -317,7 +327,7 @@ const Snd = {
     gain.gain.setValueAtTime(volume,t);
     gain.gain.exponentialRampToValueAtTime(.001,t+duration);
     s.connect(filter).connect(gain).connect(to);
-    this.voices.track(to,s,gain.gain,c.currentTime);
+    if (!this.voices.track(to,s,gain,c.currentTime,t)) return;
     s.start(t,rnd(1));
     s.stop(t+duration);
   },
@@ -331,7 +341,7 @@ const Snd = {
     gain.gain.linearRampToValueAtTime(volume,t+.006);
     gain.gain.exponentialRampToValueAtTime(.001,t+duration);
     o.connect(gain).connect(to);
-    this.voices.track(to,o,gain.gain,c.currentTime);
+    if (!this.voices.track(to,o,gain,c.currentTime,t)) return;
     o.start(t);
     o.stop(t+duration);
   },
@@ -368,17 +378,17 @@ const Snd = {
     if (!this.play('incoming',s.v*rnd(.75,1.05),rate,delay,s.n))
       this.tone(s.t,lead,1640*rate,720*rate,s.v*.23,'sine',s.n);
   },
-  boom(d,p=1,x,z,clip='blast') {
+  // own: caused by the player, so the noise of the field may not swallow it.
+  boom(d,p=1,x,z,clip='blast',own=false) {
     if (!this.muf) return;
-    // Far explosions share the field budget, but when it is full they take a
-    // blast slot: your own rockets must never land in silence.
-    const field=this.voices.groups.field, far=clip!=='mortar' && d>=30 && field.active.size+3<=field.limit;
-    const path=x===undefined ? null : this.from(x,z,1,this.reports,far ? 'field' : 'blast');
+    const path=x===undefined ? null : this.from(x,z,1,this.reports,own||clip==='mortar'||d<30 ? 'blast' : 'field');
     if (x!==undefined && !path) return;
     const out=path?.n || this.reports, t=d/SOUND_SPEED, v=p/(1+d*.022);
     const shell=clip==='mortar';
     const rate=rnd(.9,1.06)/Math.sqrt(p+.12);
     const sample=this.play(clip,v*(shell ? 1.08 : .88),rate,t,out);
+    // Far away, the small bursts of a salvo need no body of their own.
+    if (sample && p<.5 && d>=30) return;
     this.noise(t,.17,6000,390,v*(sample ? .16 : .85),'lowpass',.7,out);
     this.tone(t,.59*p+.15,shell ? 119 : 81,31,v*.62,'sine',out);
     this.noise(t+.07,1.65*p+.2,380,50,v*.65,'lowpass',.7,out);
@@ -404,15 +414,13 @@ const Snd = {
       g.gain.setValueAtTime(.55,t+i*.03);
       g.gain.exponentialRampToValueAtTime(.012,t+i*.03+.028);
     }
-    // It waits over a second before it speaks. Its own slots keep a burst of
-    // the player's rifle from throwing it out before then.
-    const air=c.createGain();
-    this.voices.routes.set(air,this.voices.groups.air);
-    s.connect(l).connect(g).connect(air).connect(this.reports);
-    this.voices.track(air,s,g.gain,c.currentTime);
+    // It waits for the aircraft. Rounds fired meanwhile must not take its place.
+    const report=this.voices.lane('jet',this.reports), roar=this.voices.lane('jet',this.muf);
+    s.connect(l).connect(g).connect(report);
+    this.voices.track(report,s,g,c.currentTime,t);
     s.start(t);
     s.stop(t+1.38);
-    this.noise(1.15,2.4,260,90,.74,'lowpass',.7,air);
+    this.noise(1.15,2.4,260,90,.74,'lowpass',.7,roar);
   },
   foot(run,land=false) {
     if (!this.muf) return;
