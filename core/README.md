@@ -63,6 +63,10 @@ a battle of several minutes takes a few seconds. Each line says who won, after h
 `idle` after the quality leaves the player standing still; `rules=js` fights by the JavaScript rules; `bodies=1` works out the falling bodies as well. No sound or picture code runs, so it says nothing about either.
 Without a seed every run has its own chances. Judge a battle by several runs, never by one.
 
+How far to trust it: with the same chances the first twenty seconds are the same, shot for shot, as in a browser; after that the two drift apart as two browser runs do. Over 14 battles of Thermopylae here and 10 in a browser
+(JavaScript rules, bodies falling), the marine won 11 and 7, ran out of time in 3 and 3, and hit about as many of his own. The tank's figures at four battles agree too. Two things are needed for that and easy to break: `page.js` and `run.js`
+replace only what draws or sounds (`stepFeel` also keeps the sights off your own men), and the matrices of the scene are brought up to date every step, because the guns of the tank and the helicopter are found by them.
+
 The player shoots at the nearest enemy he can see, steps back from those close by, and fetches ammunition every thirty seconds. He is steadier than a person and does not think: compare his results with each other, not with a person's.
 
 ## The worker
@@ -83,4 +87,4 @@ It needs no headers. Where a page forbids such workers, the same calls are made 
 
 ## Licences
 
-Rapier, Parry and Nalgebra and their small dependencies are under Apache-2.0 or MIT (listed in `LICENCES.md`); wasm-opt (binaryen, Apache-2.0) is a tool and is not part of the result.
+Rapier, Parry and Nalgebra and their small dependencies are under Apache-2.0 or MIT (listed in `LICENCES.md`); wasm-opt (binaryen, Apache-2.0) and three.js for node (MIT) are tools and not part of the result.
