@@ -19,6 +19,8 @@ Three.js, no build step. Serve the folder and open it:
 | `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
+| `menu.js`, `menu.css` | The title screens: home, battles along a line of time, loadout, settings; the camera that travels between them. The man watches the pointer |
+| `assets/fonts.css` | Sofia Sans Extra Condensed, Barlow and Barlow Condensed, latin letters, SIL Open Font License 1.1 |
 | `horde.js` | Drawing armies of thousands: which body each man gets by distance, the light bodies for far men, shadows on the ground, company standards |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |

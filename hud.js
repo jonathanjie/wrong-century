@@ -65,4 +65,4 @@ const HUD=(()=>{
     mx.restore(); mx.lineWidth=5; mx.strokeStyle='#ff4a36'; edge.forEach((e,i)=>{ if(e){ const a=i/24*6.2832-Math.PI; mx.beginPath(); mx.arc(c,c,R,a+.03,a+.232); mx.stroke(); } }); mx.lineWidth=1.5; mx.strokeStyle='rgba(255,255,255,.4)'; mx.beginPath(); mx.arc(c,c,R,0,7); mx.stroke();
     mx.fillStyle='#fff'; mx.beginPath(); mx.moveTo(c,c-9); mx.lineTo(c-6,c+6); mx.lineTo(c,c+3); mx.lineTo(c+6,c+6); mx.fill(); }
   function init(){ mc=$('map'); mx=mc.getContext('2d'); for(const e of document.querySelectorAll('[data-i]')) e.insertAdjacentHTML('afterbegin',ic(e.dataset.i)); }
-  return {init,start,tick,note}; })();
+  return {init,start,tick,note,gun:k=>`<svg viewBox="0 0 120 36" fill="currentColor" aria-hidden="true">${G[k]}</svg>`}; })();

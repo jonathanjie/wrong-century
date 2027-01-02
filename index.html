@@ -2,22 +2,26 @@
 <html lang="en"><head><meta charset="utf-8"><title>Wrong century</title>
 <meta name="claude:search" content="A 3D browser shooter about time travel. The player drops into famous historical battles such as Thermopylae, Cannae and Borodino with modern weapons, a tank or an attack helicopter, and tries to turn the losing side around. Hundreds of soldiers panic, rally and flee. Includes a battle builder with shareable codes. An alternate-history first-person war game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Cinzel:wght@700&family=Saira+Stencil+One&display=swap">
-<link rel="stylesheet" href="style.css"></head><body data-s="menu">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="menu.css"></head><body data-s="menu">
 <canvas id="view" aria-label="Battlefield"></canvas>
-<main id="menu"><div class="scroll">
-  <h1><span>Wrong</span> <em>Century</em></h1>
-  <p class="lead">You have a time machine and modern kit. Pick a battle that was lost.</p>
-  <h2>Battle</h2><div id="battles" class="pick"></div>
-  <div class="brief"><p id="m-place"></p><p id="m-fact"></p><p id="m-goal"></p></div>
-  <h2>Kit</h2><div id="kits" class="pick kit"></div>
-  <div class="row"><button id="go" class="main" type="button">Deploy</button><button id="m-forge" type="button">Build a battle</button><button id="m-del" type="button" hidden>Delete this battle</button></div>
-  <details><summary>Settings</summary><div class="opts">
-    <label>Graphics <select id="o-gfx"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
-    <label>Look speed <input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
-    <label><input id="o-blood" type="checkbox"> Blood</label><label><input id="o-ff" type="checkbox"> Friendly fire</label><label><input id="o-sound" type="checkbox"> Sound</label></div></details>
-  <details><summary>Controls</summary><p class="keys">On foot: WASD to move, Shift to run, Space to jump, right click to aim, R to reload, V to strike with the gun (hold it for the bayonet). Tank: W and S to drive, A and D to turn. Apache: WASD to fly, Space to climb, C to descend. Q and F fire the heavy weapons. Esc pauses.</p></details>
-</main>
+<main id="menu" data-t="home">
+  <h1 aria-label="Wrong Century"><span data-x="Wrong">Wrong</span><span data-x="Century">Century</span></h1>
+  <nav class="tab" data-tab="home"><button id="go" type="button"><b>Deploy</b></button>
+    <button type="button" data-to="battles"><b>Battles</b><span id="l-battle"></span></button><button type="button" data-to="kit"><b>Loadout</b><span id="l-kit"></span></button>
+    <button id="m-forge" type="button"><b>Battle builder</b></button><button type="button" data-to="set"><b>Settings</b></button></nav>
+  <section class="tab" data-tab="battles" aria-label="Battles" hidden>
+    <div class="brief"><p id="m-place"></p><h2 id="m-name"></h2><p id="m-fact"></p><div id="odds"><i></i><i></i></div><p id="m-odds"></p><p id="m-goal"></p></div>
+    <div id="battles" class="line" role="group" aria-label="Battles in order of time"></div></section>
+  <section class="tab" data-tab="kit" aria-label="Loadout" hidden>
+    <div class="brief"><h2 id="k-name"></h2><p id="k-say"></p><dl id="k-arms"></dl></div><div id="kits" role="group" aria-label="Kits"></div></section>
+  <section class="tab" data-tab="set" aria-label="Settings" hidden><h2>Settings</h2><div class="opts">
+    <label><span>Graphics</span><select id="o-gfx"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+    <label><span>Look speed</span><input id="o-sens" type="range" min=".3" max="2.5" step=".1"></label>
+    <label><span>Blood</span><input id="o-blood" type="checkbox"></label><label><span>Friendly fire</span><input id="o-ff" type="checkbox"></label><label><span>Sound</span><input id="o-sound" type="checkbox"></label></div>
+    <div id="keys"></div></section>
+  <footer><button id="m-back" type="button" hidden>Back</button><button id="m-del" type="button" hidden>Delete this battle</button><button id="m-go" class="main" type="button" hidden>Deploy</button></footer>
+</main><div id="cut"></div>
 <section id="hud" hidden>
   <div id="tide"><span id="h-us" class="us" role="img"></span><div class="bar"><i id="b-us"></i></div><div class="bar r"><i id="b-them"></i></div><span id="h-them" class="them" role="img"></span></div>
   <div id="tally"><span role="img" aria-label="Felled" data-i="skull"></span><b id="n-kill"></b><span role="img" aria-label="Fled" data-i="run"></span><b id="n-fled"></b><span id="ff-i" role="img" aria-label="Your own men you hit" data-i="ff"></span><b id="n-ff"></b></div>
@@ -50,5 +54,5 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="assets/body.js"></script><script src="assets/props.js"></script><script src="assets/tank.js"></script><script src="assets/skies.js"></script><script src="assets/skies2.js"></script>
-<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="troops.js"></script><script src="world.js"></script><script src="auto.js"></script><script src="look.js"></script><script src="lands.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="horde.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="cover.js"></script><script src="crew.js"></script><script src="army.js"></script><script src="feel.js"></script><script src="launcher.js"></script><script src="ff.js"></script><script src="melee.js"></script><script src="hud.js"></script><script src="hero.js"></script><script src="game.js"></script>
+<script src="battles.js"></script><script src="units.js"></script><script src="gear.js"></script><script src="troops.js"></script><script src="world.js"></script><script src="auto.js"></script><script src="look.js"></script><script src="lands.js"></script><script src="perf.js"></script><script src="ragdoll.js"></script><script src="assets/motion.js"></script><script src="anim.js"></script><script src="horde.js"></script><script src="sound.js"></script><script src="ranks.js"></script><script src="cover.js"></script><script src="crew.js"></script><script src="army.js"></script><script src="feel.js"></script><script src="launcher.js"></script><script src="ff.js"></script><script src="melee.js"></script><script src="hud.js"></script><script src="hero.js"></script><script src="menu.js"></script><script src="game.js"></script>
 </body></html>
