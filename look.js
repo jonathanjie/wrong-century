@@ -11,7 +11,7 @@ const NT=(()=>{ const n=256,hash=(x,y,s)=>{ let h=Math.imul(x,374761393)+Math.im
   const t=new THREE.DataTexture(d,n,n); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=AN; t.needsUpdate=true; return t; })();
 
 /* ---------- film ---------- */
-THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\([^}]*\}/,FILM+'\nvec3 CustomToneMapping(vec3 c){ return pow(develop(c*toneMappingExposure,1.14),vec3(2.2)); }');
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\([^}]*\}/,FILM+'\nvec3 CustomToneMapping(vec3 c){ c=develop(c*toneMappingExposure,1.14); return pow(mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88),vec3(2.2)); }');
 
 /* ---------- contact shade ---------- */
 // How closed-in each point is, at half size: r = light let in, g = depth. The film pass smooths it, so the sampling pattern never shows.
@@ -70,7 +70,7 @@ function battlefieldAir(dt){ if(!men.length) return; if(trod<0){ trod=0; T.L?.wo
   const k=SKIES[battle.sky].smoky?'smoke':battle.sky; if(k==='smoke'||k==='dust'){ if(Math.random()<dt*4*Q){ const g=k==='smoke'&&men.filter(s=>s.shotAt>time-20),s=g&&g.length?pick(g):null,a=rnd(6.28),r=rnd(22,105),x=s?s.x+rnd(-6,6):Math.cos(a)*r,z=s?s.z+rnd(-6,6):Math.sin(a)*r; if(Math.hypot(x-camera.position.x,z-camera.position.z)>14) puff(x,H(x,z)+rnd(.6,2),z,rnd(.2,1),rnd(.04,.2),rnd(-.2,.2),{c:k==='dust'?DUST():[.42,.415,.4],s:rnd(4,8),gr:rnd(.3,.7),l:rnd(9,17),a:rnd(.1,.18),k:.08}); } } }
 
 // Puffs of smoke and dust: lit from the sun's side, brighter against the sun, torn at the edges, and hazed by distance.
-Object.assign(pMat.uniforms,HZ,LGU,{tZ:{value:null},px:{value:new THREE.Vector2(1,1)},soft:{value:0},tN:{value:NT},amb:{value:new THREE.Color()},sV:{value:V(0,1,0)},fd:{value:0}});
+pMat.defines={LGQ:LIGHT.q}; Object.assign(pMat.uniforms,HZ,LGU,{tZ:{value:null},px:{value:new THREE.Vector2(1,1)},soft:{value:0},tN:{value:NT},amb:{value:new THREE.Color()},sV:{value:V(0,1,0)},fd:{value:0}});
 pMat.vertexShader=`attribute vec4 aC; attribute vec2 aS; varying vec4 c; varying vec3 hz; varying vec2 r; varying vec3 fl; varying vec3 dp; uniform float h,fd; ${HAZE} ${LG_LAMPS} ${LG_PROBE}
 #if LGQ>0
 ${LG_SUN}

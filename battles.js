@@ -144,11 +144,11 @@ const SKIES = {
   // Early morning. The sun has just cleared the sea and shines along the pass through the dust of two armies.
   dawn:{n:'Dawn',cl:[.4,.35],sun:0xffc48a,si:3.3,amb:.44,cool:0xe4ecff,az:-.66,el:.25,ex:1.15,sat:1.05,fog:.0042,mist:[.0022,.3],hzt:0xfff0dc,hzh:.1,glow:1.15,expo:.78,con:1.14,shc:0xf2f6ff,hic:0xfffaf0,tint:0xd8ccb0,grass:0xd9cf9a},
   // Midday in summer, clear after the night, with fair-weather cloud.
-  noon:{n:'Clear noon',cl:[.72,.15],sun:0xffe9c8,si:3.9,amb:.46,az:.82,el:.46,ex:1.5,sat:1,fog:.0026,hzk:.84,hzh:.09,glow:.85,expo:.72,con:1.16,tint:0xe6e2b8,grass:0xd6d79c},
+  noon:{n:'Clear noon',cl:[.72,.15],sun:0xffe9c8,si:3.9,amb:.46,az:.82,el:.46,ex:1.45,sat:.82,fog:.0026,hzk:.84,hzh:.09,glow:.85,expo:.72,con:1.16,tint:0xe6e2b8,grass:0xd6d79c},
   // August in Apulia: a hard white sun, and the wind that blew dust in the Romans' faces.
   dust:{n:'Dust wind',pic:'noon',cl:[.55,.3],sun:0xfff4e2,si:4.1,amb:.46,cool:0xfff6ea,az:.42,el:.56,ex:1.75,sat:.42,fog:.0046,mist:[.0045,.16],hzk:.92,hzt:0xffeccd,hzh:.17,glow:.8,expo:.6,con:1.2,col:.9,tint:0xe0d09c,grass:0xe0cd8c},
   // October, grey, with a pale sun low in the south behind thin cloud.
-  overcast:{n:'Overcast',cl:[.85,.05],sun:0xffcf94,si:3.2,disc:.035,amb:.56,cool:0xf1f5ff,az:-.74,el:.24,ex:.85,fog:.0042,mist:[.002,.25],hzk:.85,glow:.7,expo:.86,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
+  overcast:{n:'Overcast',cl:[.85,.05],sun:0xffcf94,si:3.2,disc:.035,amb:.62,cool:0xf1f5ff,az:-.74,el:.24,ex:.85,fog:.0042,mist:[.002,.25],hzk:.85,glow:.7,expo:.86,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
   // The morning after a night of rain, and more of it falling.
   rain:{n:'Rain',sun:0xe6ecf2,si:1.3,disc:0,amb:.78,cool:0xeef4ff,az:.22,el:.34,ex:1,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.35,expo:1,con:1.12,col:.88,tint:0xb5b49a,grass:0xa9ab84,rain:1},
   // September, six in the morning: a low clear sun that soon has to come through powder smoke.

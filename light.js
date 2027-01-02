@@ -18,7 +18,7 @@ const LGU={lgA:{value:null},lgG:{value:null},lgO:{value:new THREE.Vector4(0,0,1,
 /* ---------- the shared text ---------- */
 const HAZE=`uniform float hzY; uniform vec2 hzM; uniform vec3 hzA,hzS,hzG,hzD;
 // colour of the air in direction v, and how much of it stands between you and the point v away
-float hazeP(float c){ float s=max(c,0.),q=.5+.5*c; return q*q*q*.22+pow(s,6.)*.3+pow(s,28.)*.5; }
+float hazeP(float c){ float s=max(c,0.),q=.5+.5*c,a=s*s,b=a*a,e=b*b; return q*q*q*.22+a*b*.3+b*e*e*e*.5; }
 vec3 hazeC(vec3 v){ vec2 a=normalize(v.xz+1e-5),b=normalize(hzD.xz+1e-5); return mix(hzA,hzS,.5+.5*dot(a,b))+hzG*hazeP(dot(v,hzD)); }
 float hazeL(float cy,float y,float k){ y*=k; return exp(-clamp(cy,-6.,90.)*k)*(abs(y)<.01?1.:(1.-exp(-y))/y); }
 float hazeF(vec3 v,float cy,float dens){ float d=length(v),q=d*dens; return 1.-exp(-(q*.2+q*q*.6)*min(hazeL(cy,v.y,.026),1.6)-hzM.x*d*min(hazeL(cy,v.y,hzM.y),3.)); }`;
@@ -32,7 +32,13 @@ void lgProbe(vec3 w,out vec4 s,out vec4 b){ vec2 g=clamp((w.xz-lgO.xy)*lgO.z*96.
 #ifdef LG_FLOOR
  s=lgCell(g,0.,0.); b=b0; b.w=0.;
 #else
- float h=w.y-b0.w,l=clamp(log2(max(h,.4)*2.5)*.52,0.,2.999),i=floor(l),f=l-i; s=mix(lgCell(g,i,0.),lgCell(g,i+1.,0.),f); b=mix(lgCell(g,i,1.),lgCell(g,i+1.,1.),f); b.w=h;
+ float h=w.y-b0.w,l=clamp(log2(max(h,.4)*2.5)*.52,0.,2.999),i=floor(l),f=l-i; s=mix(lgCell(g,i,0.),lgCell(g,i+1.,0.),f);
+ #if LGQ>0
+ b=mix(lgCell(g,i,1.),lgCell(g,i+1.,1.),f);
+ #else
+ b=b0;
+ #endif
+ b.w=h;
 #endif
 }`;
 
@@ -71,15 +77,10 @@ Object.assign(THREE.ShaderChunk,{
   fog_pars_vertex:`#ifdef USE_FOG\n varying vec3 vHz;\n varying vec4 vLs; varying vec4 vLb; varying float vCl;\n${LG_PROBE}\n#endif`,
   fog_vertex:'#ifdef USE_FOG\n vHz=mvPosition.xyz*mat3(viewMatrix); lgProbe(cameraPosition+vHz,vLs,vLb); vCl=lgCloud(cameraPosition.xz+vHz.xz);\n#endif',
   fog_pars_fragment:`#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; varying vec3 vHz;\n${HAZE}\n${LG_LIT}\n#endif`,
-  fog_fragment:`#ifdef USE_FOG
- { vec3 hc=hazeC(normalize(vHz));
- float hf=hazeF(vHz,hzY,fogDensity);
- #ifdef TONE_MAPPING
-  gl_FragColor.rgb=pow(mix(pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2)),toneMapping(hc),hf),vec3(.4545)); // drawn straight to the screen: mix as light, not as screen values
- #else
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(hc,1.)).rgb,hf);
- #endif
- }
+  // drawn straight to the screen: the haze goes in before the film sees the picture, as it does on the other levels
+  tonemapping_fragment:THREE.ShaderChunk.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping','#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeC(normalize(vHz)),hazeF(vHz,hzY,fogDensity));\n#endif\n gl_FragColor.rgb = toneMapping'),
+  fog_fragment:`#if defined(USE_FOG) && !defined(TONE_MAPPING)
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(hazeC(normalize(vHz)),1.)).rgb,hazeF(vHz,hzY,fogDensity));
 #endif`});
 { const C=THREE.ShaderChunk;
   C.lights_fragment_begin=C.lights_fragment_begin.replace('IncidentLight directLight;',`IncidentLight directLight;
@@ -132,7 +133,7 @@ Object.assign(THREE.ShaderChunk,{
 	#endif`); }
 
 // Every lit material gets the shared numbers, whether or not it changes its own shader.
-Object.defineProperty(THREE.Material.prototype,'onBeforeCompile',{configurable:true,get(){ const m=this; return (s,r)=>{ if(s.uniforms.fogDensity){ Object.assign(s.uniforms,HZ,LGU); s.fragmentShader=`#define LGQ ${LIGHT.q}\n`+s.fragmentShader; } m._own?.(s,r); }; },set(f){ this._own=f; }});
+Object.defineProperty(THREE.Material.prototype,'onBeforeCompile',{configurable:true,get(){ const m=this; return (s,r)=>{ if(s.uniforms.fogDensity){ Object.assign(s.uniforms,HZ,LGU); s.fragmentShader=`#define LGQ ${LIGHT.q}\n`+s.fragmentShader; s.vertexShader=`#define LGQ ${LIGHT.q}\n`+s.vertexShader; } m._own?.(s,r); }; },set(f){ this._own=f; }});
 THREE.Material.prototype.customProgramCacheKey=function(){ return String(this._own||''); };
 
 const LIGHT=(()=>{
@@ -160,7 +161,7 @@ const LIGHT=(()=>{
         const r=1+LY[l]*1.3; let R=0,G=0,Bl=0; for(let n=0;n<5;n++){ const o=clampI(((n===4?z:z+dir[n*3][1]*r)-z0)/c|0,NG-1)*NG+clampI(((n===4?x:x+dir[n*3][0]*r)-x0)/c|0,NG-1); R+=rA[o*3]; G+=rA[o*3+1]; Bl+=rA[o*3+2]; } const w=AZ*.55,t=w+wB[l]; P[q]=(R/5*w+B[l][0])/t; P[q+1]=(G/5*w+B[l][1])/t; P[q+2]=(Bl/5*w+B[l][2])/t; P[q+3]=y; } }
     const d=new Uint16Array(P.length); for(let i=0;i<P.length;i++) d[i]=h2(P[i]); LGU.lgA.value?.dispose(); const t=LGU.lgA.value=new THREE.DataTexture(d,W,NP*2,THREE.RGBAFormat,THREE.HalfFloatType); t.minFilter=t.magFilter=THREE.LinearFilter; t.needsUpdate=true;
     const u=new Uint8Array(NG*NG*4); for(let j=0;j<NG;j++) for(let i=0;i<NG;i++){ const o=j*NG+i; let m=0; for(const[a,e,r]of[[2,0,3],[-2,0,3],[0,2,3],[0,-2,3]]) m+=Math.max(0,(hA[clampI(j+e,NG-1)*NG+clampI(i+a,NG-1)]-hA[o])/(r)-.12); u[o*4]=sA[o]*255; u[o*4+1]=clamp(sk[(j*NP/NG|0)*NP+(i*NP/NG|0)]/1.1-m*.25,0,1)*255; u[o*4+3]=255; }
-    LGU.lgG.value?.dispose(); const q=LGU.lgG.value=new THREE.DataTexture(u,NG,NG); q.minFilter=q.magFilter=THREE.LinearFilter; q.needsUpdate=true; LGU.lgO.value.set(x0,z0,1/SZ,0); shades=[]; ready=true; api.ms=performance.now()-t0; }
+    LGU.lgG.value?.dispose(); const q=LGU.lgG.value=new THREE.DataTexture(u,NG,NG); q.minFilter=q.magFilter=THREE.LinearFilter; q.needsUpdate=true; LGU.lgO.value.set(x0,z0,1/SZ,0); shades=[]; hearths=hearthsN; hearthsN=[]; ready=true; api.ms=performance.now()-t0; }
 
   /* ---------- the sky as light ---------- */
   // Reads the small picture of the sky (RGBE, 128 x 64): light on a wall facing each way, scaled to what this battle asks for. Returns the factor for the reflection picture.
@@ -202,7 +203,8 @@ const LIGHT=(()=>{
   const lamps=Array.from({length:24},()=>({l:0})); let li=0;
   const flash=(x,y,z,power,range=18,life=.09,c)=>{ const o=lamps[li]; li=(li+1)%lamps.length; Object.assign(o,{x,y,z,p:power,r:range,l:life,L:life,c:c||[1,.66,.34],fire:0}); return o; };
   const fire=(x,y,z,power,range,life)=>{ const o=flash(x,y,z,power,range,life,[1,.5,.17]); o.fire=1; return o; };
-  const pick4=[]; function lampsFrame(dt){ pick4.length=0; for(const o of lamps){ if(o.l<=0) continue; o.l-=dt; if(o.l<=0) continue; const u=o.l/o.L; o.now=o.p*(o.fire?Math.min(1,u*2.5)*(.75+.25*Math.sin(time*31+o.x)*Math.sin(time*17+o.z)):u*u); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z)); pick4.push(o); }
+  let hearths=[],hearthsN=[]; const hearth=(x,y,z,p,r)=>hearthsN.push({x,y,z,p,r,c:[1,.47,.16]}); // fires that burn all day
+  const pick4=[]; function lampsFrame(dt){ pick4.length=0; for(const o of hearths){ o.now=o.p*(.8+.14*Math.sin(time*11+o.x)+.1*Math.sin(time*23+o.z)); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z))*.6; if(o.w>.15) pick4.push(o); } for(const o of lamps){ if(o.l<=0) continue; o.l-=dt; if(o.l<=0) continue; const u=o.l/o.L; o.now=o.p*(o.fire?Math.min(1,u*2.5)*(.75+.25*Math.sin(time*31+o.x)*Math.sin(time*17+o.z)):u*u); o.w=o.now*o.r/(6+Math.hypot(o.x-camera.position.x,o.y-camera.position.y,o.z-camera.position.z)); pick4.push(o); }
     if(muzzle&&muzzle.intensity>.05){ muzzle.getWorldPosition(pc); pick4.push({x:pc.x,y:pc.y,z:pc.z,r:13,now:muzzle.intensity*.55,c:[1,.7,.38],w:99}); } pick4.sort((a,b)=>b.w-a.w); const n=Math.min(4,pick4.length); for(let i=0;i<n;i++){ const o=pick4[i]; LGU.lgL.value[i].set(o.x,o.y,o.z,o.r); LGU.lgLc.value[i].set(o.c[0]*o.now,o.c[1]*o.now,o.c[2]*o.now); } LGU.lgK.value=n; }
 
   /* ---------- eyes ---------- */
@@ -216,4 +218,4 @@ const LIGHT=(()=>{
   const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };
-  const api={land,sky,shade,level,shadows,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh||(L[1].due=true); },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();
+  const api={land,hearth,sky,shade,level,shadows,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh||(L[1].due=true); },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();
