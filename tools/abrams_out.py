@@ -32,7 +32,7 @@ def fbm(P,f,s=0,o=3):
     return r/t
 S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 #        colour (as seen, 0-255), roughness, metal, how much it chips
-BASE=dict(paint=((172,150,112),.74,0,1),grip=((163,142,107),.9,0,.5),cast=((170,148,111),.8,0,.6),steel=((62,59,56),.5,.75,.4),rubber=((46,43,41),.88,0,0),canvas=((150,131,94),.95,0,0),strap=((70,68,52),.9,0,0),glass=((26,34,40),.1,0,0),dark=((22,21,20),.8,0,0),green=((82,84,58),.78,0,.55),tarp=((90,92,70),.9,0,0),soot=((88,79,66),.85,0,.3),tan=((158,140,106),.8,0,.4),wood=((146,118,80),.85,0,0),lens=((205,205,200),.14,0,0),worn=((120,110,98),.45,.7,0))
+BASE=dict(paint=((140,119,87),.60,0,1),grip=((128,110,82),.86,0,.5),cast=((133,114,85),.70,0,.6),steel=((62,59,56),.5,.75,.4),rubber=((46,43,41),.88,0,0),canvas=((150,131,94),.95,0,0),strap=((70,68,52),.9,0,0),glass=((26,34,40),.1,0,0),dark=((22,21,20),.8,0,0),green=((82,84,58),.78,0,.55),tarp=((90,92,70),.9,0,0),soot=((88,79,66),.85,0,.3),tan=((124,106,78),.72,0,.4),wood=((146,118,80),.85,0,0),lens=((205,205,200),.14,0,0),worn=((120,110,98),.45,.7,0))
 CLOTH={'ruck1':'green','ruck3':'green','hung':'green'}
 def paint(O,W,SZ):
     P,N,I,K=sheet(O,SZ); nm=np.fromfile(W+'/n.raw','f4').reshape(SZ,SZ,3)*.5+.5; mk=np.fromfile(W+'/m.raw','f4').reshape(SZ,SZ,3)
@@ -47,8 +47,8 @@ def paint(O,W,SZ):
     def mix(a,c,col,t): a[c]+=(np.asarray(col,'f4')/255-a[c])*t[c][:,None]
     ev=np.ones(len(I),bool)
     # paint: panels resprayed at different times, sun-bleached on top, hand-rubbed
-    C*=(1+.10*(big-.5)*2*np.where(body,1,.5)+.07*(mid-.5)*2+.05*(grit-.5)*2)[:,None]; C[body]*=(1+.07*(hsh[body]-.5))[:,None]; mix(C,body,(190,172,137),.22*S(.4,1,up)*S(.35,.7,big))
-    tt=S(.52,.66,fbm(P,1.7,9,3)); mix(C,body,(143,124,92),.28*tt) # patches where it is thinner
+    C*=(1+.10*(big-.5)*2*np.where(body,1,.5)+.07*(mid-.5)*2+.05*(grit-.5)*2)[:,None]; C[body]*=(1+.07*(hsh[body]-.5))[:,None]; mix(C,body,(176,157,122),.30*S(.4,1,up)*S(.35,.7,big))
+    tt=S(.52,.66,fbm(P,1.7,9,3)); mix(C,body,(118,100,74),.34*tt) # patches where it is thinner
     # the anti-slip coat: coarse grains, darker between, polished where boots go
     gr=is_('grip'); C[gr]*=(.86+.28*grit[gr]+.10*(fine[gr]-.5))[:,None]; walk=gr*S(.5,.72,fbm(P,2.2,12,3))*S(.0,.5,up); mix(C,gr,(128,112,88),.34*walk); ro-=.14*walk
     # wood crate slats and cloth fade
@@ -56,11 +56,12 @@ def paint(O,W,SZ):
     # edges: paint worn to primer, then to steel
     wear=edge*(1-.75*cav)*(.12+1.75*S(.30,.72,fbm(P,11,21,3))); c1=S(.16,.27,wear)*np.minimum(1,chip*1.0); c2=S(.27,.40,wear)*np.minimum(1,chip); sp=S(.735,.77,fbm(P,(19,19,19),22,3))*(.35+.65*S(.4,.8,mid))*(chip>0)*.9*S(.5,.66,fbm(P,2.9,23,2)) # and loose chips on the flats
     c1=np.maximum(c1,sp*chip); c2=np.maximum(c2,S(.77,.80,fbm(P,19,22,3))*sp*chip); mix(C,ev,(112,92,70),.62*c1); mix(C,ev,(70,62,55),.68*c2); ro-=.16*c2; me=np.maximum(me,.55*c2)
-    light=np.maximum(0,edge-.02)*(chip>0)*(1-c1); mix(C,ev,(205,188,152),np.clip(light*1.6,0,.4)) # rubbed pale before it breaks
+    light=np.maximum(0,edge-.02)*(chip>0)*(1-c1); mix(C,ev,(203,185,150),np.clip(light*2.2,0,.62)); ro-=.14*np.clip(light*2.2,0,1) # rubbed pale before it breaks
     # rust weeping from chips, bolts and seams
     rs=vert*S(.60,.82,run)*S(.45,.7,mid)*(chip>0)*body; mix(C,ev,(112,76,48),.40*rs)
     # dark grime in corners and under ledges, rain streaks on the sides
-    mix(C,ev,(74,63,49),np.clip(.72*S(.25,.95,cav),0,1)*np.where(is_('glass','lens'),.2,1)); st=vert*S(.50,.78,run)*(.35+.65*S(.2,.7,cav+.35*mid)); mix(C,ev,(96,82,62),.52*st*np.where(body,1,.5)); ls=vert*S(.62,.8,n3(P,(52,1.3,52),8))*S(.4,.7,mid); mix(C,ev,(198,180,146),.26*ls*body)
+    mix(C,ev,(74,63,49),np.clip(.72*S(.25,.95,cav),0,1)*np.where(is_('glass','lens'),.2,1)); st=vert*S(.46,.72,run)*(.35+.65*S(.15,.6,cav+.35*mid)); mix(C,ev,(74,60,44),.78*st*np.where(body,1,.5)); ls=vert*S(.62,.8,n3(P,(52,1.3,52),8))*S(.4,.7,mid); mix(C,ev,(194,175,140),.34*ls*body)
+    gm=vert*S(.47,.66,fbm(P,(2.6,1.3,2.6),14,4)); mix(C,ev,(96,78,56),.50*gm*body); ro+=.16*gm*body
     # soot round the exhaust, oil and fuel on the engine deck, powder at the muzzle
     hullp=np.isin(K,[i for i,o in enumerate(O) if o['bone'] in('hull','flap')]); ex=np.exp(-((P[:,0]/1.05)**2)**2)*S(-3.45,-3.72,P[:,2])*np.exp(-((y-1.50)/.34)**2)*hullp*(.55+.6*mid); mix(C,ev,(34,30,27),np.clip(1.15*ex,0,.92)); ro+=.1*ex
     oil=np.zeros(len(I),'f4')
@@ -68,12 +69,13 @@ def paint(O,W,SZ):
     oil*=hullp*S(.3,.8,up); mix(C,ev,(70,58,44),.55*oil); ro-=.30*oil; brl=part('barrel'); mix(C,brl,(40,36,33),.75*S(6.0,6.14,P[:,2]+.1*(mid-.5))); mix(C,brl,(120,104,80),.35*S(.45,.7,fbm(P,(6,6,2.2),33,3)))
     # dust: on everything flat, thick in corners, rising from the tracks; dried mud low down
     dust=(190,168,128); flat=S(.35,.95,up); mix(C,ev,dust,np.clip(flat*(.10+.50*S(.42,.72,fbm(P,3.1,41,4)))+flat*.45*S(.15,.7,cav),0,.72)*np.where(is_('glass','lens'),.35,1)); ro+=.12*flat
-    low=S(1.65,.35,y+.35*(mid-.5))*~part('link'); mix(C,ev,dust,np.clip(low*(.22+.50*S(.35,.7,fbm(P,5.2,42,4))),0,.72)); mud=S(1.25,.25,y)+.0; sl=S(.60,.66,fbm(P,7.5,43,4)+.20*mud-.08*(up<-.3))*S(.05,.4,mud); mix(C,ev,(128,104,74),.80*sl); mix(C,ev,(98,78,55),.5*sl*S(.45,.6,fine)); ro+=.2*(low+sl)*.6; me*=1-.8*np.clip(low*.5+sl,0,1)
-    sd=S(.66,.72,fbm(P,38,44,2))*S(1.7,.5,y)*(1-sl); mix(C,ev,(132,108,78),.6*sd) # thrown spots
+    low=S(1.65,.35,y+.35*(mid-.5))*~part('link'); mix(C,ev,dust,np.clip(low*(.22+.50*S(.35,.7,fbm(P,5.2,42,4))),0,.72)); mud=S(1.45,.30,y); sl=S(.56,.63,fbm(P,7.5,43,4)+.22*mud-.08*(up<-.3))*S(.05,.4,mud); mix(C,ev,(112,88,60),.82*sl); mix(C,ev,(98,78,55),.5*sl*S(.45,.6,fine)); ro+=.2*(low+sl)*.6; me*=1-.8*np.clip(low*.5+sl,0,1)
+    sd=S(.63,.69,fbm(P,38,44,2))*S(1.9,.6,y)*(1-sl); mix(C,ev,(132,108,78),.6*sd) # thrown spots
     lk=part('link'); wr=lk*S(.02,.09,edge); mix(C,lk,(150,128,94),.25+.45*S(.4,.7,fbm(P,14,51,3))*(1-wr)+.25*cav); mix(C,lk,(150,144,136),.55*wr*is_('steel','worn')); spk=part('sprocket'); mix(C,spk,(150,128,94),.35*S(.35,.7,mid))
     whl=part('wheel')&is_('rubber'); mix(C,whl,(138,118,88),.35+.35*S(.4,.7,mid))
     # bolts and welds from the fine version catch grime round them
     rel=S(.99,.90,bump)*body; C*=(1-.16*rel)[:,None]
+    fl=part('flap_r','flap_f')&is_('rubber'); mix(C,fl,(112,92,67),.10+.55*S(.35,.65,fbm(P,3.4,61,4))); ro[fl]=.95
     # brake lamp and sight glass
     tl=part('tail')&is_('lens'); C[tl]=np.array((120,20,14))/255; ro[is_('glass','lens')]=np.clip(.10+.25*S(.5,.8,mid)[is_('glass','lens')],0,1)
     C=np.clip(C,.02,.97); ro=np.clip(ro,.08,1); occ=np.clip(ao*.85+.15,0,1)*np.clip(.35+.65*ao1,0,1)

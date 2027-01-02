@@ -21,6 +21,8 @@ class local: # everything inside is placed by this frame
     def __init__(s,*a,**k): s.M=at(*a,**k)
     def __enter__(s): stack.append(stack[-1]@s.M)
     def __exit__(s,*a): stack.pop()
+class face(local): # a frame lying on a slanted plate: x along u, y out of it, z = x cross y
+    def __init__(s,o,u,n): u=Vector(u).normalized(); n=Vector(n); n=(n-u*n.dot(u)).normalized(); w=u.cross(n); M=Matrix.Identity(4); M.col[0][:3]=G(*u); M.col[1][:3]=-G(*w); M.col[2][:3]=G(*n); M.col[3][:3]=G(*o); s.M=M
 def put(bm,M=None,b=0,seg=None,lo=True,clamp=True,ang=.5):
     """bevel, place, add to the current part. lo=False: only in the fine version"""
     if not(HI or lo): bm.free(); return
