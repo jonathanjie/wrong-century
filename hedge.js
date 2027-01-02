@@ -22,10 +22,13 @@ const HEDGE=(()=>{
   // Does he keep his place and work his pike, rather than go for someone?
   const keeps=s=>{ const g=s.g; return !!g&&g.on&&s.row>=0&&!s.sw&&inRank(s)&&pike(s); };
 
+  // A man in a wall of shields strikes at who comes within reach ahead of him, and does not step out of it to go after anyone. Once it is broken, or someone is beside or behind him, he fights as he can.
+  const shut=(s,q)=>{ const F=s.d.front,g=s.g; if(!F||F.k!=='wall'||!q||!g||!g.on||!(g.front>.3)||s.row<0||s.rush>time||!inRank(s)) return false; const x=q.x-s.x,z=q.z-s.z; return x*Math.sin(g.hd)+z*Math.cos(g.hd)>.5*Math.hypot(x,z); };
+
   /* ---- how strong is the front? four times a second ---- */
   // For each file, how many of its foremost men stand in their place, face the front and are steady.
   function steady(g){ const F=g.d.front,pt=g.pt||(g.pt=[]),fx=Math.sin(g.hd),fz=Math.cos(g.hd),n=g.files.length; pt.length=n; let all=0;
-    for(let c=0;c<n;c++){ const f=g.files[c]; let k=0; for(let r=0;r<F.ranks&&r<f.length;r++){ const s=f[r]; if(s.sw||!inRank(s)||s.st==='balk'||(s.flinch||0)>.55||Math.cos(s.yaw-g.hd)<.8) continue; const a=(c-(n-1)/2)*g.cg,b=-r*g.rg,x=g.x+fz*a+fx*b-s.x,z=g.z-fx*a+fz*b-s.z; if(x*x+z*z<1.4) k++; } pt[c]=k/F.ranks; all+=pt[c]; }
+    for(let c=0;c<n;c++){ const f=g.files[c]; let k=0; for(let r=0;r<F.ranks&&r<f.length;r++){ const s=f[r]; if(s.sw||!inRank(s)||s.st==='balk'||(s.flinch||0)>.55||Math.cos(s.yaw-g.hd)<(F.k==='wall'?.55:.8)) continue; const a=(c-(n-1)/2)*g.cg,b=-r*g.rg,x=g.x+fz*a+fx*b-s.x,z=g.z-fx*a+fz*b-s.z; if(x*x+z*z<1.4) k++; } pt[c]=k/F.ranks; all+=pt[c]; }
     // ground that is not level, haste, and ranks opened by fire all loosen it
     const e=g.hw,m=H(g.x,g.z),bend=Math.abs(H(g.x+fz*e,g.z-fx*e)+H(g.x-fz*e,g.z+fx*e)-2*m); g.ord=clamp(1-.75*(g.open||0)-(g.v>2.1?.25:0)-clamp((bend-.9)*.3,0,.4),.2,1); g.front=all/(n||1)*g.ord; g.eye=Math.min(g.near,g.side&&playerBody()?boxGap(g,P.x,P.z):999); if(g.near<9) breach(g); }
   // A hole of three files or more: every enemy close to it sees it and runs for it, before the men behind have stepped up.
@@ -79,5 +82,5 @@ const HEDGE=(()=>{
   const DN2=320,dm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.018,5.6,4).rotateX(PI/2),new THREE.MeshStandardMaterial({color:0x6e5334,roughness:.8}),DN2); dm.frustumCulled=false; dm.count=0; scene.add(dm); let di=0; const dM=new THREE.Matrix4(),dQ=new THREE.Quaternion(),dE=new THREE.Euler(0,0,0,'YXZ'),dP=V(0,0,0),d1=V(1,1,1);
   function drop(s){ const y=s.g.hd+rnd(-.9,.9),S=Math.sin(y),C=Math.cos(y),x=s.x+S*1.6,z=s.z+C*1.6,p=(H(x-S*2.6,z-C*2.6)-H(x+S*2.6,z+C*2.6))/5.2; dM.compose(dP.set(x,Math.max(H(x,z),(H(x-S*2.6,z-C*2.6)+H(x+S*2.6,z+C*2.6))/2)+.06,z),dQ.setFromEuler(dE.set(Math.atan(p),y,0)),d1); dm.setMatrixAt(di%DN2,dM); di++; dm.count=Math.min(di,DN2); dm.instanceMatrix.needsUpdate=true; }
   const reset=()=>{ di=0; dm.count=0; HG[0].length=HG[1].length=0; };
-  return {FRONTS,rules:R,steady,strong,ahead,hold,you,press,bare,keeps,thrust,sort,step,tick,down,cls,bake,far,reset,pike,draw,get list(){ return HG; }};
+  return {FRONTS,rules:R,steady,strong,ahead,hold,you,press,bare,keeps,shut,thrust,sort,step,tick,down,cls,bake,far,reset,pike,draw,get list(){ return HG; }};
 })();

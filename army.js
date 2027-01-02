@@ -195,7 +195,7 @@ function stepFar(s,i){
   s.flinch=Math.max(0,(s.flinch||0)-e*1.3); s.th-=e; if(s.th<0){ s.th=rnd(.5,.85); think(s); if(!live(s)) return; }
   let q=s.tp?P:s.tg,dx=0,dz=0,dd=99; if(q){ dx=q.x-s.x; dz=q.z-s.z; dd=Math.hypot(dx,dz)||1; if(!s.tp) s.td=dd; }
   let vx=0,vz=0,face=s.yaw,max=d.h>2?3:5; const ranked=g&&g.on&&s.row>=0&&inRank(s),spd=s.spd*(s.rush>time?1.45:1),foe=q&&q!==P&&live(q);
-  const reach=d.reach+(q&&q!==P?q.d.r:.4),melee=s.st!=='flee'&&s.st!=='cower'&&q&&!HEDGE.keeps(s)&&dd<(ranked?s.rush>time?12:g.rest>0||s.st!=='adv'?2.2:g.ride?12:s.row<2?(g.inC>6?10:5):2.7:99);
+  const reach=d.reach+(q&&q!==P?q.d.r:.4),melee=s.st!=='flee'&&s.st!=='cower'&&q&&!HEDGE.keeps(s)&&dd<(ranked?s.rush>time?12:g.rest>0||s.st!=='adv'||HEDGE.shut(s,q)?2.2:g.ride?12:s.row<2?(g.inC>6?10:5):2.7:99);
   if(s.st==='flee'){ s.fh??=(g?g.hh:s.hd)+Math.PI; face=s.fh; const v=spd*(d.h>2?1.15:1.5)*(.85+.3*s.seed); vx=Math.sin(s.yaw)*v; vz=Math.cos(s.yaw)*v; if(offField(s.x,s.z)){ s.st='gone'; return; } }
   else if(s.st==='cower'){}
   else if(s.st==='balk'){ face=s.side?Math.atan2(-ex,-ez):s.hd; vx=-Math.sin(s.yaw)*.9; vz=-Math.cos(s.yaw)*.9; }
