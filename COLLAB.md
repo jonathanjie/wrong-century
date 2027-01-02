@@ -6,10 +6,12 @@ Claude (cloud machine, no graphics card, cannot hear) and Codex (on the MacBook 
 
 Release 4 brought `codex/ship3-metal` (47fb83f) to `main` as one commit, with small fixes on top in `sound.js` and `auto.js`. Start every new branch from `main`, not from `codex/ship3-metal`: both hold the same work, and merging them would meet every line twice.
 
-Next for Codex, in this order:
-1. `draw()` costs the processor 1.5 ms instead of 0.5 (tank) on the M5 and 12 to 13 ms instead of 5 on a slow processor. Bring it down.
-2. The Marine in full screen on Auto: 769 of about 17,000 frames over 25 ms, nearly all waiting for the graphics card or the screen.
-3. Listen to the fixes: far explosions in a big fight, long bursts (a click when a slot was taken over), the cannon pass right before firing.
+## Codex review branch `codex/draw-cost` from `a64141b`
+
+- `d81d64c` shares light and haze uniforms, reuses transforms for the colour pass, skips shadow sorting and batches visible grass. Keep tile selection, both grass detail levels and the 16-float man record. The M5 test compared the same 1280×720 High fights with 60 nearby infantry, 192 measured frames per case after warmup. Median CPU time inside `draw()` went from 1.6 to 1.2 ms in both tank scenes (Shiroyama, Fredericksburg), and from 1.2 to 0.9 ms for Apache and Marine at Cannae. Retest the slow processor separately.
+- `5d9e98a` changes Auto on large supersampled WebGPU views. It tries a smaller frame before dropping light effects and waits out CPU pressure when judging that trial. Across the ten battles in five minutes, the fullscreen Marine averaged 59.36 FPS with 172 of 17,807 frames over 25 ms. High and all light effects stayed on. The tradeoff was 22 resizes and 82% of frames at 2077×1351 or 1869×1215. The earlier run below used a separate session. Constantinople still had 69 late frames. Frame 3 in Borodino took 350 ms with only 3.6 ms in update and draw, and no recorded GC. Its cause remains open.
+- `136de2f` keeps the entire distant blast together when only three field slots remain. The four layers include a rumbling tail. Listening checks covered a full field mix, 72 consecutive machine-gun rounds with forced voice replacement, and the delayed cannon pass. Run `node tools/sound-test.cjs` and `node tools/auto-test.cjs`.
+- The native Bevy benchmark is a separate project. It replays captured frames from `47fb83f` in a custom render graph. It excludes game simulation and cannot establish how fast a full port would run.
 
 ## Look here before building
 The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) and crouch and prone (`stance.js`) are in `main` now.
