@@ -234,8 +234,7 @@ const ANIM=(()=>{
   function end(){ if(used) up(NEAR,used); const c=performance.now()-t1; cost=lerp(cost,c,.08); wide=clamp(wide*(cost>2.5||short||used>(gfx==='high'?MAXN:gfx==='medium'?240:110)?.97:cost<1.8?1.006:1),.36,1); }
   const reset=()=>{ holder.fill(null); sets={}; slots=0; for(const u in types) if(kit(u)) bake(u,kit(u)); };
   // The player's own soldier on the title screen.
-  let hero=null; function marine(i){ const k=kit('marine'); hero??=base(); hero.t=time; hero.s=.37; hero.look=.35*Math.sin(time*.23)+.15*Math.sin(time*.61); hero.ready=.25; pose(k,hero,data,(NEAR+MAXN)*W*4); up(NEAR+MAXN,1); const B=i.geometry.attributes.iB; B.array[0]=10+NEAR+MAXN; B.needsUpdate=true; }
   // His pose at this moment as matrices, for the ragdoll to start from.
   function bones(s){ const k=kit(s.u); if(!k) return null; const d=Math.hypot(s.x-camera.position.x,s.z-camera.position.z),st=s.st; s.st=s.was||'adv'; live(s,k,d,tmpF,0); s.st=st; const F=[]; for(let b=0;b<NB;b++){ const e=b*12; F[b]=new THREE.Matrix4().set(tmpF[e],tmpF[e+1],tmpF[e+2],tmpF[e+3],tmpF[e+4],tmpF[e+5],tmpF[e+6],tmpF[e+7],tmpF[e+8],tmpF[e+9],tmpF[e+10],tmpF[e+11],0,0,0,1); } return F; }
-  return {rate,row,begin,end,reset,marine,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
+  return {rate,row,begin,end,reset,bones,kit,pose,base,C,get used(){ return used; },get wide(){ return wide; },get cost(){ return cost; }};
 })();

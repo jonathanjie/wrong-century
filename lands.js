@@ -92,7 +92,7 @@ function landKeep(dt){ if(!T.L||K.eye) return; const c=OB.get(oKey(P.x,P.z)),ap=
 const LANDS={};
 
 // Breed's Hill, Charlestown, June 1775. Left: breastwork, small banks, rail fence, the Mystic beach. Right: Charlestown burning. Behind: the real Bunker Hill.
-LANDS.breeds={lane:150,room:[34,210],late:215, /* fresh men come up out of the surf, from the boats */ bare:.16,sz:1.7,at:{ally:10.4,eye:[3,10.5],tank:[-33,17],hero:[1,21],crate:[7,-6]},
+LANDS.breeds={lane:150,room:[34,210],late:215, /* fresh men come up out of the surf, from the boats */ bare:.16,sz:1.7,at:{ally:10.4,eye:[3,10.5],tank:[-33,17],hero:[1,21],heli:[1,27],crate:[7,-6]},
   tex:['grass','dirt','dirt'],rock:0xb89878,rk:2.1,dirt:0x7d6a4c,rocks:26,gx:[[-24,24,.8],[72,104,1],[124,134,1]],gz:[[-28,-22,.8],[-20,8,1.3],[8,17,.5]],seaY:-10.4,
   h(x,z){ const n=wob(x,z); let y=n*.35-9*(1-(1-ramp(13,140,z))*(1-.7*sst(26,125,x))*(1-.75*sst(30,140,-x)))+11*sst(60,170,-z)*Math.exp(-(((x-15)/110)**2));
     const D=Math.max(Math.abs(x)-19,Math.abs(z+6)-19); if(D<7){ const f=sst(7,3.5,D),g=x>10&&z>-9.5&&z<-2.5?1-hum(-7.6,-4.4,1.6,z):1; let e=n*.05; if(D<-1.2) e+=.3*sst(-1.2,-2.2,D)+.45*sst(1,7.5,z)*sst(-1,-2.2,D); e+=1.85*(1-sst(.5,1.9,Math.abs(D)))*g-.9*hum(2.4,3.3,.8,D)*g; return lerp(y,e,f); }
@@ -222,7 +222,7 @@ LANDS.landwall={lane:150,room:[84,150],span:z=>z<26?45:lerp(45,150,sst(26,82,z))
 const caveLine=x=>3.2*Math.sin(x*.16+.5)+1.7*Math.sin(x*.41+2)+.5*Math.sin(x*1.1); // the cliff behind the camp stands in and out
 const valleyW=z=>z<0?lerp(22,13.5,sst(0,92,-z)):lerp(22,64,sst(2,84,z));
 LANDS.valley={lane:150,room:[40,84],late:172,span:z=>z>112?150:valleyW(z)+1,
-  bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,11.7],tank:[-4,16.5],hero:[1,22],crate:[7,-8]},
+  bare:.34,sz:1.25,at:{ally:7.2,eye:[3.5,11.7],tank:[-4,16.5],hero:[1,22],heli:[0,25],crate:[7,-8]},
   tex:['grass','dirt','cliff'],rock:0xe0e0cf,rk:1.5,dirt:0x8d8068,rocks:30,gx:[[-42,-12,1],[12,34,1.4]],gz:[[-106,-88,.8],[9,19,.5]],seaY:-6.3,
   h(x,z){ const n=wob(x,z),w=valleyW(z); let y=n*.14-3*sst(18,100,z);
     const l=x-w,r=-x-w; if(l>0){ const k=1-sst(58,122,z); y+=k*(36*sst(-4,60,l)*(1+.1*Math.sin(z*.07))-9*sst(66,120,l)+n*.9*sst(4,20,l)); }
