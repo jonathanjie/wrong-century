@@ -7,11 +7,11 @@
 //   msg = worth a warning when they set off, till = the second at which those who hold come on after all.
 // allies only: res = reserve, which steps in where the line breaks, go = the second at which the line sets off (with advance),
 //   least = never fewer than this, however small the machine.
-// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` the same for small machines.
+// A battle may say at what share of its strength each side gives up: nerve = [yours, theirs]. Otherwise [.3, .27]. `even` says for a kit how much larger or smaller the other side is, and `low` the same for small machines, one number or one for each kit.
 // Numbers are for the highest quality on a computer. Lower settings and phones field fewer men in the same order of battle.
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
-  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
+  terrain:'pass', sky:'dawn', nerve:[.3,.33], even:{marine:.94,gunner:.78,tank:.85,apache:.8,low:{tank:.7,apache:.75}}, whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
   fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:200,least:72,c:2,w:17,d:7},{u:'hoplite',n:210,least:76,c:2,w:17,d:-12,res:1},{u:'hoplite',n:200,least:72,c:2,w:17,a:180,d:44}],
