@@ -149,10 +149,10 @@ const SKIES = {
   dust:{n:'Dust wind',pic:'noon',cl:[.55,.3],sun:0xfff4e2,si:4.1,amb:.46,cool:0xfff6ea,az:.42,el:.56,ex:1.75,sat:.42,fog:.0046,mist:[.0045,.16],hzk:.92,hzt:0xffeccd,hzh:.17,glow:.8,expo:.68,con:1.2,col:.9,tint:0xe0d09c,grass:0xe0cd8c},
   // October, grey, with a pale sun low in the south behind thin cloud.
   overcast:{n:'Overcast',cl:[.8,.34],sun:0xffcf94,si:3.2,disc:0,amb:.62,cool:0xf1f5ff,az:-.74,el:.24,ex:.85,fog:.0042,mist:[.002,.25],hzk:.85,glow:.7,expo:.96,con:1.16,tint:0xb4bd98,grass:0xb0ba88},
-  // The morning after a night of rain, and more of it falling.
-  rain:{n:'Rain',sun:0xe6ecf2,si:1.3,disc:0,amb:.78,cool:0xeef4ff,az:.22,el:.34,ex:1,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.35,expo:1,con:1.12,col:.88,tint:0xb5b49a,grass:0xa9ab84,rain:1},
+  // The morning after a night of rain: a shower still falls, and the sun breaks through low over the wet plough.
+  rain:{n:'Rain',cl:[.5,.3],sun:0xffeed8,si:2.3,disc:0,amb:.66,cool:0xeef4ff,az:.22,el:.34,ex:1,fog:.0068,mist:[.003,.22],hzk:.8,hzh:.16,glow:.6,expo:.98,con:1.17,col:.9,tint:0xb5b49a,grass:0xa9ab84,rain:1},
   // September, six in the morning: a low clear sun that soon has to come through powder smoke.
-  smoke:{n:'Gun smoke',cl:[.5,.2],sun:0xffcf98,si:2.9,amb:.48,cool:0xf2f0ff,az:-.72,el:.25,ex:1.15,sat:.72,fog:.0048,mist:[.0035,.2],hzk:.86,hzt:0xfff2e0,hzh:.13,glow:1,expo:.8,con:1.13,tint:0xd6d6ae,grass:0xc9c795},
+  smoke:{n:'Gun smoke',cl:[.5,.2],sun:0xffd8ac,si:2.9,amb:.52,cool:0xeaf0ff,az:-.72,el:.25,ex:1.15,sat:.72,fog:.0048,mist:[.0035,.2],hzk:.86,hzt:0xfff8ee,hzh:.13,glow:1,expo:.8,con:1.13,tint:0xc6d6a2,grass:0xbcc78c},
   snow:{n:'Snow',sun:0xffe6c8,si:1.9,amb:.6,cool:0xe2ecff,az:.8,el:.34,ex:1.35,fog:.0052,mist:[.002,.3],hzk:.95,glow:.35,expo:.84,con:1.14,snow:1},
   // June, three in the afternoon, and hot: hard light from the west over dry hay, smoke of the burning town.
   june:{n:'Hot afternoon',cl:[.6,.3],sun:0xffe2b4,si:3.7,amb:.5,az:-.95,el:.44,ex:1.15,sat:1,fog:.003,mist:[.0012,.2],hzk:.82,hzh:.1,glow:.8,expo:.7,con:1.18,hic:0xfffaf0,tint:0xe6dca8,grass:0xdcd190},

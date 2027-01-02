@@ -19,9 +19,9 @@ const LGU={lgA:{value:null},lgG:{value:null},lgO:{value:new THREE.Vector4(0,0,1,
 const HAZE=`uniform float hzY; uniform vec2 hzM; uniform vec3 hzA,hzS,hzG,hzD;
 // colour of the air in direction v, and how much of it stands between you and the point v away
 float hazeP(float c){ float s=max(c,0.),q=.5+.5*c,a=s*s,b=a*a,e=b*b; return q*q*q*.22+a*b*.3+b*e*e*e*.5; }
-vec3 hazeC(vec3 v){ vec2 a=normalize(v.xz+1e-5),b=normalize(hzD.xz+1e-5); return mix(hzA,hzS,.5+.5*dot(a,b))+hzG*hazeP(dot(v,hzD)); }
+vec3 hazeC(vec3 v){ vec2 a=normalize(v.xz+1e-5),b=normalize(hzD.xz+1e-5); float h=1.-.6*smoothstep(6.,26.,hzY)*smoothstep(.05,-.2,v.y); /* from the air the ground keeps its own colours */ return mix(hzA,hzS,(.5+.5*dot(a,b))*h)+hzG*hazeP(dot(v,hzD)); }
 float hazeL(float cy,float y,float k){ y*=k; return exp(-clamp(cy,-6.,90.)*k)*(abs(y)<.01?1.:(1.-exp(-y))/y); }
-float hazeF(vec3 v,float cy,float dens){ float d=length(v),q=d*dens; return 1.-exp(-(q*.2+q*q*.6)*min(hazeL(cy,v.y,.026),1.6)-hzM.x*d*min(hazeL(cy,v.y,hzM.y),3.)); }`;
+float hazeF(vec3 v,float cy,float dens){ float d=length(v),q=d*dens*(1.-.3*smoothstep(6.,26.,cy)*smoothstep(.05,-.2,v.y/max(d,.01))); return 1.-exp(-(q*.2+q*q*.6)*min(hazeL(cy,v.y,.026),1.6)-hzM.x*d*min(hazeL(cy,v.y,hzM.y),3.)); }`;
 
 const LG_PROBE=`uniform sampler2D lgA; uniform vec4 lgO,lgY;
 // shadows of clouds wander over the field: lgY = where they are, how dark, how much sky they take
