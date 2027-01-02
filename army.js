@@ -95,7 +95,7 @@ function command(g,dt){
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
   else if(go||q&&near<(g.side?45:g.res===true?16:24)){ let tx,tz; if(q){ const qx=Math.cos(q.hd),qz=-Math.sin(q.hd),l=clamp((g.x-q.x)*qx+(g.z-q.z)*qz,-q.hw*.7,q.hw*.7); tx=q.x+qx*l; tz=q.z+qz*l; if(boxGap(q,g.x,g.z)>45){ tx=q.x-Math.sin(q.hd)*q.dep/2+qx*l; tz=q.z-Math.cos(q.hd)*q.dep/2+qz*l; } } else { tx=P.x; tz=P.z; near=Math.min(near,Math.hypot(tx-g.x,tz-g.z)); g.near=near; }
     const e=turnBy(Math.atan2(tx-cx,tz-cz),g.hd);
-    if(behind&&!con&&Math.abs(e)>2&&(!pike||behind.e>HEDGE.rules.about)){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*(pike?near<HEDGE.rules.wheel?.15:.55:1)*dt*(Math.abs(e)>.6?1.6:1));
+    if(behind&&!con&&Math.abs(e)>2&&(!pike||behind.e-g.dep>HEDGE.rules.about)){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*(pike?near<HEDGE.rules.wheel?.15:.55:1)*dt*(Math.abs(e)>.6?1.6:1));
     if(rng&&near<rng.d*.82&&!(g.bl>Math.max(3,g.left*.3))&&g.halt<(rng.k==='ball'?26:1e9)&&near>6&&!(A.charge&&!g.side)){ g.halt+=dt; g.firing=true; }
     else { g.firing=false; if(go&&!con&&!g.rest) v=pace(g,near)*Math.max(0,Math.cos(Math.min(1.5,Math.abs(e)*1.4)))*clamp(1.15-lag*.3,.2,1); } }
   else { g.firing=false; if(!g.side){ // back to its place in the line
@@ -128,7 +128,7 @@ function waver(g,dt,near,cx,cz){
   // the commander near them, or you (a tank most of all), keeps men steady
   const A=army[g.side],lead=g.side?boss&&live(boss)&&Math.hypot(boss.x-cx,boss.z-cz)<45?.06:0:P.alive&&Math.hypot(P.x-cx,P.z-cz)<(kitId==='tank'?70:45)?(kitId==='tank'?.08:.06):0;
   g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+lead-g.run*.3-flank-g.scare+(g.elan>0?.1:0)-.14*(1-A.mor),0,1);
-  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.9,apache:2.2}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
+  if(g.nerve<.52-.25*(g.d.disc||.4)-(g.side&&battle.whip?battle.whip*({gunner:1.2,apache:1.4}[kitId]||1):0)){ if((g.sink=(g.sink||0)+dt)>.9) rout(g); } else g.sink=0; }
 function rout(g){
   for(const s of g.all) if(live(s)&&s.st!=='flee'){ s.nv=s.boss?s.nv:rnd(.1); s.th=rnd(1.6); s.lostCo=1; s.rally=0; }
   const x=g.x,z=g.z; disband(g); g.ran=time; g.routs=(g.routs||0)+1;
