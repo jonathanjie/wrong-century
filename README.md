@@ -11,22 +11,33 @@ Three.js, no build step. Serve the folder and open it:
 | `battles.js` | Battles, skies, kits. Plain data: start here to add a battle. |
 | `units.js` | Soldiers, animals and machines: real body meshes dressed in code |
 | `gear.js` | Helmets, armour, shields, weapons, cloth, beards, the war elephant and the field gun, at all three levels of detail |
+| `troops.js` | More of the same: the soldiers, horse, guns, flags and commanders of Bunker Hill, Fredericksburg, Constantinople and Shiroyama, and what the older battles lacked |
 | `world.js` | Renderer, materials, sky, terrain, particles, sound |
+| `lands.js` | The four fields with their own ground: Breed's Hill, Marye's Heights, the land walls of Constantinople and Shiroyama. Shape of the ground, buildings, walls, ships, trees and standing smoke |
 | `look.js` | The overall picture: film curve, haze, ground, grass, trees, smoke, and the blood, craters and trampling a battle leaves behind |
-| `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early |
+| `auto.js` | The Auto graphics setting: a guess from the hardware, one hidden timing, then sharpness and level follow the frame rate. Nothing leaves the device |
+| `perf.js` | What keeps the frame rate up: grass and shadow savings, triangle budget, shaders prepared early, smaller armies next time on a slow machine |
 | `ragdoll.js` | Falling bodies, dropped weapons and flying earth, using the Rapier physics engine |
 | `hud.js` | The battle display: icons and numbers, no words |
+| `horde.js` | Drawing armies of thousands: which body each man gets by distance, the light bodies for far men, shadows on the ground, company standards |
 | `anim.js` | How men and horses move: motion capture, hands on weapons, feet on the ground, horse gaits |
 | `army.js` | Armies of thousands: orders of battle, companies that decide and break as one, and the cheap life of men far from you |
 | `ranks.js` | One man among others: his place in the ranks, walls and bodies in the way, shoving, horses, the wounded |
+| `cover.js` | What stops a shot: a fine map of walls, banks and rocks, which every bullet, arrow and shell is held against, and who can see over what |
+| `crew.js` | The men at the guns: they load, step clear, fire, push the gun up again, and fall one by one |
 | `feel.js` | The gun in your hands, flash, brass, bullet strikes, explosions, camera knocks |
+| `launcher.js` | The 40 mm launcher under the carbine and the gunner's recoilless rifle: their shapes, hands, clock, shells in flight and spent cases |
+| `ff.js` | Friendly fire: who ducks out of your line, who you hit, and what it does to their nerve |
 | `sound.js` | Battle sounds, made in code, with distance and direction |
+| `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `game.js` | Men close to you, weapons, player, screens |
 | `core.js`, `core/` | The same battle rules in Rust, built into `assets/core.wasm`, which take over from the JavaScript ones where the browser can run them. Battles are still text in `battles.js`. See `core/README.md` |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
 
 Every soldier has nerve. Noise, blasts, aircraft and watching friends fall all cost nerve; discipline, a nearby commander and time restore it. Men flinch, back away, cower, run, and spread panic to those beside them. An army gets used to gunfire, slowly.
+
+Your fire hits whoever is in front of it, your own side included. Your men duck or step out of the line you aim along if they see it in time; men already at blows often do not. Killing them costs the nerve of everyone nearby, and a few deaths close together can break your own line. Settings has a switch for this. A 40 mm round needs ten metres to arm: closer than that it only strikes like a thrown stone. A blue badge on a heavy weapon's box means its shell would hit your own men, on the way or where it lands.
 
 ## How thousands of men fit
 
@@ -43,6 +54,12 @@ To add a battle, copy an entry in `battles.js`. The fields are explained at the 
 
 You can also build a battle inside the game and share it as a code that starts with `WC1.`.
 
+Only the men who die near you fall with full physics. The rest take the pose of a body that has already settled, turned their own way and laid along the slope.
+
+With graphics on Auto (the default), a machine that falls behind first gets a slightly softer picture or slightly simpler soldiers, whichever it is short of, and then a lower level. It climbs back when it can. A level chosen by hand stays. Nobody is taken off the field in the middle of a battle. The next battle is drawn up with fewer men, and the numbers return once the machine keeps up.
+
+The map shows each company as a block, brighter while it is strong. Single dots are men close to you or running away.
+
 ## Rebuilding the assets
 
 You only need this to change a model or texture. Install `bpy`, `numpy` and `pillow`, download the originals listed below, and pass their location to the script, for example `python3 tools/tank.py abrams.blend`.
@@ -55,6 +72,7 @@ All of them are CC0 (public domain), except the motion capture, which its makers
 | --- | --- |
 | Ground, metal and leather textures, skies, rocks, trees, crate | [Poly Haven](https://polyhaven.com) |
 | Human body, skin, shirt, trousers, shoes | [MakeHuman](http://www.makehumancommunity.org), garments through the npm packages `makehuman-data` and `ara3d-data` |
+| Stone, brick, board, plaster, thatch and roof tile textures (`t_*`), and the skies `sky_june`, `sky_winter`, `sky_predawn`, `sky_mist` (`skies2.js`) | Made by `tools/lands.py` from CC0 files at [Poly Haven](https://polyhaven.com): japanese_stone_wall, castle_brick_07, stacked_stone_wall, red_brick_03, weathered_plank_siding, weathered_planks, clay_roof_tiles_02, grey_roof_tiles, white_plaster_rough_01, thatch_roof_angled; kloofendal_43d_clear_puresky, quarry_04_puresky, rosendal_park_sunset_puresky, qwantani_dawn_puresky. Everything built from them in `lands.js`, and the bare winter tree, is drawn by code |
 | Shield paint, wood, leather, linen, wicker and hair (`gear_c.webp`, `gear_n.jpg`) | Made by `tools/gear.py` from Poly Haven textures: weathered_brown_planks, wood_table_worn, brown_leather, rough_linen, thatch_roof_angled. Emblems and wicker are drawn by the script. |
 | M4 carbine, horse, M1 Abrams | [OpenGameArt](https://opengameart.org) |
 | Men's movement (`assets/motion.js`) | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH version by Bruce Hahne, from the [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) copy |
