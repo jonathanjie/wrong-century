@@ -59,7 +59,7 @@ const BATTLES = [
   win:['England keeps its spelling','Harold died in bed at 81, both eyes intact. English never picked up ten thousand French words, so this page is being shown to you in a wordbook that got out of hand.'],
   lose:['William conquers','The tapestry has a strange figure near the end, in green, holding what scholars insist is a crossbow.'] },
 { id:'agincourt', name:'Agincourt', year:'1415', place:'Artois, France', side:'the French', foe:'the English',
-  terrain:'woods', sky:'rain', even:{gunner:1.3,marine:.88},
+  terrain:'woods', sky:'rain', even:{gunner:.95,marine:.88,low:{gunner:1.37}},
   fact:'A tired, hungry and outnumbered English army stood between two woods behind sharpened stakes. French men-at-arms waded through deep mud into volley after volley of longbow arrows.',
   goal:'Get the French across the mud. Silence the longbows.',
   allies:[{u:'manatarms',n:860,c:4,w:18,d:2},{u:'manatarms',n:860,c:4,w:18,d:-24},{u:'manatarms',n:780,c:4,w:18,d:-50}], advance:1, stakes:1,
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.42,gunner:.73},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.57,gunner:.75,low:{marine:.6}},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
@@ -107,7 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:.9,gunner:.74,apache:.9}, // they will be called off long before half are down; the men at the wall have nowhere better to be
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:1.15,gunner:.95,apache:.9,low:{marine:.74,gunner:.78}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
