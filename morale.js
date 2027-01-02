@@ -53,7 +53,7 @@ const MORALE=(()=>{
     unseen:.35,                              // share of it all when a hill is in the way: they hear, and guess
     scareT:10,heartT:20,cap:.24 };           // seconds to fade by two thirds; the most a company can be frightened by others at once
   // A leader falls. Most of it fades with fade seconds. keep is gone for good, off every man's ceiling.
-  const FALL={n:.25,men:.32,near:55,least:.22,keep:.12,fade:42,news:14,sub:.5,heir:.35,fled:1.35};
+  const FALL={n:.25,men:.32,near:55,least:.22,keep:.16,fade:42,news:14,sub:.5,heir:.35,fled:1.35};
   // fled: he ran, and that is worse. news: metres a second at which word goes along the ranks. least: what even the far end feels.
   const AURA={you:[.85,45],tank:[1.1,70],main:[1,58],sub:[.75,46],heir:[.6,38]}; // strength and reach
   const FLOOR=.6;                            // no ceiling ever sinks below this
