@@ -10,7 +10,7 @@ const MORALE=(()=>{
   /* ---------- the tables ---------- */
   // Kinds of soldier. Resistance itself is DISC in units.js. heal: how fast nerve returns. scar: how much of a lasting loss sticks.
   // rally: how often a company that ran can be brought back; back: seconds until then. stand: how much further than their drill alone they go before they break.
-  const GRADE={
+  const SORT={
     levy :{stand:0,heal:.8 ,scar:1.25,rally:1,back:20},
     line :{stand:0,heal:1  ,scar:1   ,rally:2,back:15},
     vet  :{stand:.01,heal:1.25,scar:.7 ,rally:3,back:13},
@@ -20,7 +20,7 @@ const MORALE=(()=>{
   const KIND={hoplite:'elite',guard:'elite',immortal:'vet',legionary:'vet',phalangite:'vet',african:'vet',huscarl:'vet',russian:'vet',english:'vet',cannon:'vet',
     norman:'line',narcher:'line',longbow:'line',french:'line',manatarms:'line',persian:'levy',parcher:'levy',cavalry:'horse',knight:'horse',cuirassier:'horse',
     colonist:'line',fyrd:'levy',grenadier:'vet',genoese:'vet',byzantine:'line',crossbow:'line',imperial:'line'};
-  const SPECIAL={celt:{...GRADE.line,rally:1,dash:.11,ebb:.08}}; // Polybius 2.33 and Livy 10.28: most to be feared in the first onset, soon spent by heat and weariness
+  const SPECIAL={celt:{...SORT.line,rally:1,dash:.11,ebb:.08}}; // Polybius 2.33 and Livy 10.28: most to be feared in the first onset, soon spent by heat and weariness
   const EDGE=[.59,.37]; // the breaking point of a company: the first number less the second times its resistance. Green troops go with half their men still there, the best with a fifth
   // The state of each army that day: added to resistance, and the ceiling its men start with. Guesses at the size, not at the cause.
   const DAY={
@@ -111,10 +111,11 @@ const MORALE=(()=>{
 
   /* ---------- how the leaders look ---------- */
   // The crescent on the Thespian's shield is the one on the coins of Thespiae. The lambda was Sparta's.
+  for(const c of[0xa07c34,0x8f7436,0x9c8648]) SURF.set(c,2); // old gilding: metal, and dull
   { const on=(k,o)=>{ const b=UNITS[k]; if(!b) return null; const {alt:_,...c}=b; return {...c,...o,boss:1,disc:.95,dye:0,s:{...b.s,...o.s}}; },add=(k,b,o)=>{ if(!UNITS[k]){ const d=on(b,o); if(d) UNITS[k]=d; } },foot={def:.72,atk:.7};
     add('leonidas','hoplite',{n:'Spartan king',...foot,s:{crest:0xf2eee2}}); add('hopcaptain','hoplite',{n:'Thespian captain',...foot,s:{kit:'thespian',crest:0x23201e,skirt:0xe4dcc6,cape:0x3a4a63,sc:0x2b2b2e}});
     add('psatrap','immortal',{n:'Persian prince',...foot,s:{body:0x5a2a72,sleeve:0xd7a82f,skirt:0x5a2a72,cape:0x5a2a72}});
-    add('consul','pcommander',{n:'Roman consul',horse:0x8a7a68,cloth:0x8f1f1c,s:{skirt:0xe9e2d0,cape:0x9c1f1a,crest:0x9c1f1a,flag:0x9c1f1a}}); add('pcaptain','pcommander',{n:'Carthaginian general',horse:0x3a2a20,cloth:0x5d2c83,s:{skirt:0xf0e8d6,cape:0x3a2450,crest:0x1c1a1a}});
+    add('consul','pcommander',{n:'Roman consul',horse:0x8a7a68,cloth:0x8f1f1c,s:{hc:0xa07c34,skirt:0xe9e2d0,cape:0x9c1f1a,crest:0x9c1f1a,flag:0x9c1f1a}}); add('pcaptain','pcommander',{n:'Carthaginian general',horse:0x3a2a20,cloth:0x5d2c83,s:{hc:0xa07c34,skirt:0xf0e8d6,cape:0x3a2450,crest:0x1c1a1a}});
     add('harold','huscarl',{n:'King of the English',...foot,s:{hc:0xa07c34,cape:0x9c1f1a,sc:0x9c1f1a}}); add('thegn','huscarl',{n:'English earl',...foot,s:{hc:0x8f7436,cape:0x2e5c3c}});
     add('normlord','knight',{n:'Norman lord',horse:0xb9ad9a,s:{flag:0xe9e2d0,cape:0x2f5f9a}});
     add('constable','manatarms',{n:'French commander',...foot,s:{hc:0x9c8648,cape:0x2746a0}}); add('york','english',{n:'English duke',...foot,s:{hc:0x9c8648,cape:0xc22f2b}});
@@ -123,12 +124,12 @@ const MORALE=(()=>{
     const blade={rng:undefined,atk:.7,def:.6},walk={horse:undefined,cloth:undefined,h:1.9,r:.42,spd:3.3,reach:1.72}; // officers on foot with a sword
     add('prescott','colonist',{n:'Colonial colonel',...blade,s:{body:0xe8dfc6,sleeve:0xe8dfc6,skirt:0xe8dfc6,sl:.42,weapon:'sword',gun:'sabre'}}); add('stark','colonist',{n:'New Hampshire colonel',...blade,s:{body:0x3f5138,sleeve:0x3f5138,skirt:0x3f5138,sl:.36,weapon:'sword',gun:'sabre'}}); // Prescott is said to have worn a loose linen coat; Stark's green is a guess
     add('pigot','howe',{n:'British brigadier'});
-    const U={body:0x1f2a44,sleeve:0x1f2a44,skirt:0x1f2a44,legs:0x6f8ba6,hc:0x1c2030,flag:undefined}; add('hancock','longstreet',{n:'Union general',horse:0x3a2a1e,cloth:0x25304a,s:U}); add('meagher','longstreet',{n:'Irish Brigade general',...walk,...foot,s:{...U,sash:0x2f6b3f}}); add('cobb','longstreet',{n:'Confederate brigadier',...walk,...foot,s:{}});
+    const UNION={body:0x1f2a44,sleeve:0x1f2a44,skirt:0x1f2a44,legs:0x6f8ba6,hc:0x1c2030,flag:undefined}; add('hancock','longstreet',{n:'Union general',horse:0x3a2a1e,cloth:0x25304a,s:UNION}); add('meagher','longstreet',{n:'Irish Brigade general',...walk,...foot,s:{...UNION,sash:0x2f6b3f}}); add('cobb','longstreet',{n:'Confederate brigadier',...walk,...foot,s:{}});
     add('saigo','satsuma',{n:'Saigo Takamori',...foot,s:{body:0x6a6048,fleck:0,sash:0xe4e0d2}}); add('kirino','satsuma',{n:'Satsuma captain',...foot,s:{body:0x23262e,fleck:0}});
     add('rgeneral','fcommander',{n:'Russian general',horse:0x4a2f1c,cloth:0x2f5a3c,s:{body:0x2b5038,sleeve:0x2b5038,cape:0x2b5038,flag:0x2e5c3c}}); add('fgeneral','fcommander',{n:'French general',horse:0x5a3a22,cloth:0x24407f,s:{body:0x24407f,sleeve:0x24407f,cape:0x24407f,flag:0xa1282c}}); }
 
   /* ---------- small helpers ---------- */
-  const graded=d=>SPECIAL[d.u]||GRADE[KIND[d.u]]||(d.horse?GRADE.horse:GRADE[d.disc<.5?'levy':d.disc<.62?'line':d.disc<.8?'vet':'elite']);
+  const graded=d=>SPECIAL[d.u]||SORT[KIND[d.u]]||(d.horse?SORT.horse:SORT[d.disc<.5?'levy':d.disc<.62?'line':d.disc<.8?'vet':'elite']);
   for(const k in UNITS) UNITS[k].u=k;
   const fit=s=>s&&live(s)&&s.st!=='flee',near2=(d,r)=>d>=r?0:1-(d/r)**2,ebb=(v,dt,t)=>v*Math.exp(-dt/t);
   // Is there open air between two places, for men standing up? Three looks along the way are enough for hills.
@@ -138,10 +139,10 @@ const MORALE=(()=>{
   const lower=(s,n)=>{ s.top=Math.max(FLOOR,s.top-n); };
 
   /* ---------- who leads ---------- */
-  let LD=[],AR=[{},{}],news=[],beasts=[],t1=0,t2=0,mark=null;
+  let LD=[],HOLDS=[{},{}],news=[],beasts=[],t1=0,t2=0;
   // Called once the companies stand, before anything is drawn.
-  function muster(){ LD=[]; news=[]; beasts=[]; t1=t2=0; mark=null; const key=LEAD[battle.id]?battle.id:'any',B=LEAD[key],day=DAY[battle.id]||{};
-    AR=[B.us,B.them].map(a=>({bound:a.bound,next:a.next,heirs:0,due:0,from:null}));
+  function muster(){ LD=[]; news=[]; beasts=[]; t1=t2=0; const key=LEAD[battle.id]?battle.id:'any',B=LEAD[key],day=DAY[battle.id]||{};
+    HOLDS=[B.us,B.them].map(a=>({bound:a.bound,next:a.next,heirs:0,due:0,from:null}));
     for(const g of GR){ const[a,b]=day[g.side?'them':'us']||[0,1]; g.kind=graded(g.d); g.disc=clamp(g.d.disc+a,.1,1); g.scare=g.grief=g.heart=g.bleed=g.tire=g.fought=g.saw=g.aura=g.wav=0; g.m0=g.left; g.met=new Map(); for(const s of g.all){ s.disc+=a; s.top=s.nv=b*rnd(.96,1); } }
     if(boss) enrol(boss,{n:boss.boss},1,boss.bg);
     for(const[side,A]of[[0,B.us],[1,B.them]]) for(const m of A.men) raise(m,side);
@@ -152,7 +153,7 @@ const MORALE=(()=>{
     if(!best) return; const u=UNITS[m.u]?m.u:UNITS.pcommander?'pcommander':best.u,s=soldier(u,side,best.x,best.z,best.hd,best.w,1); s.hp=m.hp; s.disc=.95; s.st=side?'stand':'hold'; s.far=true; const l=enrol(s,m,side,best); men.push(s); put(l);
     if(!s.d.horse){ const a=soldier(best.u,side,s.x,s.z,best.hd,best.w,1); a.std=1; a.hp+=1; a.disc=Math.min(1.05,a.disc*1.3); a.st=s.st; a.far=true; a.aide=l; l.aide=a; men.push(a); post(a,slot); a.x=a.hx=slot.x; a.z=a.hz=slot.z; a.y=H(a.x,a.z); } }
   // His place with a company: at the outer end of the front rank, out of your line of fire, or behind the middle of it.
-  function stand(l){ const g=l.g; if(!g) return; const horse=l.s.d.h>2; if(l.front){ const s=Math.sign(g.x*Math.cos(g.hd)-g.z*Math.sin(g.hd))||1; l.dx=s*(g.hw+.7); l.back=1.1; } else { l.dx=Math.min(g.hw*.35,6)*(l.s.seed<.5?1:-1); l.back=g.dep+(horse?6:3.2); } }
+  function stand(l){ const g=l.g; if(!g) return; const mounted=l.s.d.h>2; if(l.front){ const s=Math.sign(g.x*Math.cos(g.hd)-g.z*Math.sin(g.hd))||1; l.dx=s*(g.hw+.7); l.back=1.1; } else { l.dx=Math.min(g.hw*.35,6)*(l.s.seed<.5?1:-1); l.back=g.dep+(mounted?6:3.2); } }
   function put(l){ const s=l.s; if(post(s,slot)){ s.x=s.hx=slot.x; s.z=s.hz=slot.z; s.y=H(s.x,s.z); } }
   // Where a leader, or the man who carries his standard, wants to be. False if he has nowhere to go and fights where he is.
   function post(s,o){ const l=s.lead||s.aide; if(!l) return false; const g=l.g; if(s.aide&&fit(l.s)){ const q=l.s,S=Math.sin(q.yaw),C=Math.cos(q.yaw); o.x=q.x-S*1.5+C*.7; o.z=q.z-C*1.5-S*.7; return true; } if(!l.up||!g||!g.on) return false; const S=Math.sin(g.hd),C=Math.cos(g.hd); stand(l); o.z=g.z-S*l.dx-C*l.back; const L=span(o.z,g)-1; o.x=clamp(g.x+C*l.dx-S*l.back,-L,L); return true; }
@@ -165,20 +166,20 @@ const MORALE=(()=>{
 
   /* ---------- a leader falls ---------- */
   function fell(s,o={}){ const l=s.lead; if(!l||!l.up) return; l.up=false; word(l,1); if(mode==='play'&&!army[l.side]?.broke){ if(!l.sub||l.m.as) { HUD.note(l.side?'boss':'lost',l.side?undefined:Math.atan2(s.x-P.x,s.z-P.z)); Snd.horn(l.side?74:62); } else HUD.note(l.side?'boss2':'lost2',l.side?undefined:Math.atan2(s.x-P.x,s.z-P.z)); } }
-  function word(l,k){ const A=AR[l.side],s=l.s,w=k*(l.heir?FALL.heir:l.sub&&!l.m.as?FALL.sub:1); news.push({x:s.x,z:s.z,t:time,side:l.side,n:w,done:new Set(),loose:0,l}); if(!l.sub||l.m.as){ A.due=time+A.next*(LD.some(q=>q.up&&q.side===l.side)?.6:1)*(l.heir?1.4:1); A.from=s; } }
+  function word(l,k){ const A=HOLDS[l.side],s=l.s,w=k*(l.heir?FALL.heir:l.sub&&!l.m.as?FALL.sub:1); news.push({x:s.x,z:s.z,t:time,side:l.side,n:w,done:new Set(),loose:0,l}); if(!l.sub||l.m.as){ A.due=time+A.next*(LD.some(q=>q.up&&q.side===l.side)?.6:1)*(l.heir?1.4:1); A.from=s; } }
   // Somebody takes over: a leader who is already on the field, or the best officer near the place.
-  function succeed(side){ const A=AR[side]; A.due=0; if(army[side].broke) return; const q=LD.filter(l=>l.up&&l.side===side&&fit(l.s)).sort((a,b)=>a.sub-b.sub)[0]; let l=q; if(q){ q.sub=false; q.m={...q.m,as:0}; } else { if(A.heirs>=2) return; l=heir(side,A.from?.x||0,A.from?.z||0); A.heirs++; } if(!l) { A.due=time+8; return; }
+  function succeed(side){ const A=HOLDS[side]; A.due=0; if(army[side].broke) return; const q=LD.filter(l=>l.up&&l.side===side&&fit(l.s)).sort((a,b)=>a.sub-b.sub)[0]; let l=q; if(q){ q.sub=false; q.m={...q.m,as:0}; } else { if(A.heirs>=2) return; l=heir(side,A.from?.x||0,A.from?.z||0); A.heirs++; } if(!l) { A.due=time+8; return; }
     for(const g of GR) if(g.side===side) g.grief*=A.from?.lead?.m.as?.35:q?.6:.8; /* and if it was only a man in the king's cloak, the king shows his face */ if(mode==='play'&&!side) HUD.note('heir',Math.atan2(l.s.x-P.x,l.s.z-P.z)); }
   function heir(side,x,z,first){ let b=null,bc=1e9; for(const g of HOT[side]){ if(g.ride||g.wav>.7) continue; const o=g.all.find(s=>s.off&&inRank(s)&&!s.lead); if(!o) continue; const c=Math.hypot(o.x-x,o.z-z)+(g.res?30:0); if(c<bc){ bc=c; b=o; } } if(!b) return null; b.disc=Math.min(1.1,b.disc*1.25); b.hp+=first?3:1.5; b.std=1; const l={s:b,n:'officer',side,sub:false,m:{},g:b.g,home:b.g,up:true,heir:!first,own:1,dx:0,back:0,seen:new Map()}; b.lead=l; LD.push(l); return l; }
   // The news runs outward through the army. Each company takes it when it arrives; so does each man who is in none.
-  function spread(){ for(let i=news.length-1;i>=0;i--){ const e=news[i],r=(time-e.t)*FALL.news+6,A=AR[e.side]; if(r>420){ news.splice(i,1); continue; }
+  function spread(){ for(let i=news.length-1;i>=0;i--){ const e=news[i],r=(time-e.t)*FALL.news+6,A=HOLDS[e.side]; if(r>420){ news.splice(i,1); continue; }
       const k=d=>e.n*Math.max(FALL.least,1/(1+(d/FALL.near)**2)); for(const g of GR){ if(g.side!==e.side||e.done.has(g)) continue; const d=boxGap(g,e.x,e.z); if(d>r&&!(d<50&&sees(g.x,g.z,e.x,e.z))) continue; e.done.add(g); if(!g.on) continue; const w=k(d)*A.bound*(1.45-g.disc)*1.15; g.grief=Math.min(.36,g.grief+FALL.n*w); for(const s of g.all) if(live(s)){ s.nv-=FALL.men*w*(1.3-s.disc); lower(s,FALL.keep*w*g.kind.scar); if(d<12&&s.row>=0) s.flinch=Math.max(s.flinch,.5*Math.random()); } }
       for(const s of men) if(s.side===e.side&&live(s)&&!s.boss&&(!s.g||!s.g.on)&&!(s.heard>=e.t)&&(s.x-e.x)**2+(s.z-e.z)**2<r*r){ s.heard=e.t; const w=k(Math.hypot(s.x-e.x,s.z-e.z))*A.bound; s.nv-=FALL.men*w*(1.3-s.disc); lower(s,FALL.keep*w); } } }
 
   /* ---------- a few times a second ---------- */
   function step(dt){ if((t1-=dt)>0) return; t1=.25; if(!army) return; if((t2-=.25)<=0){ t2=1; beasts=[]; for(const s of men) if(s.d.h>4&&live(s)&&s.st!=='stand') beasts.push(s); }
-    if(news.length) spread(); for(const side of[0,1]) if(AR[side].due&&time>AR[side].due) succeed(side);
-    for(const l of LD){ if(!l.up) continue; const s=l.s; if(!live(s)){ if(s.st==='gone'||s.st==='hurt') fell(s); continue; } if(l.own){ l.g=s.g; if(s.st==='flee'||!s.g?.on){ l.up=false; if(!l.sub) AR[l.side].due=time+AR[l.side].next; } continue; }
+    if(news.length) spread(); for(const side of[0,1]) if(HOLDS[side].due&&time>HOLDS[side].due) succeed(side);
+    for(const l of LD){ if(!l.up) continue; const s=l.s; if(!live(s)){ if(s.st==='gone'||s.st==='hurt') fell(s); continue; } if(l.own){ l.g=s.g; if(s.st==='flee'||!s.g?.on){ l.up=false; if(!l.sub) HOLDS[l.side].due=time+HOLDS[l.side].next; } continue; }
       if(l.m.run&&!l.fled&&army[l.side].mor<l.m.run&&!army[l.side].broke){ l.fled=true; l.up=false; s.bg=null; s.nv=0; s.fh=(l.home?l.home.hh:s.hd)+Math.PI; word(l,FALL.fled); continue; }
       attend(l); aimedAt(l); } }
   // How much a leader, or you, means at this spot.
@@ -186,8 +187,8 @@ const MORALE=(()=>{
     for(const l of LD) if(l.up&&l.side===g.side&&live(l.s)){ const[v,r]=l.heir?AURA.heir:l.sub?AURA.sub:AURA.main,d=boxGap(g,l.s.x,l.s.z); if(d<r) take(v*near2(d,r)); } return Math.min(1.1,a+b*.3); }
 
   /* ---------- what a company feels ---------- */
-  function weigh(g,dt,near,cx,cz){ const K=g.kind,fx=Math.sin(g.hd),fz=Math.cos(g.hd),q=g.foe,con=g.con; let p=0,flank=0,rear=0,front=con,threat=0,them=0,us=g.left,beside=0,behind=0;
-    g.scare=ebb(g.scare,dt,SHOCK.scareT/K.heal); g.heart=ebb(g.heart,dt,SHOCK.heartT); g.grief=ebb(g.grief,dt,FALL.fade/K.heal); g.saw=ebb(g.saw,dt,60);
+  function weigh(g,dt,near,cx,cz){ const kd=g.kind,fx=Math.sin(g.hd),fz=Math.cos(g.hd),q=g.foe,con=g.con; let p=0,flank=0,rear=0,front=con,threat=0,them=0,us=g.left,beside=0,behind=0;
+    g.scare=ebb(g.scare,dt,SHOCK.scareT/kd.heal); g.heart=ebb(g.heart,dt,SHOCK.heartT); g.grief=ebb(g.grief,dt,FALL.fade/kd.heal); g.saw=ebb(g.saw,dt,60);
     for(const f of HOT[1-g.side]){ const ex=f.x-cx,ez=f.z-cz,d2=ex*ex+ez*ez; if(d2>6400) continue; const e=boxGap(g,f.x,f.z); if(e<PRESS.oddsR) them+=f.left; const c=Math.cos(f.hd-g.hd),size=Math.min(1,f.left/40),ahead=ex*fx+ez*fz>g.dep/2+.5;
       if(f.con&&e<4&&(f!==q||c>-.25&&!ahead)){ if(c>.5&&!ahead) rear=Math.max(rear,size); else if(c>-.5) flank+=size; else front=true; } else if(e<PRESS.threatR&&f.v>.4&&c>-.4&&!ahead) threat=Math.max(threat,size*(1-e/PRESS.threatR));
       if(!f.con&&e<30&&!(time-g.met.get(f)<SHOCK.charge.again)){ if(f.ride&&f.v>4&&e<SHOCK.charge.r&&Math.cos(Math.atan2(cx-f.x,cz-f.z)-f.hd)>.6){ g.met.set(f,time); jolt(g,SHOCK.charge.n*(1.3-g.disc)*(ahead?1:1.6)*(g.ride?.5:1)); } } if(!f.ride&&!f.fought&&e<SHOCK.column.r&&f.left/f.files.length>=SHOCK.column.ranks&&f.left>f.n*.85&&g.fought>8&&!(g.cols||(g.cols=new Set())).has(f)){ g.cols.add(f); jolt(g,SHOCK.column.n*(1.3-g.disc)); } }
@@ -200,13 +201,13 @@ const MORALE=(()=>{
       p+=clamp((them/Math.max(1,us)-1.5)/2,0,1)*PRESS.odds; if(!beside&&!behind) p+=PRESS.bare; }
     for(const b of beasts) if(b.side!==g.side){ const d=boxGap(g,b.x,b.z); if(d<PRESS.beastR){ p+=PRESS.beast*(1-d/PRESS.beastR)*(1.4-g.disc); break; } }
     p-=((beside&1)+(beside>>1))*PRESS.beside+behind*PRESS.behind;
-    g.aura=aura(g); const dash=K.dash?K.dash*clamp(1-g.fought/35,0,1)*(near<20?1:0)-K.ebb*clamp((g.fought-45)/40,0,1):0; g.press=p;
+    g.aura=aura(g); const dash=kd.dash?kd.dash*clamp(1-g.fought/35,0,1)*(near<20?1:0)-kd.ebb*clamp((g.fought-45)/40,0,1):0; g.press=p;
     g.nerve=clamp(.5*g.nv+.72*g.left/g.n-.22+PRESS.lead*g.aura+dash+Math.min(.14,g.heart+(g.elan>0?.1:0))-g.run*PRESS.runaways-p-g.scare-g.grief-PRESS.army*(1-army[g.side].mor),0,1);
     // wavering: between holding and breaking. They edge back, bunch up, look behind them, and the first ones slip away
     const e=edge(g),m=g.nerve-e; g.wav=lerp(g.wav,clamp(1-m/.17,0,1),.35); if(g.wav>.5&&near<40&&Math.random()<dt*.55*g.wav){ const f=g.files[Math.random()*g.files.length|0],s=f&&f[f.length-1]; if(s&&f.length>1&&!s.lead&&!s.off&&s.seed>g.disc*.6){ s.nv=0; } }
     if(m<0){ if((g.sink=(g.sink||0)+dt*(1-m*6))>1.6) return true; } else g.sink=Math.max(0,(g.sink||0)-dt); return false; }
   // Bends what the company meant to do.
-  const pace=(g,v,near)=>{ const w=g.wav; if(w<.3||g.away>0) return v; if(g.con) return v-.22*w; if(near>45) return v; return v>0?v*(1-.75*w):near<22?v-.5*w:v; };
+  const slowed=(g,v,near)=>{ const w=g.wav; if(w<.3||g.away>0) return v; if(g.con) return v-.22*w; if(near>45) return v; return v>0?v*(1-.75*w):near<22?v-.5*w:v; };
 
   /* ---------- a company runs ---------- */
   function routed(g){ const x=g.x,z=g.z,S=SHOCK.rout; g.wav=0; for(const s of g.all) if(live(s)) lower(s,ROUTED*g.kind.scar);
@@ -220,7 +221,7 @@ const MORALE=(()=>{
 
   /* ---------- one man ---------- */
   // What comes back with each thought, and how much the company and its leader take off a shock.
-  const mend=s=>{ const g=s.g; return g?g.kind.heal*(g.on&&s.row>=0?1+.7*g.aura:1):1; };
+  const healing=s=>{ const g=s.g; return g?g.kind.heal*(g.on&&s.row>=0?1+.7*g.aura:1):1; };
   const share=s=>.5-.1*s.g.aura;
   const blasted=(s,k)=>{ if(k>.22) lower(s,Math.min(.02,k*SHOCK.blast)); };
   // Men in a company that is giving way look over the shoulder. Returns how far the head turns, or 0.
@@ -236,5 +237,5 @@ const MORALE=(()=>{
   function signs(){ if(!pool){ pool=[]; for(let i=0;i<4;i++){ const e=document.createElement('div'); e.className='sign'; e.hidden=true; $('hud').append(e); pool.push(e); } } const L=[]; if(P.alive&&mode==='play'){ for(const g of HOT[0]){ if(g.wav<.55||g.near>40) continue; const d=Math.hypot(g.x-P.x,g.z-P.z); if(d<95) L.push({k:'sway',x:g.x,z:g.z,y:3.4,d,w:g.wav}); }
       L.sort((a,b)=>a.d-b.d); L.length=Math.min(3,L.length); for(const l of LD) if(!l.side&&l.up&&!l.sub&&live(l.s)){ const s=l.s,d=Math.hypot(s.x-P.x,s.z-P.z); l.hp0??=s.hp; if(d<80&&(s.td<3.5||time<9||s.hp<l.hp0*.5)) L.push({k:'crown',x:s.x,z:s.z,y:(s.d.h>2?3.2:2.5),d,w:s.hp<l.hp0*.5||s.td<3.5?1:0}); } }
     pool.forEach((e,i)=>{ const q=L[i]; if(!q){ e.hidden=true; return; } v.set(q.x,H(q.x,q.z)+q.y,q.z).project(camera); if(v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1){ e.hidden=true; return; } e.hidden=false; if(e.k!==q.k){ e.k=q.k; e.innerHTML=HUD.icon(q.k); } e.className='sign '+q.k+(q.w>.8?' hot':''); e.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(.5-v.y*.5)*innerHeight}px) scale(${clamp(1.25-q.d/110,.55,1.1)})`; }); }
-  return {GRADE,KIND,DAY,PRESS,SHOCK,FALL,AURA,LEAD,muster,step,weigh,edge,pace,routed,again,backIn,gather,back,mend,share,blasted,glance,post,fights,fell,map,signs,sees,get leaders(){ return LD; },get news(){ return news; }};
+  return {GRADE:SORT,KIND,DAY,PRESS,SHOCK,FALL,AURA,LEAD,muster,step,weigh,edge,pace:slowed,routed,again,backIn,gather,back,mend:healing,share,blasted,glance,post,fights,fell,map,signs,sees,get leaders(){ return LD; },get news(){ return news; }};
 })();

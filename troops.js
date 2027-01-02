@@ -292,7 +292,7 @@ const TROOPS=(()=>{
   /* Commanders. One each, so each has his own dress. */
   const B=(k,n,u,kit)=>{ UNITS[k]={n,boss:1,hp:16,spd:6,atk:.85,def:.9,r:.85,h:2.7,...u}; K[k]=kit; D(k,.95); };
   B('hydarnes','Persian commander',{horse:0xd9cdb8,cloth:0x8d1f4a,s:{legs:0xb98a3a,body:0xd7a82f,sleeve:0x1f7a78,skirt:0x8d1f4a,cape:0x6a3d8f,belt:0xd7a82f,helm:'cap',hc:0xf3e9d2,weapon:'sword',flag:0x8d1f4a}},{helm:'cap',add:['scale'],sword:'kopis'});
-  B('pyrrhus','King of Epirus',{horse:0x2a1f1a,cloth:0x2c5a9c,tack:'cloth',s:{legs:SKIN,body:BRONZE,skirt:0xe4dcc6,cape:0x6b1d5e,helm:'corinth',hc:0xe0b63c,crest:0xf2eee2,weapon:'sword',flag:0x2c5a9c}},{helm:'horns',crest:1,armour:'muscle',back:1});
+  B('pyrrhus','King of Epirus',{horse:0x2a1f1a,cloth:0x2c5a9c,tack:'cloth',s:{legs:SKIN,body:BRONZE,skirt:0xe4dcc6,cape:0x6b1d5e,helm:'corinth',hc:0xa07c34,crest:0xf2eee2,weapon:'sword',flag:0x2c5a9c}},{helm:'horns',crest:1,armour:'muscle',back:1});
   B('hannibal','Carthaginian commander',{horse:0x8a5a34,cloth:0x5d2c83,tack:'cloth',s:{skin:0xa06a48,legs:0xa06a48,body:BRONZE,skirt:0xf0e8d6,cape:0x3a2448,helm:'dome',hc:BRONZE,crest:0x5d2c83,weapon:'sword',flag:0x5d2c83}},{helm:'phryg',armour:'muscle',add:['beard'],back:1});
   B('william','Norman duke',{horse:0x1d1714,cloth:0x2f5f9a,s:{legs:0x7f8990,body:0x7f8990,sleeve:0x7f8990,skirt:0x7f8990,helm:'cone',hc:0xe0b63c,cape:0xa3281f,shield:'kite',sc:0x2f5f9a,weapon:'sword',gun:'mace',flag:0xe4dfd0}},{helm:'nasal',coif:1,shield:'kite',tile:6,mail:1,noscab:1});
   B('henry','King Henry V',{horse:0xb9ab94,cloth:0xa82a20,s:{legs:STEEL,body:0xe2dccb,sleeve:STEEL,skirt:0xa82a20,belt:0xe0b63c,helm:'great',hc:STEEL,weapon:'sword',flag:0xa82a20}},{helm:'crowned',plate:1,sword:'arming',add:['surcoat']});

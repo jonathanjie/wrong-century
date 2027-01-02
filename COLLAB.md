@@ -12,14 +12,14 @@ Next for Codex, in this order:
 3. Listen to the fixes: far explosions in a big fight, long bursts (a click when a slot was taken over), the cannon pass right before firing.
 
 ## Look here before building
-The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) and crouch and prone (`stance.js`) are in `main` now.
+The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) crouch and prone (`stance.js`), and morale with leaders on both sides (`morale.js`) are in `main` now.
 
 These branches hold work that `main` does not have yet. They are force-pushed snapshots: read them, take commits from them, but do not push to them.
 
 | Branch | What is in it | State |
 | --- | --- | --- |
 | `wip/kit` | Attack drones and a 60 mm mortar in place of the A-10 and off-map mortar | Checked, Claude is bringing it to the new `main` |
-| `wip/beasts`, `wip/nerve` | Elephants and closed phalanx; morale with shocks and leaders | Being finished |
+| `wip/beasts` | Elephants and closed phalanx | Being finished |
 | `wip/core` | Battle rules in Rust | Checked against the rules of Update 2; newer rules still to be ported |
 | `wip/m_men`, `wip/m_world` | Starts on finer soldiers; trees, plants and rocks | Paused, free to take or ignore |
 

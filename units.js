@@ -248,7 +248,7 @@ const UNITS = {
   guard:{n:'Imperial Guard',hp:1.5,atk:.5,def:.45,rng:{k:'ball',d:38,cd:6.5},s:{...FR,helm:'bear'}},
   cuirassier:{n:'Cuirassiers',hp:3,spd:8.5,atk:.55,def:.4,r:.8,h:2.5,horse:0x241a15,cloth:0x24407f,s:{legs:0xeee9dc,body:0xc4ccd0,sleeve:0x24407f,helm:'dome',hc:STEEL,crest:0xb8221f,weapon:'sword'}},
   cannon:{n:'Field guns',hp:5,spd:0,atk:0,def:.8,r:1.3,h:1.9,rng:{k:'shell',d:190,cd:9},s:FR},
-  pcommander:{n:'Ancient commander',boss:1,hp:16,spd:6,atk:.85,def:.9,r:.85,h:2.7,horse:0xefe9dd,cloth:0x6b1d5e,s:{legs:SKIN,body:BRONZE,skirt:0x6b1d5e,cape:0x6b1d5e,helm:'corinth',hc:0xe0b63c,crest:0xf2eee2,weapon:'sword',flag:0x6b1d5e}},
+  pcommander:{n:'Ancient commander',boss:1,hp:16,spd:6,atk:.85,def:.9,r:.85,h:2.7,horse:0xefe9dd,cloth:0x6b1d5e,s:{legs:SKIN,body:BRONZE,skirt:0x6b1d5e,cape:0x6b1d5e,helm:'corinth',hc:0xa07c34,crest:0xf2eee2,weapon:'sword',flag:0x6b1d5e}},
   ncommander:{n:'Medieval commander',boss:1,hp:16,spd:6,atk:.85,def:.9,r:.85,h:2.7,horse:0x1d1714,cloth:0xc22f2b,s:{legs:STEEL,body:0xc22f2b,sleeve:STEEL,cape:0xe0b63c,helm:'great',hc:0xe0b63c,shield:'kite',sc:0xc22f2b,boss:0xe0b63c,weapon:'sword',flag:0xc22f2b}},
   fcommander:{n:'Emperor on horseback',boss:1,hp:16,spd:5,atk:.7,def:.9,r:.85,h:2.7,horse:0xefe9dd,cloth:0xa1262b,s:{legs:0xeee9dc,body:0x6f7275,sleeve:0x6f7275,cape:0x6f7275,helm:'bicorne',weapon:'sword',flag:0x24407f}}
 };
