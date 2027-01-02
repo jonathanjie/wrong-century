@@ -326,7 +326,7 @@ const GRADE={
         k*=mix(shade.x,1.,.45*smoothstep(.25,1.1,dot(k,vec3(.3,.59,.11))*ev));
         if(shaft>.5){
           vec3 v=normalize(lgR*vec3((u*2.-1.)*pj,-1.));
-          k=max(k*(1.-clamp(shade.y,0.,.5)*.4)+(hzG*(hazeP(dot(v,hzD))+.03)+hzS*.1)*shade.y*1.5,0.);
+          k=max(k*(1.-clamp(shade.y,0.,.5)*.4)+(hzG*(hazeP(dot(v,hzD))+.03)+hzS*.1)*shade.y*1.5,k*.72); // shade may dim what is there, never turn a dark wall blue
         }
       }
       k=develop(k*ev,con);
