@@ -47,9 +47,9 @@ const LN=(()=>{
   const at=(a,t0)=>t0<a&&S.t>=a;
   // Returns true while the other weapon must wait.
   function step(dt){ if(!K_()) return false; sync(); S.lev+=((S.held?1:0)-S.lev)*(1-Math.exp(-dt*(S.held?19:9)));
-    if(S.t<0){ P.qcd=0; if(S.want&&time-S.want<.4&&P.q>0&&S.loaded){ S.want=0; begin(0); } else if(marine()&&!S.loaded&&P.q>0&&P.rel<=0&&!keys.fire&&!MELEE.on){ begin(T1.free); S.thrown=true; } else return false; }
+    if(S.t<0){ P.qcd=0; if(S.want&&time-S.want<.4&&P.q>0&&S.loaded&&!CARRY.on){ S.want=0; begin(0); } else if(marine()&&!S.loaded&&P.q>0&&P.rel<=0&&!keys.fire&&!MELEE.on&&!CARRY.on){ begin(T1.free); S.thrown=true; } else return false; }
     if(kitId==='gunner') return stepG(dt);
-    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force||MELEE.on; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
+    const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force||MELEE.on||CARRY.on; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
     S.t+=dt; P.qcd=Math.max(.01,T1.end-S.t);
     if(!S.shot&&S.t>=T1.fire){ S.shot=true; launch(); }
     if(at(T1.open,t0)) click(0,2600,.26); if(at(T1.slid,t0)){ click(0,1500,.3,.06); } if(at(T1.case,t0)&&!S.thrown){ S.thrown=true; drop(); }
