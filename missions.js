@@ -23,7 +23,7 @@
   { const m=UNITS.mehmed; UNITS.karadja={...m,n:'Karadja Pasha',alt:undefined,horse:0xefe9dd,cloth:0x1f5f55,s:{...m.s,body:0x1f5f55,sleeve:0x1f5f55,skirt:0x1f5f55}}; KIT.karadja={...KIT.mehmed}; DISC.karadja=.95; signOn('karadja'); } }
 
 // The morning after: the sun comes up behind the city.
-SKIES.dawn1453={...SKIES.dawn,own:1,pic:'dawn',az:-2.62,el:.27}; PAL.dawn1453=PAL.dawn;
+SKIES.dawn1453={...SKIES.dawn,own:1,pic:'dawn',az:-2.62,el:.27,amb:.95,cool:0xfff0dc,con:1.06}; PAL.dawn1453=PAL.dawn;
 
 const MISSIONS=[
 { of:'constantinople', kits:['marine','sniper'], tools:{res:{marine:60,sniper:15},stones:5,charges:2},
@@ -45,7 +45,7 @@ const MISSIONS=[
     {id:'pasha',x:43,z:126.4,r:2,by:'kill',then:{boss:1,nerve:.14}},
     {id:'ladders',x:58,z:107,r:4.6,by:'act',take:1.5,then:{waves:[6]}}],
   // the night of 28 to 29 May 1453, in the sector of the gate of Saint Romanus
-  battle:{ id:'constantinople.night', hero:[6.6,4.6], name:'Constantinople', year:'1453', place:'The gate of Saint Romanus, the night of 28 May', side:'the defenders', foe:'the army of Mehmed II',
+  battle:{ id:'constantinople.night', name:'Constantinople', year:'1453', place:'The gate of Saint Romanus, the night of 28 May', side:'the defenders', foe:'the army of Mehmed II',
     terrain:'mesoteichion', sky:'night', custom:1,
     fact:'For seven weeks a bronze gun more than eight metres long, cast by the founder Orban, threw stone balls of about half a ton at walls a thousand years old. Each night the defenders slipped out to clear the moat and filled the breach with earth, barrels and hides. Some 8,000 men held the city against perhaps ten times that number.',
     goal:'Leave by the postern, cross the moat and silence the great gun before the assault at dawn. Then come back, if you can.',

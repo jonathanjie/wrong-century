@@ -81,7 +81,7 @@ const SIEGE=(()=>{
 
   /* ---- the camp ---- */
   const CLOTH=[0xd9d0bb,0xcdbf9f,0xc9b48c,0xb9a88a,0x9c3a2c,0xd6cbb0,0x6d7d6a,0xd9d0bb];
-  function tent(C1,t){ const{x,z,k='bell',s=1,ry=0}=t,y=h(x,z),c=t.c??CLOTH[Math.floor(rr(CLOTH.length))]; 
+  function tent(C1,t){ const{x,z,k='bell',s=1,ry=0}=t,y=h(x,z),c=t.c??CLOTH[Math.floor(rr(CLOTH.length))];
     if(k==='ridge'){ const w=1.5*s,l=2.2*s,hh=2.1*s,g=new THREE.BufferGeometry(),P=[],U2=[],q=(a,b,c2,d)=>{ for(const[v,u]of[[a,[0,0]],[b,[1,0]],[c2,[1,1]],[a,[0,0]],[c2,[1,1]],[d,[0,1]]]){ P.push(...v); U2.push(...u); } },n=7; for(let i=0;i<n;i++){ const z0=-l+2*l*i/n,z1=-l+2*l*(i+1)/n,sg=v=>-.13*Math.cos(v/l*1.5); for(const e of[1,-1]) q([e*w,0,z0],[e*w,0,z1],[0,hh+sg(z1),z1],[0,hh+sg(z0),z0]); } for(const e of[1,-1]) P.push(-w,0,e*l,w,0,e*l,0,hh,e*l),U2.push(0,0,1,0,.5,1); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2)); g.computeVertexNormals(); C1.add('cloth',g,x,y-.05,z,{ry,c,dirt:1.2}); const cs=Math.cos(ry),sn=Math.sin(ry); for(const q of[-.6,0,.6]) drum(x+sn*l*q,z+cs*l*q,1.15*s,1.75*s); return; }
     const big=k==='pavilion',R=(big?4.3:2.15)*s,H1=(big?2.15:1.15)*s,H2=(big?5.2:3.5)*s,N=big?30:20,f=(a,r)=>r*(1+.018*S3(a*N/2)); const mk=p=>{ const g=lathe(p,N),q=g.attributes.position; for(let i=0;i<q.count;i++){ const X=q.getX(i),Z=q.getZ(i),a=Math.atan2(X,Z),r=Math.hypot(X,Z); if(r>.05){ const e=f(a,1); q.setX(i,X*e); q.setZ(i,Z*e); } } g.computeVertexNormals(); return g; };
     C1.add('cloth',mk([[R*1.02,0],[R,H1*.5],[R*.99,H1]]),x,y-.08,z,{c,su:big?6:3,dirt:1,ry}); C1.add('cloth',mk([[R*1.06,H1-.12],[R*.98,H1+.06],[R*.62,mix(H1,H2,.33)],[R*.28,mix(H1,H2,.68)],[.07,H2]]),x,y-.08,z,{c:big?t.c2??0x8e1f1c:c,su:big?6:3,ry}); C1.add('plain',new THREE.CircleGeometry(1,3),x+S3(ry)*R*1.005,y+H1*.5,z+Math.cos(ry)*R*1.005,{s:[.5*s,H1*.62,1],rz:1.5708,ry,c:0x070504,o:'YXZ'});
@@ -152,7 +152,7 @@ const SIEGE=(()=>{
 LANDS.mesoteichion={lane:95,room:[30,104],span:z=>z<24?16.5:z<44?lerp(16.5,46,(z-24)/20):92,
   // at night and by day they come through what is broken: the way out in the stockade, the gaps in their own bank
   gate(s,tx,tz,far){ const L=(z,X,w)=>{ if((s.z-z)*(tz-z)>=0||Math.abs(s.z-z)>26) return null; let b=null,bd=1e9; for(const a of X){ const x=clamp(s.x,a-w,a+w),d=Math.abs(s.x-x); if(d<bd){ bd=d; b=x; } } return bd<far&&bd>.05?{x:b,z:s.z>z?z+1.4:z-1.4}:null; }; return L(9.8,[SIEGE.POST.x],.7)||L(89.4,[-44,-4,46],1.9); },
-  bare:.55,sz:.9,at:{ally:6.2,eye:[-3,7],hero:[6.6,4.6],crate:[7,1],view:[-34,13,1,6,2,92]},
+  bare:.55,sz:.9,at:{ally:6.2,eye:[-3,7],hero:[14.2,5.4],crate:[7,1],view:[-9,7.5,-6,8,1,70]},
   tex:['grass','dirt','dirt'],rock:0xb59c7a,rk:1.8,dirt:0x857257,rocks:26,gx:[],gz:[],h:(x,z)=>SIEGE.h(x,z),
   green:(x,z)=>z<14?.25:z<42?.55:z<82?1:z<92?.1:z<134?.35:.8,
   raw:(x,z)=>{ let r=Math.max(.75*hum(82,92,2,z),.6*hum(3,15,3,z)*hum(-22,23,5,x),.55*hum(22,40,3,z),.35*hum(92,132,6,z)); for(const[a,b,c]of SIEGE.CRATERS) r=Math.max(r,1.1-Math.hypot(x-a,z-b)/c); return Math.max(r,.9-Math.hypot((x-SIEGE.GUN.x)/7,(z-SIEGE.GUN.z)/9)); },
