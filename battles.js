@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.64,gunner:.85,tank:.85,low:1.1},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.56,gunner:.85,tank:.85,low:1.15},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -112,7 +112,7 @@ const BATTLES = [
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
   allies:[{u:'union',n:500,c:4,w:30},{u:'union',n:500,c:4,w:30,d:-16,go:16},{u:'irish',n:480,c:4,w:28,d:-38,go:34},{u:'union',n:500,c:4,w:30,d:-62,go:56},
-    // the last to go, near dark: Getty's men, Hawkins' Zouaves among them
+    // the last to go, near dark: Getty's and Sykes's men, with the 5th New York in Zouave dress
     {u:'union',n:240,c:2,w:30,x:-38,d:-80,go:82},{u:'zouave',n:240,c:2,w:30,x:38,d:-80,go:82},{u:'union',n:480,c:4,w:30,d:-108,go:108},{u:'ucannon',n:5,c:1,w:5,x:-70,d:16}], advance:1,
   waves:[{t:0,u:'confed',n:720,c:6,w:27,space:3.4,d:81.7,hold:1},{t:0,u:'scannon',n:3,a:0,d:116,w:3,hold:1,gap:9},{t:0,u:'scannon',n:3,a:27,d:130,w:3,hold:1,gap:9},{t:0,u:'scannon',n:3,a:-30,d:134,w:3,hold:1,gap:9},
     {t:30,u:'confed',n:380,c:3,w:28,a:10,d:128,msg:'More men coming down to the wall'},{t:65,u:'confed',n:420,c:3,w:28,a:-12,d:130,msg:'And more'}],
@@ -121,7 +121,7 @@ const BATTLES = [
   win:['The wall comes down','The war ended early and so did slavery. The men who had crossed the field sat on what was left of the wall and wrote home. General Burnside is remembered for his judgement as well as his whiskers, which surprised everyone, him most of all.'],
   lose:['The wall holds','Darkness ended it, as it did the first time. They went forward because they were asked to. They deserved a better plan.'] },
 { id:'shiroyama', name:'Shiroyama', year:'1877', place:'Kagoshima, Japan', side:'the last samurai', foe:'the Imperial Army',
-  terrain:'valley', sky:'mist', nerve:[.08,.46], even:{marine:.62,tank:1.3,low:1.5}, // they had chosen to end here, and the other side had not
+  terrain:'valley', sky:'mist', nerve:[.08,.34], even:{marine:.62,tank:1.2,apache:.9,low:1.55}, // they had chosen to end here, and the other side had not
   fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
   goal:'Hold the mouth of the valley. Watch the hill behind you.',
   // 372 men: that is how many he had left. `least`: even a small telephone shows this many of them

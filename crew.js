@@ -14,11 +14,11 @@ const CREW=(()=>{
   function stepGuns(dt){ for(const s of guns){ if(s.done||!s.hands) continue; if(s.shotAt===undefined) continue; const q=time-s.shotAt; if(q>6&&!s.back) continue; const bed=s.d.bed,far=bed?.1:.85,off=q<.16?far*q/.16:far*(1-sm(bed?.4:1.3,bed?1.2:3.6,q)); s.back=off>.002?off:0; s.x=s.gx-Math.sin(s.yaw)*s.back; s.z=s.gz-Math.cos(s.yaw)*s.back; s.y=H(s.x,s.z); s.pitch=q<.5?-.05*Math.sin(q*6.28):0; } }
   // Where this man should be now, in the gun's own ground, which way he looks, and what he does there.
   const at={x:0,z:0,a:0,duck:0,hit:false};
-  function task(s,q){ const t=s.shotAt===undefined?4:time-s.shotAt,left=s.rcd,C=t+left,f=C>0?t/C:0,sg=Math.sign(q.px)||1,big=s.d.gun==='bombard'; at.x=q.px; at.z=q.pz; at.a=q.pa; at.duck=0; at.hit=false;
+  function task(s,q){ const t=s.shotAt===undefined?4:time-s.shotAt,left=s.rcd,C=t+left,f=C>0?t/C:0,sg=Math.sign(q.px)||1,big=s.d.gun==='bombard',breech=s.d.gun==='krupp'; at.x=q.px; at.z=q.pz; at.a=q.pa; at.duck=0; at.hit=false;
     const clear=left<1.9||t<.9,mz=s.d.gun==='mountain'?.8:s.d.gun==='mortar'?.5:1.45;
-    if(q.role==='r'){ if(big) return at; if(clear){ at.x=sg*1.5; at.z=.35; at.a=0; at.duck=left<.8||t<.5?.5:.1; } else { at.x=sg*.62; at.z=mz+1.25; at.a=Math.PI+sg*.28; at.hit=f>.12&&f<.34||f>.52&&f<.86; } }
+    if(q.role==='r'){ if(big) return at; if(clear){ at.x=sg*1.5; at.z=.35; at.a=0; at.duck=left<.8||t<.5?.5:.1; } else if(breech){ /* loaded from behind */ at.x=sg*1.02; at.z=-1.75; at.a=-sg*.55; at.hit=f>.12&&f<.34||f>.52&&f<.86; } else { at.x=sg*.62; at.z=mz+1.25; at.a=Math.PI+sg*.28; at.hit=f>.12&&f<.34||f>.52&&f<.86; } }
     else if(q.role==='l'){ if(left<1.1||t<.35){ at.x=-1.0; at.z=big?-4.2:-.35; at.a=Math.PI*.5; at.hit=left<.55; } else if(t<3.6&&!big&&!s.d.bed){ at.x=-1.15; at.z=.0; at.a=0; at.hit=t>1.2; } /* to the wheel */ }
-    else if(q.role==='h'){ if(t<3.6&&t>.9&&!big&&!s.d.bed){ at.x=1.15; at.z=.0; at.a=0; at.hit=t>1.2; } else if(!clear&&f>.3&&f<.5){ at.x=sg*.85; at.z=mz+.5; at.a=-sg*1.9; at.duck=.12; } else if(!clear&&f<.75){ at.x=sg*1.5; at.z=-2.3; at.a=2.6; at.duck=f>.5?.34:0; } else at.duck=left<.9||t<.4?.6:.3; }
+    else if(q.role==='h'){ if(t<3.6&&t>.9&&!big&&!s.d.bed){ at.x=1.15; at.z=.0; at.a=0; at.hit=t>1.2; } else if(!clear&&f>.3&&f<.5){ at.x=sg*(breech?1.02:.85); at.z=breech?-1.0:mz+.5; at.a=-sg*(breech?2.2:1.9); at.duck=.12; } else if(!clear&&f<.75){ at.x=sg*1.5; at.z=-2.3; at.a=2.6; at.duck=f>.5?.34:0; } else at.duck=left<.9||t<.4?.6:.3; }
     else at.duck=left<.9||t<.4?.6:.12;
     return at; }
   function step(q,i,dt){ const s=q.gc; q.cd-=dt; q.th-=dt; q.flinch=Math.max(0,q.flinch-dt*1.3);
