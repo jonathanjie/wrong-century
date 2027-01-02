@@ -19,7 +19,7 @@ const BEAST=(()=>{
     fear:w=>w.dmg<2?.04:w.dmg<3?.06:.16,
     slip:.07,                                               // share of its own side in its path that a driven elephant at a run does not miss
     wild:.27,nervy:.62,steady:.05,                         // nerve below which it bolts or shows fear; what a driver gives back each second
-    crush:{go:[.34,.14],wild:[.5,.24]},                    // chance that a man squarely under it, or at its side, is killed at a full run; the rest are knocked aside
+    crush:{go:[.28,.11],wild:[.5,.24]},                    // chance that a man squarely under it, or at its side, is killed at a full run; the rest are knocked aside
     tyres:[15,27],bolts:2 };                                       // seconds it can run wild, and how many times before its driver gives up and takes it off the field
   // Where things are on the standing animal, and which bone carries them: ell = ellipsoid, cap = capsule, disc = flat ear, box.
   const Z=[
@@ -53,7 +53,7 @@ const BEAST=(()=>{
   function pose(s,o){ const b=of(s),t=time+s.seed*50,go=sm(.05,.6,Math.abs(b.v)),ph=s.ph/2/PI,L=stride(b.v),du=lerp(.72,.52,sm(1,5,Math.abs(b.v))),k=s.sc,fast=sm(2.5,5,Math.abs(b.v)),dead=s.st==='dead',lim=Math.max(...b.leg),li=b.leg.indexOf(lim),F=li<2?1:-1,S=li%2?-1:1,lame=Math.min(1,lim)*(1-b.sink);
     const dip=lame*.16*Math.max(0,Math.sin((ph-STEP[li]+.1)*2*PI))*go,sink=b.sink*1.2,cor=b.m==='lame'?b.sink*.24:0,y=-.05-sink-dip+go*.035*Math.sin(s.ph*2)*(1+fast),rz=go*.03*Math.sin(s.ph)*(1+.6*fast)+(1-go)*.012*Math.sin(t*.7)*(dead?0:1)-S*(dip*.25+cor*.5),rx=go*.02*Math.sin(s.ph*2+1)*(1+fast)+F*(dip*.18+cor);
     rot(root,[0,2.2,-.2],rx,0,rz,go*.06*Math.sin(s.ph),y,0);
-    if(b.over>0){ const a=b.over*1.42*b.side,R=1.02; rot(tA,[0,2.3-1.25,0],0,0,-a,a*R,(R-1.05)*b.over,0); mul(root,tA,root); }
+    if(b.over>0){ const a=b.over*1.42*b.side,R=1.02; rot(tA,[0,2.3-1.25,0],0,0,-a,a*R,(R-1.17)*b.over,0); mul(root,tA,root); }
     put(o,16,root);
     const wild=s.st==='flee',hp=b.head+go*.05*Math.sin(s.ph*2+.6)+(dead?.28*b.sink:0); rot(tA,[0,2.55,1.25],hp,b.hy,0); mul(head,root,tA); put(o,17,head);
     // trunk: bends forwards and up by b.up, sideways by b.swing, and hangs a little alive otherwise

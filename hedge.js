@@ -13,6 +13,7 @@ const HEDGE=(()=>{
     hoplite:{k:'wall',gap:.9,rank:1.0,ranks:2,zone:1.75,reach:2.9,atk:.4,cd:1.5},
     huscarl:{k:'wall',gap:1.0,rank:1.1,ranks:1,zone:1.5} };
   const R={ cone:.42,draw:1.55,push:2.3,       // how far to the side a pike can be pointed; how near an enemy is when the pike is dropped; how fast men are pressed back
+    wheel:13,about:18,side:{pike:2.2,wall:1.5},inside:1.5,knife:.7, // nearer than this, lowered pikes cannot wheel, nor face about in time; how much easier a man in the ranks dies to a blow from the side or behind, and with only his short sword; what that sword is worth
     leak:k=>1.3*(1-sm(.25,.75,k)),              // metres a second that a man gets in between the points, for a front this strong
     edge:k=>sm(.12,.5,k) };                    // share of the zone that is left
   const sm=ease,PI=Math.PI; for(const u in UNITS){ const f=FRONTS[UNITS[u].of||u]; if(f) UNITS[u].front=f; } // men of the same kind in other colours too
@@ -47,6 +48,9 @@ const HEDGE=(()=>{
   // A company that has come up against it: how far its first rank stands inside the points, so that the whole of it gives ground.
   function press(g){ const h=ahead(g.side,g.x,g.z); if(!h||h.k<.3) return 0; const c=Math.cos(h.g.hd-g.hd); return c<-.5?h.z-h.a:0; }
 
+  // How much more, or less, a blow does because of all this: s strikes q.
+  function bare(s,q){ let k=s.sw?R.knife:1; const F=q.d.front; if(!F) return k; const g=q.g; if(g&&g.on&&q.row>=0){ const x=s.x-q.x,z=s.z-q.z; if((x*Math.sin(g.hd)+z*Math.cos(g.hd))<.3*Math.hypot(x,z)) return k*R.side[F.k]; } return q.sw?k*R.inside:k; }
+
   /* ---- the men behind the points ---- */
   // Each thrusts at whoever is in front of him and within reach, over the shoulders of those ahead. Never leaves his place for it.
   function thrust(s,e){ const F=s.d.front; if(!F||!F.reach) return; const g=s.g; if(!g||!g.on||s.row<0||s.row>=F.ranks||s.sw||!inRank(s)) return; const pk=F.k==='pike'; if(!pk&&s.row===0) return; s.pcd=(s.pcd??rnd(1))-e;
@@ -75,5 +79,5 @@ const HEDGE=(()=>{
   const DN2=320,dm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.018,5.6,4).rotateX(PI/2),new THREE.MeshStandardMaterial({color:0x6e5334,roughness:.8}),DN2); dm.frustumCulled=false; dm.count=0; scene.add(dm); let di=0; const dM=new THREE.Matrix4(),dQ=new THREE.Quaternion(),dE=new THREE.Euler(0,0,0,'YXZ'),dP=V(0,0,0),d1=V(1,1,1);
   function drop(s){ const y=s.g.hd+rnd(-.9,.9),S=Math.sin(y),C=Math.cos(y),x=s.x+S*1.6,z=s.z+C*1.6,p=(H(x-S*2.6,z-C*2.6)-H(x+S*2.6,z+C*2.6))/5.2; dM.compose(dP.set(x,Math.max(H(x,z),(H(x-S*2.6,z-C*2.6)+H(x+S*2.6,z+C*2.6))/2)+.06,z),dQ.setFromEuler(dE.set(Math.atan(p),y,0)),d1); dm.setMatrixAt(di%DN2,dM); di++; dm.count=Math.min(di,DN2); dm.instanceMatrix.needsUpdate=true; }
   const reset=()=>{ di=0; dm.count=0; HG[0].length=HG[1].length=0; };
-  return {FRONTS,rules:R,steady,strong,ahead,hold,you,press,keeps,thrust,sort,step,tick,down,cls,bake,far,reset,pike,draw,get list(){ return HG; }};
+  return {FRONTS,rules:R,steady,strong,ahead,hold,you,press,bare,keeps,thrust,sort,step,tick,down,cls,bake,far,reset,pike,draw,get list(){ return HG; }};
 })();

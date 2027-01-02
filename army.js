@@ -95,7 +95,7 @@ function command(g,dt){
     g.away-=dt; v=g.d.spd*.85; if(g.away<=0){ aboutTurn(g); g.rest=rnd(1.5,3); g.inC=0; } }
   else if(go||q&&near<(g.side?45:g.res===true?16:24)){ let tx,tz; if(q){ const qx=Math.cos(q.hd),qz=-Math.sin(q.hd),l=clamp((g.x-q.x)*qx+(g.z-q.z)*qz,-q.hw*.7,q.hw*.7); tx=q.x+qx*l; tz=q.z+qz*l; if(boxGap(q,g.x,g.z)>45){ tx=q.x-Math.sin(q.hd)*q.dep/2+qx*l; tz=q.z-Math.cos(q.hd)*q.dep/2+qz*l; } } else { tx=P.x; tz=P.z; near=Math.min(near,Math.hypot(tx-g.x,tz-g.z)); g.near=near; }
     const e=turnBy(Math.atan2(tx-cx,tz-cz),g.hd);
-    if(behind&&!con&&Math.abs(e)>2){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*(pike?.55:1)*dt*(Math.abs(e)>.6?1.6:1));
+    if(behind&&!con&&Math.abs(e)>2&&(!pike||behind.e>HEDGE.rules.about)){ aboutTurn(g); fx=-fx; fz=-fz; } else if(!con||eng<m*.25) g.hd+=clamp(e,-1,1)*Math.min(1,(ride?1.1:near<30?.3:.16)*(pike?near<HEDGE.rules.wheel?.15:.55:1)*dt*(Math.abs(e)>.6?1.6:1));
     if(rng&&near<rng.d*.82&&!(g.bl>Math.max(3,g.left*.3))&&g.halt<(rng.k==='ball'?26:1e9)&&near>6&&!(A.charge&&!g.side)){ g.halt+=dt; g.firing=true; }
     else { g.firing=false; if(go&&!con&&!g.rest) v=pace(g,near)*Math.max(0,Math.cos(Math.min(1.5,Math.abs(e)*1.4)))*clamp(1.15-lag*.3,.2,1); } }
   else { g.firing=false; if(!g.side){ // back to its place in the line
@@ -226,7 +226,7 @@ let RX=0,RZ=0; function room(s,i){ RX=RZ=0; const a=gi(s.x),b=gi(s.z); for(let j
 /* ---------- blows and shots ---------- */
 // Most blows are turned. This is how deadly an exchange is, near or far, so that lines of thousands fight for minutes and not seconds.
 const DEADLY=.11;
-const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal());
+const felled=(s,q)=>Math.random()<DEADLY*s.d.atk*(1-q.d.def)*(q.st==='cower'||q.st==='flee'?2.6:q.st==='balk'?1.4:1)*(s.side?.68-.27*zeal():1.1+.34*zeal())*HEDGE.bare(s,q);
 // A wall between two men who would strike each other.
 const walled=(s,q)=>COV.hit(s.x,s.y+1.4,s.z,q.x,q.y+1.4,q.z,.3,.3)>=0;
 // Behind a wall men load, and wait, on their knees.
