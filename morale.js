@@ -24,6 +24,7 @@ const MORALE=(()=>{
   const EDGE=[.59,.37]; // the breaking point of a company: the first number less the second times its resistance. Green troops go with half their men still there, the best with a fifth
   // The state of each army that day: added to resistance, and the ceiling its men start with. Guesses at the size, not at the cause.
   const DAY={
+    thermopylae:{us:[-.06,.9]},              // the third day: few without a wound, most spears broken (Herodotus 7.224)
     cannae:{us:[-.03,.97],them:[.04,1]},     // many new men in the eight legions; Hannibal's had won twice
     hastings:{us:[0,.95]},                   // straight from Stamford Bridge and a march of 300 km
     agincourt:{us:[-.02,.95],them:[.05,.97]},// packed and knee-deep in mud; the English hungry and sick, but cornered under their king
