@@ -159,7 +159,7 @@ const SKIES = {
   // A December afternoon: a cold low sun rakes the field and the breath of ten thousand men and their powder hangs over it.
   winter:{n:'Cold low sun',cl:[.45,.35],sun:0xffc07c,si:3,amb:.42,cool:0xdde6ff,az:.62,el:.2,ex:.95,sat:.95,fog:.0042,mist:[.003,.24],hzk:.86,hzh:.11,glow:1,expo:.84,con:1.17,shc:0xeef3ff,hic:0xfffaf0,tint:0xcfc4a0,grass:0xc4b88c,smoky:1},
   // The last half hour before sunrise: blue light, a pale glow in the east, fires.
-  predawn:{n:'Before sunrise',sun:0xff9e62,si:1.5,disc:0,amb:.36,cool:0xd6e0ff,az:-.5,el:.16,ex:.55,sat:1.05,fog:.0046,mist:[.003,.2],hzk:.8,hzh:.13,glow:.5,expo:1.05,con:1.2,shc:0xf0f4ff,hic:0xfff6ec,tint:0xb9b8a8,grass:0xa8a888,smoky:1},
+  predawn:{n:'Before sunrise',sun:0xffb47c,si:1.5,disc:0,amb:.38,cool:0xe2e8ff,az:-.5,el:.16,ex:.55,sat:.85,fog:.0046,mist:[.003,.2],hzk:.8,hzh:.13,glow:.5,expo:1.05,con:1.2,shc:0xf0f4ff,hic:0xfff6ec,tint:0xb9b8a8,grass:0xa8a888,smoky:1},
   // Mist in a green valley as the sun comes over the hill.
   mist:{n:'Misty sunrise',cl:[.35,.4],sun:0xffcf96,si:2.9,amb:.44,cool:0xe6eeff,az:-.38,el:.2,ex:.8,sat:1,fog:.0046,mist:[.0055,.2],hzk:.9,hzt:0xfff3e2,hzh:.13,glow:1.05,expo:.84,con:1.17,tint:0xc4cba2,grass:0xb4c08a}
 };

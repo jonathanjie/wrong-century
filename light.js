@@ -25,18 +25,22 @@ float hazeF(vec3 v,float cy,float dens){ float d=length(v),q=d*dens*(1.-.3*smoot
 
 const LG_PROBE=`uniform sampler2D lgA; uniform vec4 lgO,lgY;
 // shadows of clouds wander over the field: lgY = where they are, how dark, how much sky they take
-float lgCloud(vec2 p){ p=p*.019+lgY.xy; p+=.7*sin(p.yx*1.3+vec2(.7,2.1)); float n=sin(p.x*1.7+sin(p.y*.9))*.5+sin(p.y*2.1+p.x*.7)*.34+sin(p.x*4.3-p.y*3.1)*.16; return 1.-lgY.z*smoothstep(lgY.w-.3,lgY.w+.3,n); }
+float lgCloud(vec2 p){ p=p*.019+lgY.xy; p+=.7*sin(p.yx*1.3+vec2(.7,2.1)); float n=sin(p.x*1.7+sin(p.y*.9))*.5+sin(p.y*2.1+p.x*.7)*.34
+#if LGQ>0
+ +sin(p.x*4.3-p.y*3.1)*.16
+#endif
+ ; return 1.-lgY.z*smoothstep(lgY.w-.3,lgY.w+.3,n); }
 vec4 lgCell(vec2 g,float l,float r){ return textureLod(lgA,vec2((l*96.+g.x)/384.,(r*96.+g.y)/192.),0.); }
 // s: sky seen, side it is seen from, sun; b: light thrown back, height over the ground
 void lgProbe(vec3 w,out vec4 s,out vec4 b){ vec2 g=clamp((w.xz-lgO.xy)*lgO.z*96.,.5,95.5); vec4 b0=lgCell(g,0.,1.);
 #ifdef LG_FLOOR
  s=lgCell(g,0.,0.); b=b0; b.w=0.;
 #else
- float h=w.y-b0.w,l=clamp(log2(max(h,.4)*2.5)*.52,0.,2.999),i=floor(l),f=l-i; s=mix(lgCell(g,i,0.),lgCell(g,i+1.,0.),f);
+ float h=w.y-b0.w,l=clamp(log2(max(h,.4)*2.5)*.52,0.,2.999),i=floor(l),f=l-i;
  #if LGQ>0
- b=mix(lgCell(g,i,1.),lgCell(g,i+1.,1.),f);
+ s=mix(lgCell(g,i,0.),lgCell(g,i+1.,0.),f); b=mix(lgCell(g,i,1.),lgCell(g,i+1.,1.),f);
  #else
- b=b0;
+ s=lgCell(g,floor(l+.5),0.); b=b0; // one height is enough here: three readings a corner would be dear on a phone
  #endif
  b.w=h;
 #endif
