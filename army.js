@@ -253,6 +253,8 @@ function stepMen(dt){ CREW.stepGuns(dt); beat=(beat+1)%6; const two=dt*2,px=P.x,
     if(s.far&&st!=='dead'){
       if(s.mov){ // beyond a hundred metres every second frame is smooth enough
         const ex=s.x-px,ez=s.z-pz,q=ex*ex+ez*ez>1e4; if(!q||(i+beat&1)===0){ const t=q?two:dt; s.x+=s.mx*t; s.z+=s.mz*t; s.y+=s.my*t; s.yaw+=s.wy*t; s.ph+=s.pv*t; if(s.atk>0) s.atk=Math.max(0,s.atk-t*3.2); } }
-      if(s.kx||s.kz) slide(s,dt); if(time>=s.nx) stepFar(s,i); if(s.hands) CREW.bolted(s,dt); continue; }
+      if(s.kx||s.kz) slide(s,dt); if(time>=s.nx) stepFar(s,i); if(s.hands) CREW.rooted(s,dt); continue; }
     if(st!=='dead'&&(s.nl-=dt)<0){ s.nl=.35+.2*s.seed; const ex=s.x-px,ez=s.z-pz; if(ex*ex+ez*ez>nearR2*1.25+20&&!(s.hot>time)&&!s.veer){ s.far=true; s.nx=0; s.nl=time; s.mx=Math.sin(s.yaw)*s.sp; s.mz=Math.cos(s.yaw)*s.sp; s.my=s.wy=0; s.mov=true; s.level=false; s.pitch=s.roll=0; s.x+=s.mx*dt; s.z+=s.mz*dt; s.y=H(s.x,s.z); continue; } }
-    stepMan(s,i,dt); if(s.hands) CREW.bolted(s,dt); } }
+    stepMan(s,i,dt); if(s.hands) CREW.rooted(s,dt); } mend(); }
+// A man whose place is no longer a number would stop every bullet and infect whoever aims at him. Back to his first place with him, and say so.
+let mended=0; function mend(){ for(const s of men) if(s.x!==s.x||s.z!==s.z||s.yaw!==s.yaw){ if(mended++<5) console.warn('Lost his place: '+s.u+' '+s.st+(s.was?' was '+s.was:'')); s.x=s.hx; s.z=s.hz; s.yaw=s.hd; s.y=H(s.x,s.z); s.sp=s.kx=s.kz=s.mx=s.mz=s.my=s.wy=0; s.fh=undefined; s.nl=0; } }
