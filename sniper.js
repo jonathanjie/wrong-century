@@ -9,7 +9,7 @@ STANCE.KIT.sniper={aim:[1,.62,.3],rest:.2,kick:[1,.85,.7],restKick:.62,arc:.8,tu
 STRIKERS.sniper={style:'rifle',butt:-.49,tip:.9};
 const SNIPER=(()=>{
   const V0=520,VQ=455,G=9.8,ZERO=50,HIPF=Math.tan(Math.PI/5),ZMIN=4,ZMAX=18; // muzzle speed, the same with a suppressor, gravity, zero distance, bare-eye view, zoom
-  const on=()=>kitId==='sniper'; let S=null,o=null,pool=[],el={},C2=null;
+  const on=()=>kitId==='sniper',lend=()=>!on()&&!!K&&!!K.glass,use=()=>on()||lend(); /* in a mission everybody has a pair of glasses */ let S=null,o=null,pool=[],el={},C2=null;
   const fresh=()=>({z:8,zs:8,gz:8,br:1,out:0,hold:0,ax:0,ay:0,glass:false,ga:0,ky:0,kv:0,kx:0,kw:0,bt:9,mz:0,heat:0,found:false,tf:0,last:null,same:0,quietFor:99,wind:[0,0],bul:[],smoke:[],cloud:[],lens:0,mag:1,px:0,py:0,pv:[0,0],range:0,fd:40,drop:0,rt:0,sx:0,sy:0,ct:0,brace:false,mv:0});
 
   /* ---------- the rifle ---------- */
@@ -55,7 +55,7 @@ const SNIPER=(()=>{
     b.part=3; b.ox=-.085; b.oy=1.165; b.oz=.3; gun(b,{body:1,brake:1,bolt:1,mag:1,legs:1}); b.ox=b.oy=b.oz=0; b.part=0; b.fixBase(); for(const d of[1,-1]) b.sph(.066,0x33362a,d*.157,.53,.075,{part:d>0?1:2,s:[1,1.15,.75],m:3}); return b.done(); }
 
   /* ---------- every step ---------- */
-  const lens=()=>S&&on()&&mode==='play'&&S.lens>0, zoom=()=>S&&on()&&mode==='play'&&S.lens>0?S.mag:1;
+  const lens=()=>S&&use()&&mode==='play'&&S.lens>0, zoom=()=>S&&use()&&mode==='play'&&S.lens>0?S.mag:1;
   function spawn(){ S=fresh(); const a=rnd(6.28),w=rnd(.6,4); S.wind=[Math.sin(a)*w,Math.cos(a)*w]; P.quiet=false; P.zk=undefined; if(!on()) return; start(); if(!C2) ui(); ui2(); }
   // He starts on the end of the front line that is further from the horses, a few steps back, where the field lies open before him. Where the land is a place of its own, or the line too long, in the gap between two companies like the others.
   function start(){ const k=battle.terrain; if(battle.custom||landSpot('eye')||k==='redoubt'||battle.waves.some(w=>w.ring)) return; let a=0,b=0,z=-99; for(const g of GR) if(!g.side) z=Math.max(z,g.z); for(const g of GR) if(!g.side&&z-g.z<7){ a=Math.min(a,g.x-g.hw); b=Math.max(b,g.x+g.hw); } const ride=battle.waves.reduce((t,w)=>t+(UNITS[w.u].horse?Math.sin((w.a||0)*Math.PI/180)*w.n:0),0),left=k==='woods'||ride>1,e=(left?-a:b)+3.5; if(e>70){ const L=GR.filter(g=>!g.side&&z-g.z<7).sort((p,q)=>p.x-q.x); let x=null; for(let i=1;i<L.length;i++){ const l=L[i-1].x+L[i-1].hw,r=L[i].x-L[i].hw,m=(l+r)/2; if(r-l>2&&(x===null||Math.abs(m)<Math.abs(x))) x=m; } if(x!==null){ P.x=x; if(k!=='hill') P.z=z; P.y=H(P.x,P.z); } return; } P.x=(left?-1:1)*Math.min(LANE()-2.5,e); if(k!=='hill') P.z=Math.min(P.z,z-3); P.y=H(P.x,P.z); }
@@ -68,7 +68,10 @@ const SNIPER=(()=>{
   function lane(dt){ const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw); for(const s of men){ if(s.side||!live(s)||s.d.h>4||s.u==='cannon') continue; const dx=s.x-P.x,dz=s.z-P.z,a=dx*fx+dz*fz; if(a<.2||a>15) continue; const o=dx*fz-dz*fx,w=(.95+a*.045)*(s.d.h>2?1.5:1); if(Math.abs(o)>w) continue; const v=(Math.sign(o)||1)*Math.min(3.4,1+(w-Math.abs(o))*5)*dt; s.x+=fz*v; s.z-=fx*v; if(s.g===null||s.hold&&!s.g){ s.hx+=fz*v; s.hz-=fx*v; } if(s.d.h<2) s.flinch=Math.max(s.flinch||0,.4); } }
   // Friends in front of a shouldered scope lean out of its picture, where they have room to.
   function lane(){ const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw); for(const s of men){ if(s.side||!live(s)||s.d.h>4||s.d.gun||s.gc) continue; const x=s.x-P.x,z=s.z-P.z,a=x*fx+z*fz; if(a<.2||a>12) continue; const b=x*fz-z*fx,w=s.d.r+.45+a*.05; if(Math.abs(b)>w) continue; const q=(b||s.seed-.5)>0?1:-1; shove(s,fz*q,-fx*q,(1.1+(w-Math.abs(b))*.9)*((s.td||99)<2?.5:1)*(s.d.h>2?2.5:1)); } }
-  function step(dt){ if(!on()||!S) return; const v=Math.hypot(P.vx,P.vz); S.mv=v; S.bt+=dt; S.quietFor+=dt;
+  // For the others: the glasses, and how close the enemy is to finding them.
+  function lite(dt){ const v=S.mv=Math.hypot(P.vx,P.vz); S.quietFor+=dt; if(S.glass&&(keys.aim||MELEE.on||P.rel>0||P.run)) S.glass=false; if(S.ga>.4) P.slow*=.6; S.ga=clamp(S.ga+(S.glass?dt:-dt)*3.4,0,1); S.zs=lerp(S.zs,S.gz,1-Math.exp(-dt*11)); const t=S.ct+=dt,a=(by([2.2,1.1,.4])+v*2)*.00055; S.ax=a*(Math.sin(t*.83)+.55*Math.sin(t*1.91+1)); S.ay=a*(.85*Math.sin(t*1.27+.6)+.5*Math.sin(t*2.6)); search(dt,v); spot(dt); ranging(dt); }
+  const busy=()=>lend()&&S.glass?(glass(),keys.fire=false,true):false;
+  function step(dt){ if(!S) return; if(!on()){ if(lend()) lite(dt); return; } const v=Math.hypot(P.vx,P.vz); S.mv=v; S.bt+=dt; S.quietFor+=dt;
     if((keys.aim||MELEE.on)&&S.glass) S.glass=false; if(S.mq) can(); if(S.mz){ keys.aim=S.glass=false; S.mzT+=dt; if(S.mzT>.72&&S.mz===1){ S.mz=2; P.quiet=!P.quiet; } if(S.mzT>1.35) S.mz=0; }
     if(S.brT===undefined||time-S.brT>.3){ S.brT=time; S.brace=STANCE.n<2&&braced(); }
     if(S.ga>.4) P.slow*=.6;
@@ -89,7 +92,8 @@ const SNIPER=(()=>{
   const clarity=()=>lens()?.5:1;
   const radius=()=>Math.min(innerHeight*.47,innerWidth*.485);
   // Takes the field of view the game would use, gives back the one to use, and adds breath and recoil to the camera.
-  function view2(fov,dt){ const a=P.ads,was=S.lens; S.lens=!P.alive||mode!=='play'?0:S.ga>.72?2:a>.86&&P.rel<=0?1:0; if(S.lens!==was){ S.sh=1; document.body.classList.toggle('lens',S.lens>0); document.body.classList.toggle('glass',S.lens===2); S.px=S.py=0; }
+  function view2(fov,dt){ const a=P.ads,was=S.lens; S.lens=!P.alive||mode!=='play'?0:S.ga>.72?2:on()&&a>.86&&P.rel<=0?1:0; if(S.lens!==was){ S.sh=1; document.body.classList.toggle('lens',S.lens>0); document.body.classList.toggle('glass',S.lens===2); S.px=S.py=0; }
+    if(S.lens===0&&!on()){ S.mag=1; P.zk=undefined; pMat.uniforms.h.value=innerHeight*renderer.getPixelRatio()*.9; return lerp(fov,fov*.82,S.ga); }
     camera.rotateY(S.ax*(S.lens?1:.5)+S.kx); camera.rotateX(S.ay*(S.lens?1:.5)+S.ky);
     if(S.lens){ const th=HIPF/S.zs,R=radius()/(innerHeight/2)*(S.lens===2?.96:1); S.mag=Math.max(1.5,S.zs*Math.min(1,R)); fov=2*Math.atan(th/R)*180/Math.PI; P.zk=Math.max(.045,1/S.zs); } else { S.mag=1; fov=lerp(fov,fov*.82,S.ga); P.zk=1-a*.5; }
     pMat.uniforms.h.value=innerHeight*renderer.getPixelRatio()*.9*(S.lens?HIPF/Math.tan(fov*Math.PI/360)*.9:1);
@@ -99,7 +103,9 @@ const SNIPER=(()=>{
   function ranging(dt){ S.fd+=(clamp(S.range||60,10,160)-S.fd)*(1-Math.exp(-dt*4)); if((S.rt-=dt)>0||!S.lens) return; S.rt=.12; const A=aim(); S.range=A.t; const t=A.t/(P.quiet?VQ:V0),z=ZERO/(P.quiet?VQ:V0); S.drop=Math.atan((.5*G*t*t-(.5*G*z*z/ZERO)*A.t)/Math.max(5,A.t))*1000; const q=.5*1.1*t*t/Math.max(5,A.t)*1000; S.drift=(-S.wind[0]*Math.cos(P.yaw)+S.wind[1]*Math.sin(P.yaw))*q; }
 
   /* ---------- the spotting scope ---------- */
-  const role=s=>s.boss?'boss':s.gc?'gun':s.key,worth=s=>s.boss||s.gc||s.key;
+  const role=s=>s.boss?'boss':s.known||(s.gc?'gun':s.key),worth=s=>s.boss||s.gc||s.key||s.known;
+  // Is he in the middle of the picture, with nothing in between?
+  function sees(s){ if(!lens()) return false; const o=camera.position,d=camera.getWorldDirection(V(0,0,0)),x=s.x-o.x,y=s.y+1.5-o.y,z=s.z-o.z,l=Math.hypot(x,y,z); return (x*d.x+y*d.y+z*d.z)/l>Math.cos(Math.atan(HIPF/S.zs)*.8)&&clear(s.x,s.y+2,s.z); }
   function clear(x,y,z,o1=camera.position){ const d=V(x-o1.x,y-o1.y,z-o1.z),l=d.length(); d.divideScalar(l); return groundHit(o1,d,l)>=l-.5&&raySolid(o1,d,l).t>=l-.5&&block(o1,d,l-.5)>=l-.5; }
   // How far a bullet gets before a wall stops it. The first steps do not count if the eye looks over what is there.
   function block(p,d,L,near=.6){ const f=Math.hypot(d.x,d.z); if(f<.02) return L; for(let t=near;t<L;t+=.45){ const x=p.x+d.x*t,z=p.z+d.z*t,h=COV.top(x,z); if(h>p.y+d.y*t&&h>H(x,z)+.3) return t; } return L; }
@@ -139,7 +145,7 @@ const SNIPER=(()=>{
 
   /* ---------- being looked for ---------- */
   const hidden=s=>{ for(const c of S.cloud){ const dx=P.x-s.x,dz=P.z-s.z,l=dx*dx+dz*dz||1,t=clamp(((c.x-s.x)*dx+(c.z-s.z)*dz)/l,0,1); if(Math.hypot(s.x+dx*t-c.x,s.z+dz*t-c.z)<c.r*.82) return true; } return false; };
-  const sight=()=>by([20,12.5,7.5])+(S.mv>4.5?9:S.mv>1?2.5:0);
+  const sight=()=>(by([20,12.5,7.5])+(S.mv>4.5?9:S.mv>1?2.5:0))*(S.wide||1);
   // Every shot tells them something. A suppressor, distance, lying down and a fresh place to shoot from all tell them less.
   function alarm(q){ if(MIS.on) return MIS.shot(q); let near=1e9,n=0; const R=q?60:170; for(const s of men) if(s.side&&live(s)&&s.st!=='flee'){ const d=Math.hypot(s.x-P.x,s.z-P.z); near=Math.min(near,d); if(d<R) n++; } const moved=S.last?Math.hypot(P.x-S.last.x,P.z-S.last.z):99; S.same=moved<7?S.same+1:0; S.last={x:P.x,z:P.z}; S.quietFor=0; if(!n){ S.heat=Math.min(.95,S.heat+.02); return; }
     S.heat+=(q?.042:.125)*clamp(62/near,.45,2.6)*by([1.25,1,.72])*(1+.14*Math.min(6,S.same))*(S.cloud.length?.35:1); if(S.found) S.tf=Math.max(S.tf,q?4:7); if(!q) shock(P.x,P.z,34,.1,'gun'); if(S.heat>=1) expose(); else if(S.heat>.45&&!S.found) scouts(); }
@@ -152,7 +158,7 @@ const SNIPER=(()=>{
   function target(s){ const d=Math.hypot(P.x-s.x,P.z-s.z); s.pd=d; if(!P.alive||mode!=='play'||hidden(s)&&d>3) return; if(!S.found&&!(d<sight()*.6||s.seek>time&&d<sight())) return; const r=s.d.rng,share=(r?r.k==='shell'?.5:Math.min(.34,eyes*1.8):s.d.horse?.55:.2)*(S.found?clamp((time-S.fAt)/9,.2,1):1),reach=r?r.d:s.d.horse?150:60; if(d<7||s.boss&&d<30||s.seed<share&&d<reach&&!(s.g&&s.g.on&&!s.g.free&&d>25&&!r)||s.seek>time){ if(d<7||d*(s.d.horse?.3:r?.5:.55)<s.td){ s.tp=true; s.td=d; } } }
 
   /* ---------- smoke ---------- */
-  function smoke(){ const d=look(V(0,0,0)); S.smoke.push({x:P.x+d.x*.5,y:P.y+P.eyeH-.1,z:P.z+d.z*.5,vx:d.x*9.5+P.vx,vy:3.6+d.y*7,vz:d.z*9.5+P.vz,t:0}); Snd.noise(0,.14,900,250,.16); P.fcd=K.f.cd; keys.aim=false; }
+  function smoke(){ const d=look(V(0,0,0)); S.smoke.push({x:P.x+d.x*.5,y:P.y+P.eyeH-.1,z:P.z+d.z*.5,vx:d.x*9.5+P.vx,vy:3.6+d.y*7,vz:d.z*9.5+P.vz,t:0}); Snd.noise(0,.14,900,250,.16); P.fcd=K.f.cd; if(P.fn!==undefined) P.fn--; keys.aim=false; }
   function clouds(dt){ for(const s of S.smoke){ s.t+=dt; s.vy-=12*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.z+=s.vz*dt; const g=H(s.x,s.z); if(s.y<g+.05){ s.y=g+.05; s.vy=Math.abs(s.vy)*.25; s.vx*=.4; s.vz*=.4; } if(s.t>.25&&Math.random()<.6) puff(s.x,s.y,s.z,0,.4,0,{c:[.72,.72,.7],s:.16,gr:1,l:.8,a:.4}); if(s.t>1){ s.dead=1; S.cloud.push({x:s.x,z:s.z,r:2,t:0}); Snd.noise(0,2.2,3200,900,.16,'bandpass',.8); } } S.smoke=S.smoke.filter(s=>!s.dead);
     for(const c of S.cloud){ c.t+=dt; c.r=Math.min(8.5,2+c.t*3.2); c.x+=S.wind[0]*.06*dt; c.z+=S.wind[1]*.06*dt; if(c.t<13) for(let n=(c.n=(c.n||0)+dt*(c.t<2?26:9));n>=1;n--){ c.n--; const a=rnd(6.283),l=Math.sqrt(Math.random())*c.r*.62,x=c.x+Math.cos(a)*l,z=c.z+Math.sin(a)*l; puff(x,H(x,z)+rnd(.4,2),z,Math.cos(a)*rnd(.5,2.2),rnd(.1,.7),Math.sin(a)*rnd(.5,2.2),{c:[.66,.67,.66],s:rnd(1.8,3),gr:rnd(.5,.9),l:rnd(4,6),a:.5,k:1.1}); } } S.cloud=S.cloud.filter(c=>c.t<16); }
 
@@ -197,7 +203,7 @@ const SNIPER=(()=>{
     for(let i=0;i<36;i++){ const m=document.createElement('i'); m.hidden=true; m.innerHTML='<u></u><b></b>'; el.marks.append(m); pool.push({m,k:''}); }
     for(const[id,ic,lab,down,up]of[['tb-can','can','Suppressor',()=>can()],['tb-br','lung','Hold your breath',()=>{ S.lung=!S.lung; }]]){ const b=document.createElement('button'); b.type='button'; b.id=id; b.innerHTML=svg(ic); b.setAttribute('aria-label',lab); b.addEventListener('touchstart',ev=>{ ev.stopPropagation(); ev.preventDefault(); if(mode==='play'&&!paused&&on()&&P.alive) down(); },{passive:false}); $('touch').append(b); }
     addEventListener('resize',()=>{ el.key=''; }); }
-  function ui2(){ document.body.classList.toggle('snipe',on()); document.body.classList.remove('lens','glass'); el.key=''; for(const q of pool) q.m.hidden=true; }
+  function ui2(){ document.body.classList.toggle('snipe',on()); document.body.classList.toggle('lent',lend()); document.body.classList.remove('lens','glass'); el.key=''; for(const q of pool) q.m.hidden=true; }
   // The black round the picture, drawn once per size. Two joined circles for the spotting scope.
   function ring(c,W,H0,R,two){ const x=W/2,y=H0/2; c.globalCompositeOperation='source-over'; c.fillStyle='#030404'; c.fillRect(0,0,W,H0); const X=two?[x-R*.36,x+R*.36]:[x]; for(const q of X){ const g=c.createRadialGradient(q,y,R,q,y,R*1.5); g.addColorStop(0,'rgba(38,42,44,.9)'); g.addColorStop(.035,'rgba(14,16,17,1)'); g.addColorStop(.1,'rgba(30,33,35,.55)'); g.addColorStop(.16,'rgba(6,7,8,1)'); g.addColorStop(1,'rgba(3,4,4,1)'); c.fillStyle=g; c.beginPath(); c.arc(q,y,R*1.5,0,7); c.fill(); } c.globalCompositeOperation='destination-out'; for(const q of X){ const g=c.createRadialGradient(q,y,R*.9,q,y,R); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.55,'rgba(0,0,0,.93)'); g.addColorStop(.86,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.beginPath(); c.arc(q,y,R,0,7); c.fill(); }
     // coated glass: a little colour at the rim and a faint reflection
@@ -216,19 +222,19 @@ const SNIPER=(()=>{
     const up=document.body.classList.contains('coarse')&&innerHeight>innerWidth,Y=y+R*(up?-.76:.8),f='rgba(215,255,62,.92)'; c.font=`600 ${19*dpr}px "Barlow Condensed",sans-serif`; c.fillStyle=f; c.shadowColor='#000'; c.shadowBlur=4*dpr; c.fillText(S.range<300?Math.round(S.range):'–',x,Y); c.font=`600 ${14*dpr}px "Barlow Condensed",sans-serif`; const zn=R<H0*.4?S.mag:S.zs; c.fillText('×'+zn.toFixed(zn<10?1:0),x+R*.24,Y); if(!two){ const w=-S.wind[0]*Math.cos(P.yaw)+S.wind[1]*Math.sin(P.yaw),s=Math.sign(w)||1,m=Math.abs(w),X=x-R*.24; c.fillText(m.toFixed(1),X,Y); c.strokeStyle=f; c.lineWidth=1.8*dpr; c.beginPath(); const l=(8+m*4)*dpr,yy=Y-18*dpr; c.moveTo(X-s*l,yy); c.lineTo(X+s*l,yy); c.lineTo(X+s*(l-5*dpr),yy-4*dpr); c.moveTo(X+s*l,yy); c.lineTo(X+s*(l-5*dpr),yy+4*dpr); c.stroke();
       if(S.br<.99){ c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=4*dpr; const a0=Math.PI*.72,a1=Math.PI*.28; c.beginPath(); c.arc(x,y,R*.93,a0,a1,true); c.stroke(); c.strokeStyle=S.out>0?'#ff4a36':'rgba(244,246,245,.9)'; c.lineWidth=3*dpr; c.beginPath(); const m2=Math.PI/2,w2=Math.PI*.22*S.br; c.arc(x,y,R*.93,m2+w2,m2-w2,true); c.stroke(); } } c.shadowBlur=0; }
   const v3=new THREE.Vector3(),marks=()=>men.filter(s=>s.mark>time&&s.side&&worth(s)&&live(s)).sort((a,b)=>(a.x-P.x)**2+(a.z-P.z)**2-(b.x-P.x)**2-(b.z-P.z)**2);
-  function hud(){ if(!S||!on()||!C2) return; const L=S.lens>0; el.c.style.display=el.sh.style.display=L?'block':'none'; if(L){ paint(); const R=radius(),m=1-.25*Math.min(1,Math.hypot(S.px,S.py)/R)-(S.sh||0)*.55; el.sh.style.transform=`translate(-50%,-50%) translate(${S.px.toFixed(1)}px,${S.py.toFixed(1)}px) scale(${(R/500*1.06*m*(S.lens===2?1.6:1)).toFixed(3)})`; }
+  function hud(){ if(!S||!use()||!C2) return; const L=S.lens>0; el.c.style.display=el.sh.style.display=L?'block':'none'; if(L){ paint(); const R=radius(),m=1-.25*Math.min(1,Math.hypot(S.px,S.py)/R)-(S.sh||0)*.55; el.sh.style.transform=`translate(-50%,-50%) translate(${S.px.toFixed(1)}px,${S.py.toFixed(1)}px) scale(${(R/500*1.06*m*(S.lens===2?1.6:1)).toFixed(3)})`; }
     el.eye.style.setProperty('--h',S.heat.toFixed(2)); el.eye.className=S.found?'bad':S.heat>.45?'warm':S.heat>.04?'':'calm'; $('stance')?.classList.toggle('ok',S.brace||STANCE.rested); /* a rest for the barrel */ el.q.className=P.quiet?'ok':S.mz?'on':'';
     let n=0; const put=[],W=innerWidth,H0=innerHeight; for(const s of marks()){ if(n>=pool.length) break; const r=role(s); if(!r||!s.side||!(s.mark>time)||!live(s)) continue; v3.set(s.x,s.y+(s.d.h>2?2.9:2.15)+(r==='std'?.0:0),s.z); const d=v3.distanceTo(camera.position); v3.project(camera); if(v3.z>1||Math.abs(v3.x)>1||Math.abs(v3.y)>1) continue; const X=(v3.x*.5+.5)*W,Y=(.5-v3.y*.5)*H0; if(S.lens===1&&Math.hypot(X-W/2,Y-H0/2)>radius()*.97) continue; if(put.some(p=>p[2]===r&&Math.abs(p[0]-X)<16&&Math.abs(p[1]-Y)<16)) continue; const bare=put.some(p=>Math.abs(p[0]-X)<32&&Math.abs(p[1]-Y)<30); put.push([X,Y,r]); const q=pool[n++],k=r==='mus'?'k_'+(s.com?.look.mus||'horn'):'k_'+r; if(q.k!==k){ q.k=k; q.m.firstChild.innerHTML=svg(k); } q.m.hidden=false; q.m.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; q.m.style.opacity=Math.min(1,(s.mark-time)/4); q.m.lastChild.textContent=L&&!bare?Math.round(d):''; } for(;n<pool.length;n++) if(!pool[n].m.hidden) pool[n].m.hidden=true; }
   // Marks on the map, and where they think you are.
-  function map(mx,at,R,c){ if(!S||!on()) return; const px=(s)=>{ const[x,y]=at(s.x,s.z),h=Math.hypot(x-c,y-c),k=Math.min(1,(R-9)/(h||1)); return [c+(x-c)*k,c+(y-c)*k]; }; mx.fillStyle='#ffd24a'; mx.strokeStyle='#000a'; mx.lineWidth=1; for(const s of marks()){ if(s.boss) continue; const[x,y]=px(s); mx.beginPath(); if(s.key==='std'){ mx.moveTo(x-4,y+7); mx.lineTo(x-4,y-8); mx.lineTo(x+7,y-3); mx.lineTo(x-2,y+1); mx.lineTo(x-2,y+7); } else if(s.key==='off'){ mx.moveTo(x,y-7); mx.lineTo(x+7,y+3); mx.lineTo(x+7,y+7); mx.lineTo(x,y); mx.lineTo(x-7,y+7); mx.lineTo(x-7,y+3); } else if(s.key==='mus') mx.arc(x,y,5,0,7); else mx.rect(x-5,y-3,10,6); mx.closePath(); mx.fill(); mx.stroke(); }
+  function map(mx,at,R,c){ if(!S||!use()) return; const px=(s)=>{ const[x,y]=at(s.x,s.z),h=Math.hypot(x-c,y-c),k=Math.min(1,(R-9)/(h||1)); return [c+(x-c)*k,c+(y-c)*k]; }; mx.fillStyle='#ffd24a'; mx.strokeStyle='#000a'; mx.lineWidth=1; for(const s of marks()){ if(s.boss) continue; const[x,y]=px(s); mx.beginPath(); if(s.key==='std'){ mx.moveTo(x-4,y+7); mx.lineTo(x-4,y-8); mx.lineTo(x+7,y-3); mx.lineTo(x-2,y+1); mx.lineTo(x-2,y+7); } else if(s.key==='off'){ mx.moveTo(x,y-7); mx.lineTo(x+7,y+3); mx.lineTo(x+7,y+7); mx.lineTo(x,y); mx.lineTo(x-7,y+7); mx.lineTo(x-7,y+3); } else if(s.key==='mus') mx.arc(x,y,5,0,7); else mx.rect(x-5,y-3,10,6); mx.closePath(); mx.fill(); mx.stroke(); }
     if(S.last&&S.heat>.25){ const[x,y]=px(S.last); mx.strokeStyle=S.found?'#ff4a36':'rgba(255,210,74,.85)'; mx.lineWidth=2; mx.beginPath(); mx.arc(x,y,(S.found?9:26-16*S.heat)*(1+.08*Math.sin(time*6)),0,7); mx.stroke(); } for(const q of S.cloud){ const[x,y]=px(q); mx.fillStyle='rgba(220,224,222,.5)'; mx.beginPath(); mx.arc(x,y,q.r*.79*R/148*1.6,0,7); mx.fill(); } }
 
   /* ---------- keys, wheel, two fingers ---------- */
-  const ok=()=>on()&&S&&mode==='play'&&!paused&&P.alive;
-  addEventListener('keydown',e=>{ if(!ok()||e.repeat) return; if(e.code==='KeyX') can(); });
+  const ok=()=>use()&&S&&mode==='play'&&!paused&&P.alive;
+  addEventListener('keydown',e=>{ if(!ok()||e.repeat) return; if(e.code==='KeyX'&&on()) can(); });
   addEventListener('wheel',e=>{ if(ok()&&S.lens) turnZoom(Math.exp(-Math.sign(e.deltaY)*.16)); },{passive:true});
   const cv0=renderer.domElement; let pinch=0; cv0.addEventListener('touchmove',e=>{ if(!ok()||!S.lens||e.touches.length!==2||stick.x||stick.y){ pinch=0; return; } const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if(pinch) turnZoom(d/pinch); pinch=d; e.preventDefault(); e.stopImmediatePropagation(); },{passive:false}); cv0.addEventListener('touchend',()=>pinch=0);
   // On the battle's start: the two arrow buttons become zoom.
-  function begin(){ if(!on()){ leave(); document.body.classList.remove('snipe','lens','glass'); return; } $('t-up').hidden=$('t-dn').hidden=false; }
-  function leave(){ if(S){ S.lens=0; S.mag=1; S.glass=false; } if(C2){ el.c.style.display=el.sh.style.display='none'; for(const q of pool) q.m.hidden=true; } document.body.classList.remove('snipe','lens','glass'); pMat.uniforms.h.value=innerHeight*renderer.getPixelRatio()*.9; }
-  return {clear,can,clarity,view,dress,figure,spawn,step,fly:dt=>{ if(S&&S.bul.length) fly(dt); },view2,pose,fire,glass,smoke,target,zoom,cone,hud,map,begin,leave,reloadSnd,turnZoom,fright,get s(){ return S; },get found(){ return !!S&&S.found; },focus:d=>lens()?S.fd:d,window:v=>{ const r=lens()?radius()*1.5:0; v.set(r?Math.min(1,r/innerWidth):1,r?Math.min(1,r/innerHeight):1); }}; })();
+  function begin(){ if(!use()){ leave(); return; } if(!on()){ if(!C2) ui(); ui2(); return; } $('t-up').hidden=$('t-dn').hidden=false; }
+  function leave(){ if(S){ S.lens=0; S.mag=1; S.glass=false; } if(C2){ el.c.style.display=el.sh.style.display='none'; for(const q of pool) q.m.hidden=true; } document.body.classList.remove('snipe','lent','lens','glass'); pMat.uniforms.h.value=innerHeight*renderer.getPixelRatio()*.9; }
+  return {clear,sees,busy,alarm,can,clarity,view,dress,figure,spawn,step,fly:dt=>{ if(S&&S.bul.length) fly(dt); },view2,pose,fire,glass,smoke,target,zoom,cone,hud,map,begin,leave,reloadSnd,turnZoom,fright,get s(){ return S; },get found(){ return !!S&&S.found; },get lent(){ return lend(); },focus:d=>lens()?S.fd:d,window:v=>{ const r=lens()?radius()*1.5:0; v.set(r?Math.min(1,r/innerWidth):1,r?Math.min(1,r/innerHeight):1); }}; })();

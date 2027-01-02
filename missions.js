@@ -2,14 +2,16 @@
 // To add one, copy an entry: `of` names the battle it belongs to, `battle` is an ordinary battle (waves wait until the alarm),
 // and the rest says where you start, who is about, what there is to do and what each deed changes in the fighting that follows.
 //
-// kits      who may go (kit ids); tools = {res spare rounds for each kit, stones, charges}
+// kits      who may go (kit ids); odds = the line under the battle's name
+// load      what each of them carries, and there is no more: {mag, res rounds, q grenades or rockets, f smoke, stones, charges, loud, wake seconds from his first shot to the alarm, say his line on the loadout page}
+// hold      seconds they keep attacking once the main goal is done, by dawn or by night; tempo = how close their attacks follow on each other
 // start     x, z, yaw where you stand, exit = {x,z,r} where you must get back to
 // posts     sentries [x, z, facing in degrees (180 = towards the city), unit]
 // rounds    patrols {u, n men, way:[[x,z,seconds to wait],...], loop}; a route is walked to and fro unless loop is set
 // idle      men who sit or sleep: [x, z, facing, 'sit' | 'sleep', unit]
 // crew      men who serve the gun: [x, z, facing, unit]; officer = {u,x,z,a,name}
 // horns     where the alarm can be raised [x,z]; whoever gets there wakes the camp
-// goals     {id, main, x, z, r, by:'charge' | 'act' | 'kill'}; `then` lists what it does to the battle
+// goals     {id, n its name on the result page, main, x, z, r, by:'charge' | 'act' | 'kill'}; `then` lists what it does to the battle
 // then      waves:[i..] those attacks never come; nerve = taken off the enemy's courage; guns:1 = the great gun stays silent; boss:1 = no commander
 
 /* ---------- people met only in the camp at night ---------- */
@@ -26,7 +28,11 @@
 SKIES.dawn1453={...SKIES.dawn,own:1,pic:'dawn',az:-2.62,el:.27,amb:.95,cool:0xfff0dc,con:1.06}; PAL.dawn1453=PAL.dawn;
 
 const MISSIONS=[
-{ of:'constantinople', kits:['marine','sniper'], tools:{res:{marine:60,sniper:15},stones:5,charges:2},
+{ of:'constantinople', kits:['marine','gunner','sniper'], odds:'Alone, against a sleeping camp',
+  load:{ marine:{mag:30,res:60,q:2,stones:5,charges:2,say:'Suppressed rifle, two charges, and a knife. This one was made for you.'},
+    gunner:{mag:200,res:200,q:3,charges:1,loud:1,wake:30,say:'You cannot do this quietly. One rocket for the gun, half a minute until they have their boots on, and a long way home.'},
+    sniper:{mag:5,res:15,f:2,stones:5,charges:2,say:'You see them first, but the charge still has to be carried there. Then twenty rounds for the morning.'} },
+  hold:{dawn:150,fight:170}, tempo:{dawn:.6,fight:.5},
   start:{x:-18.6,z:-16.6,yaw:.35}, exit:{x:-14,z:7.5,r:4.5},
   posts:[[-41,91,180,'azab'],[-47.5,92,170,'azab'],[11,91.4,180,'azab'],[2.2,93.4,140,'azab'],[44,91.5,180,'azab'],[-30,115.8,180,'janissary'],[-21,116,180,'janissary'],[43,122.6,180,'janissary'],[-56,112.5,160,'azab'],[64,101.5,170,'azab'],[0,131,0,'azab']],
   rounds:[{u:['lampman','azab'],way:[[-46,81.5,4],[-22,80.5,2],[-4,80,5],[14,80.5,2],[40,81,6]]},
@@ -39,17 +45,17 @@ const MISSIONS=[
     [-13.4,106.4,200,'sit','janissary'],[24.6,109.2,200,'sit','azab'],[26.8,106.6,-40,'sit','azab'],[28.8,109.8,-110,'sit','janbow'],[22,112,120,'sleep','janbow'],[31.6,112.4,60,'sleep','azab'],[33.6,107.6,10,'sleep','azab'],[20,119,30,'sleep','janissary'],[14,122,80,'sleep','janissary'],
     [3.5,120.6,180,'sit','janissary'],[6.2,118.6,-90,'sit','janissary'],[8,122,45,'sleep','janissary'],[-68,104.5,40,'sleep','azab'],[-71.5,107,110,'sit','azab'],[66.6,118,20,'sleep','azab'],[71,113,100,'sleep','azab'],[69,122,70,'sit','azab']],
   horses:13, horns:[[16,113],[-38,109],[37,113]],
-  goals:[{id:'gun',main:1,x:6,z:98,r:5,by:'charge',then:{guns:1,nerve:.16}},
-    {id:'powder',x:-26,z:121,r:4.5,by:'charge',then:{guns:1,nerve:.12}},
-    {id:'horses',x:-62,z:124,r:6.5,by:'act',take:1.8,then:{waves:[3,7]}},
-    {id:'pasha',x:43,z:126.4,r:2,by:'kill',then:{boss:1,nerve:.14}},
-    {id:'ladders',x:58,z:107,r:4.6,by:'act',take:1.5,then:{waves:[6]}}],
+  goals:[{id:'gun',n:'The great gun',main:1,x:6,z:98,r:5,by:'charge',then:{guns:1,nerve:.16}},
+    {id:'powder',n:'Their powder',x:-26,z:121,r:4.5,by:'charge',then:{guns:1,nerve:.12}},
+    {id:'horses',n:'Their horses',x:-62,z:124,r:6.5,by:'act',take:1.8,then:{waves:[3,7]}},
+    {id:'pasha',n:'Their commander',x:43,z:126.4,r:2,by:'kill',then:{boss:1,nerve:.14}},
+    {id:'ladders',n:'Their ladders',x:58,z:107,r:4.6,by:'act',take:1.5,then:{waves:[6]}}],
   // the night of 28 to 29 May 1453, in the sector of the gate of Saint Romanus
   battle:{ id:'constantinople.night', name:'Constantinople', year:'1453', place:'The gate of Saint Romanus, the night of 28 May', side:'the defenders', foe:'the army of Mehmed II',
     terrain:'mesoteichion', sky:'night', custom:1,
     fact:'For seven weeks a bronze gun more than eight metres long, cast by the founder Orban, threw stone balls of about half a ton at walls a thousand years old. Each night the defenders slipped out to clear the moat and filled the breach with earth, barrels and hides. Some 8,000 men held the city against perhaps ten times that number.',
     goal:'Leave by the postern, cross the moat and silence the great gun before the assault at dawn. Then come back, if you can.',
-    allies:[{u:'genoese',n:150,w:24},{u:'byzantine',n:260,w:26},{u:'crossbow',n:60,w:24,d:-16}],
+    allies:[{u:'genoese',n:90,w:24},{u:'byzantine',n:160,w:26},{u:'crossbow',n:40,w:20,d:-14}],
     // where they stand at dawn: between their own lines and the moat. At night they come from behind the tents (stealth.js). The men with torches go first: in the dark they are what you see of an army
     waves:[{t:9,u:'lampman',n:14,a:2,d:58,w:14,gap:5},{t:9,u:'azab',n:330,a:2,d:62,w:30},{t:26,u:'janbow',n:90,a:-6,d:72,w:26},{t:48,u:'sipahi',n:40,a:-24,d:78,w:12},{t:60,u:'lampman',n:12,a:6,d:84,w:12,gap:5},{t:60,u:'anatolian',n:330,a:6,d:86,w:30},{t:92,u:'janissary',n:220,a:-4,d:98,w:28},{t:112,u:'sipahi',n:32,a:24,d:86,w:12},{t:120,u:'lampman',n:12,a:3,d:110,w:12,gap:5},{t:120,u:'janissary',n:280,a:3,d:112,w:30}],
     boss:{name:'Karadja Pasha',t:120,a:3,d:120,u:'karadja'}, barks:[],
@@ -73,4 +79,33 @@ const MISSIONS=[
     fight:{win:['A noisy night','It was meant to be quiet. The whole camp came to see what the matter was, and then went home again, further than it had planned.']},
     spared:{win:['They went, the gun stayed','The assault broke against the barrels and the hides. Orban’s gun was still standing in the morning, hooped with iron and cracked along its length, and no one left cared to light it.']},
     lose:{why:'You did not come back from the lines.'}} }];
+
+/* ---------- people of the missions by day ---------- */
+// Each is somebody's likeness with a few things changed; `spare` keeps them out of the battle builder.
+{ const{KIT}=GEAR.tools,like=(k,base,n,u,s,kit)=>{ UNITS[k]={...UNITS[base],of:undefined,alt:undefined,boss:undefined,spare:1,n,...u,s:{...UNITS[base].s,...s}}; KIT[k]={...KIT[base],...kit}; DISC[k]=DISC[base]; DYE[k]=DYE[base]; signOn(k); };
+  // Pyrrhus and his friends. The cloak and the horned helmet are on another man; the king is dressed like the rest.
+  like('megacles','pyrrhus','Megacles, in the king’s cloak',{hp:2},{flag:undefined,hc:0xf0c648,body:0xd8ac3a,cape:0x7a1a66},{});
+  like('hetairos','pyrrhus','A companion of the king',{hp:1.5,horse:0x4a3020,cloth:0x6f6552},{flag:undefined,cape:0x8a7f68,skirt:0xd8d0ba,hc:BRONZE,crest:undefined},{helm:'boeot',crest:undefined,armour:'linen'});
+  like('pyrrhus_bare','pyrrhus','Pyrrhus with his face uncovered',{hp:1.5,horse:0x4a3020,cloth:0x6f6552},{flag:undefined,cape:0x8a7f68,skirt:0xd8d0ba,helm:0,hairc:0x6a4424,crest:undefined},{helm:'hair',crest:undefined,armour:'linen'});
+  like('herald','cavalry','A messenger',{hp:1.5,horse:0xd9cdb8},{skirt:0xb8452e,body:0xe8dcc0},{});
+  like('signaller','cavalry','The elephants’ signaller',{hp:1.5,horse:0x1d1714},{skirt:0xd6a63a,body:0xd6a63a,flag:0xd6a63a},{}); }
+
+MISSIONS.push(
+{ of:'heraclea', field:'cloak', kits:['marine','gunner','sniper'], odds:'The man in the purple cloak is not the king',
+  load:{ marine:{mag:30,res:30,q:2,say:'Two magazines and a suppressor. Walk out between the armies, lie down, and look before you shoot.'},
+    gunner:{mag:100,res:0,q:2,loud:1,say:'One belt. They will all look up at the first round, so the first burst has to be the right one.'},
+    sniper:{mag:5,res:7,f:2,say:'Twelve rounds, and only one man out there worth one of them. Yours, if you have the patience.'} },
+  start:{x:0,z:13,yaw:0}, wide:1.6, clock:160, hold:45, know:6,
+  // z the line they ride along, stops along x, v pace, wait seconds at each stop, friends besides the man in the cloak;
+  // away and dismay = seconds they stay out of sight after a wrong shot, or after the cloak has fallen; cost = how much sooner the assault then comes
+  ride:{z:92,stops:[-34,-12,11,33],v:4,wait:12,friends:8,away:30,dismay:34,cost:40}, herd:{x:-56,z:108},
+  goals:[{id:'king',n:'King Pyrrhus',main:1},{id:'spare',n:'Megacles, who wore the cloak, spared',keep:'cloak',did:'Megacles gave the cloak back'},{id:'herd',n:'The elephants sent home',did:'the elephants went home unused'},{id:'line',n:'The Roman line held',line:.7,did:'the line held'}],
+  ends:{ win:['The other man','The best-dressed man on the field rode home and was asked about it for years. The phrase “Pyrrhic victory” never came up.'],
+    other:['They went, he lives','Epirus went home with its king, who had been somewhere else the whole time.'] },
+  battle:{ id:'heraclea.cloak', name:'Heraclea', year:'280 BC', place:'Lucania, Italy', side:'the Romans', foe:'Epirus', terrain:'plain', sky:'noon', custom:1, nerve:[.34,.3],
+    fact:'A Frentanian horseman named Oplax had picked out Pyrrhus by his splendid armour and nearly killed him. So the king gave his cloak and armour to a friend, Megacles, and rode among his companions. Megacles was struck down, and both armies took him for the king until Pyrrhus rode along his line with his face uncovered.',
+    goal:'Find the king before the phalanx moves. Everybody looks at the cloak; watch who the messengers ride to, and whose side two men never leave.',
+    allies:[{u:'legionary',n:260,c:4,w:24,d:5},{u:'legionary',n:160,c:3,w:22,d:-15,res:1}],
+    waves:[{t:160,u:'phalangite',n:440,c:4,w:26,d:106},{t:172,u:'elephant',n:7,w:7,a:-27,d:128,msg:'1'},{t:200,u:'phalangite',n:260,c:3,w:24,d:134},{t:214,u:'cavalry',n:70,c:2,w:14,a:40,d:140}],
+    barks:[], win:['The other man',''], lose:['Trampled','Pyrrhus won again, and lost so many men doing it that the sentence he is remembered for was said on the same evening.'] } });
 for(const m of MISSIONS) m.battle.mission=m;

@@ -250,7 +250,7 @@ function fire(s,T2,dd,r){ const k=s.d.rng.k; if(k==='shell'){ loose(s,T2,dd,r); 
 /* ---------- every step ---------- */
 let beat=0;
 function stepMen(dt){ CREW.stepGuns(dt); beat=(beat+1)%6; const two=dt*2,px=P.x,pz=P.z;
-  for(let i=0;i<men.length;i++){ const s=men[i]; if(s.done) continue; const st=s.st; if(st==='gone'||st==='wait') continue; if(s.gc&&(st==='stand'||st==='cower')){ CREW.step(s,i,dt); continue; }
+  for(let i=0;i<men.length;i++){ const s=men[i]; if(s.done) continue; const st=s.st; if(st==='gone'||st==='wait') continue; if(s.gc&&(st==='stand'||st==='cower')){ CREW.step(s,i,dt); continue; } if(s.cast&&st!=='dead'){ FIELD.drive(s,dt); continue; }
     if(s.far&&st!=='dead'){
       if(s.mov){ // beyond a hundred metres every second frame is smooth enough
         const ex=s.x-px,ez=s.z-pz,q=ex*ex+ez*ez>1e4; if(!q||(i+beat&1)===0){ const t=q?two:dt; s.x+=s.mx*t; s.z+=s.mz*t; s.y+=s.my*t; s.yaw+=s.wy*t; s.ph+=s.pv*t; if(s.atk>0) s.atk=Math.max(0,s.atk-t*3.2); } }
