@@ -43,7 +43,7 @@ const BEAST=(()=>{
 
   /* ---- the pose: a row of bone matrices, like everybody else's ---- */
   // Bones: 16 body, 17 head, 0 1 2 13 14 trunk, 3 4 ears, 5 tail, 18 to 25 legs, 6 7 driver, 8 9 10 spearman, 11 12 archer, 26 his arrow.
-  const NB=RAG.NB,W=NB*12,data=RAG.data,ROW0=RAG.BEAST,MAX=RAG.TALL-RAG.BEAST; let nextRow=0,dirty=false;
+  const NB=RAG.NB,W=NB*12,data=RAG.data,ROW0=RAG.BEAST,MAX=RAG.HEDGE-RAG.BEAST; let nextRow=0,dirty=false;
   const M4=()=>new Float64Array(12),root=M4(),head=M4(),tA=M4(),tB=M4(),tC=M4(),loc=M4();
   const mul=(o,a,b)=>{ for(let i=0;i<3;i++){ const r=i*4,x=a[r],y=a[r+1],z=a[r+2],w=a[r+3]; for(let j=0;j<4;j++) tC[r+j]=x*b[j]+y*b[4+j]+z*b[8+j]+(j===3?w:0); } o.set(tC); return o; };
   // turn about a point: rx, then rz, then ry, and a shift
@@ -118,13 +118,13 @@ const BEAST=(()=>{
   /* ---- fear ---- */
   function alarm(s,n){ s.nv=Math.max(0,s.nv-n); of(s).jolt=time; }
   // A rider is hit. He becomes a man like any other, falling from where he sat.
-  function lose(s,i,o={}){ const b=of(s); if(!b.men[i]) return; b.men[i]=0; const q=off(s,i); q.out=1; q.hp=0; const side=(Math.random()<.5?-1:1)*rnd(1.2,2.4),c=Math.cos(s.yaw),n=Math.sin(s.yaw),v=o.v?[o.v[0]*.8,Math.abs(o.v[1])*.6+1,o.v[2]*.8]:[c*side+(o.d?o.d.x*1.5:0),rnd(.4,1.2),-n*side+(o.d?o.d.z*1.5:0)]; kill(q,{p:o.p,v}); if(o.p&&s.side) stats.kills++,stats.zeal=Math.min(1,stats.zeal+.05);
+  function lose(s,i,o={}){ const b=of(s); if(!b.men[i]) return; b.men[i]=0; const q=off(s,i); q.out=1; q.hp=0; const side=(Math.random()<.5?-1:1)*rnd(1.2,2.4),c=Math.cos(s.yaw),n=Math.sin(s.yaw),v=o.v?[o.v[0]*.8,Math.abs(o.v[1])*.6+1,o.v[2]*.8]:[c*side+(o.d?o.d.x*1.5:0),rnd(.4,1.2),-n*side+(o.d?o.d.z*1.5:0)]; kill(q,{p:o.p,v}); if(o.p&&s.side) stats.kills++,stats.zeal=Math.min(1,stats.zeal+.05); else if(o.p) OWN.felled(q);
     if(!i&&s.st!=='dead'){ alarm(s,.2); if(o.p&&s.side) tell('mahout'); if(s.st!=='flee'&&s.st!=='hurt'){ b.m='lost'; b.t=rnd(3,7); b.dir=s.yaw+rnd(-.8,.8); } } }
   function off(s,i){ const q=SEAT[i],b=of(s),r=row(s)*W+[6,8,11][i]*12,k=s.sc,x=(data[r]*q[0]+data[r+1]*q[1]+data[r+2]*q[2]+data[r+3])*k,y=(data[r+4]*q[0]+data[r+5]*q[1]+data[r+6]*q[2]+data[r+7])*k,z=(data[r+8]*q[0]+data[r+9]*q[1]+data[r+10]*q[2]+data[r+11])*k,c=Math.cos(s.yaw),n=Math.sin(s.yaw),e=soldier(WHO[i],s.side,s.x+x*c+z*n,s.z-x*n+z*c,s.yaw,s.w); e.y=Math.max(H(e.x,e.z),s.y+y+(i?0:.35)); e.st='flee'; e.far=false; men.push(e); return e; }
   // The beast is down: whoever is still up there is thrown, and either lies under it or runs for it.
   function spill(s,o){ const b=of(s); for(let i=0;i<3;i++) if(b.men[i]){ if(Math.random()<.5) lose(s,i,{p:o.p}); else { b.men[i]=0; const q=off(s,i),a=s.yaw+b.side*1.5708; q.out=1; q.x+=Math.sin(a)*1.8; q.z+=Math.cos(a)*1.8; q.y=H(q.x,q.z); q.nv=0; q.lostCo=1; q.flinch=1; q.fh=a+rnd(-.6,.6); } } }
-  function shatter(s,o){ const b=of(s); if(s.st==='hurt'||s.st==='dead') return false; b.m='lame'; b.t=rnd(16,40); s.st='hurt'; s.out=1; tally(s,o); b.mine&&tell('beast'); trumpet(s); panicOthers(s,.16); timers.push({t:.9,f:()=>{ if(s.st==='hurt') spill(s,o); }}); return true; }
-  function die(s,how,o){ const b=of(s); if(s.st==='dead') return false; b.how=how; b.m='down'; b.t=0; b.v0=b.v; b.side=b.side||(Math.random()<.5?-1:1); const was=s.st; kill(s,{p:o&&o.p,hy:2.2}); s.air=false; s.done=false; s.was=was; if(b.mine&&!(was==='hurt')) tell('beast'); panicOthers(s,.14); timers.push({t:how==='brain'?.5:.9,f:()=>spill(s,o||{})}); return true; }
+  function shatter(s,o){ const b=of(s); if(s.st==='hurt'||s.st==='dead') return false; b.m='lame'; b.t=rnd(16,40); s.st='hurt'; s.out=1; tally(s,o); b.mine&&s.side&&tell('beast'); trumpet(s); panicOthers(s,.16); timers.push({t:.9,f:()=>{ if(s.st==='hurt') spill(s,o); }}); return true; }
+  function die(s,how,o){ const b=of(s); if(s.st==='dead') return false; b.how=how; b.m='down'; b.t=0; b.v0=b.v; b.side=b.side||(Math.random()<.5?-1:1); const was=s.st; kill(s,{p:o&&o.p,hy:2.2}); s.air=false; s.done=false; s.was=was; if(b.mine&&s.side&&was!=='hurt') tell('beast'); panicOthers(s,.14); timers.push({t:how==='brain'?.5:.9,f:()=>spill(s,o||{})}); return true; }
   function panicOthers(s,n){ for(const q of herd) if(q!==s&&live(q)){ const d=Math.hypot(q.x-s.x,q.z-s.z); if(d<34) q.nv-=n*(1-d/40); } }
   function trumpet(s){ const d=Math.hypot(s.x-P.x,s.z-P.z); if(time-(of(s).cry||-9)<2.5) return; s.b.cry=time; wail(d,true,s.x,s.z); }
   function bolt(s){ const b=of(s); if(s.st==='flee') return; s.st='flee'; b.m='wild'; b.wind=rnd(...B.tyres); b.ran=(b.ran||0)+1; b.t=rnd(2.5,5); trumpet(s);
@@ -184,12 +184,14 @@ const BEAST=(()=>{
   // Shot through the brain it drops on its knees at once; otherwise the knees give, it sways, and goes over.
   function fall(s,b,dt){ b.t+=dt; const quick=b.how==='brain',T=quick?.75:1.5,W8=quick?.35:.55; b.v=Math.max(0,(b.v0||0)*(1-b.t/(quick?.5:1.3))); if(b.v>0) walkOn(s,b,dt); b.sink=Math.max(b.sink,clamp(b.t/T,0,1)**(quick?1.6:2)); const sit=b.sit??=(quick&&Math.random()<.35),e=clamp((b.t-T*.8)/1.15,0,1); b.over=sit?0:e*e*(1.9-.9*e); b.ear=lerp(b.ear,0,dt*2); b.up=lerp(b.up,0,dt*(quick?6:2.5)); b.head=lerp(b.head,0,dt*2); b.hy*=.97; b.swing=0;
     if(!b.hitG&&b.sink>.97){ b.hitG=1; thud(s,.5); } if(!b.crush&&(b.over>.85||sit&&b.sink>=1)){ b.crush=1; thud(s,1); crush(s,b); }
-    if(b.t>T+2){ b.v=0; s.sp=0; s.pitch*=1; s.done=true; lie(s,b); } }
+    if(b.crush) slip(s,b,dt); if(b.t>T+2){ b.v=0; s.sp=0; s.pitch*=1; s.done=true; lie(s,b); } }
   function thud(s,k){ const d=Math.hypot(s.x-P.x,s.z-P.z); if(d<60&&K.eye) shake=Math.min(1,shake+k*.5*(1-d/60)); for(let i=0;i<14*k;i++){ const a=rnd(6.28); puff(s.x+Math.cos(a)*1.5,s.y+.3,s.z+Math.sin(a)*1.5,Math.cos(a)*rnd(1,4),rnd(.2,1.2),Math.sin(a)*rnd(1,4),{c:DUST(),s:1,gr:2,l:rnd(.8,1.7),a:.4}); } if(d<45) Snd.noise(0,.35,160,50,.5*k*(1-d/50)); }
   // Where the body lies, in its own frame: along it, and off to the side it went.
   const spots=(s,b)=>{ const S=Math.sin(s.yaw),C=Math.cos(s.yaw),o=b.over>.5?b.side*1.5:0; return [-1.3,0,1.3].map(f=>[s.x+S*f+C*o,s.z+C*f-S*o]).concat(b.over>.5?[[s.x-S*.3+C*b.side*3.3,s.z-C*.3-S*b.side*3.3,.75]]:[]); };
-  function crush(s,b){ for(const[x,z,r]of spots(s,b)){ for(const q of men) if(!q.d.beast&&!q.d.gun&&live(q)&&q.d.h<4&&Math.hypot(q.x-x,q.z-z)<(r||1.25)) kill(q,{beast:1,dir:s.yaw+1.57*b.side,hy:1.2}); if(playerBody()&&K.eye&&Math.hypot(P.x-x,P.z-z)<1.5) damage(70*K.arm.melee,s); } }
-  function lie(s,b){ for(const[x,z,r]of spots(s,b)){ const R=r||1.15,h=r?1.4:b.over>.5?1.9:2.1,g=H(x,z); barrier(x,z,R,g+h); T.solid.push({k:'drum',x,z,y:g+h/2,h,r:R,beast:1}); } }
+  function crush(s,b){ let hit=false; for(const[x,z,r]of spots(s,b)){ for(const q of men) if(!q.d.beast&&!q.d.gun&&live(q)&&q.d.h<4&&Math.hypot(q.x-x,q.z-z)<(r||1.25)) kill(q,{beast:1,dir:s.yaw+1.57*b.side,hy:1.2}); hit=hit||playerBody()&&K.eye&&Math.hypot(P.x-x,P.z-z)<1.5; } if(hit) damage(70*K.arm.melee,s); }
+  // You are not left lying inside it: you get out past its head or its tail, whichever is nearer, before the body is solid.
+  function slip(s,b,dt){ if(!playerBody()||!K.eye) return; const S=Math.sin(s.yaw),C=Math.cos(s.yaw),ex=P.x-s.x,ez=P.z-s.z,f=ex*S+ez*C,w=(ex*C-ez*S)*(b.over>.5?b.side:1),e=2.9-Math.abs(f); if(e<=0||w<(b.over>.5?-.1:-1.5)||w>(b.over>.5?4.4:1.5)) return; const k=Math.min(e,dt*3.2)*(f<0?-1:1); P.x+=S*k; P.z+=C*k; }
+  function lie(s,b){ for(const[x,z,r]of spots(s,b)){ const R=r||1.15,h=r?1.4:b.over>.5?1.9:2.1,g=H(x,z); barrier(x,z,R,g+h); COV.wall(x,z,R-.3,g+h-.3); T.solid.push({k:'drum',x,z,y:g+h/2,h,r:R,beast:1}); } }
 
   /* ---- wounds you can see ---- */
   const WN=220,wm=new THREE.InstancedMesh(new THREE.CircleGeometry(1,9),new THREE.MeshStandardMaterial({color:0x3a0605,roughness:.35,side:2,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}),WN); wm.frustumCulled=false; wm.count=0; scene.add(wm); let wi=0; const wl=[]; const wA=V(0,0,0),wB=V(0,0,0),wC=V(0,0,0),wM=new THREE.Matrix4();
