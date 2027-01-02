@@ -38,7 +38,7 @@ Your fire hits whoever is in front of it, your own side included. Your men duck 
 
 On foot, C crouches and Z lies down. Lower is steadier, slower and harder to hit from afar, but a man who reaches you hurts you more. The machine gun is at its best lying still, with its legs down. You cannot run, jump or strike lying down: Space gets you up, and V gets you to your knees before the blow.
 
-The gunner's reloads follow the real drills and run on a clock that remembers the last finished step. Firing, striking, running or lying down breaks them off; they go on from there when his hands are free. Rounds count only once the belt is in and the cover is shut. The rifle's back blast still kills men behind him, so he gets up to fire it.
+The gunner's reloads follow the real drills and run on a clock that remembers the last finished step. Firing, striking, running or lying down breaks them off; they go on from there when his hands are free. Rounds count only once the belt is in and the cover is shut. The rifle's back blast badly hurts men close behind him and frightens those further back, so he also gets up on one knee to fire it.
 
 ## How thousands of men fit
 
