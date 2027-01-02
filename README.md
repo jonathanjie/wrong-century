@@ -93,7 +93,7 @@ Each sky in `battles.js` is an hour and a weather: where the sun stands, how str
 - **Air.** `hazeC` and `hazeF` are used by everything. On high, light shafts are added near you from the shadow map, in the same half-size pass as the contact shade. Smoke throws soft shade.
 - **Moments.** `LIGHT.flash(x,y,z,power,range,seconds)` for a flash, `LIGHT.fire` for a fire. The four that matter most to you are lit.
 - **A new material** needs nothing: any standard three.js material gets all of it. `#define LG_LEAF .5` in front of a fragment shader lets the sun shine through; `lgCl=1.` (cloth) and `lgSk=1.` (skin) may be set in the colour part; `#define LG_FLOOR` in front of a vertex shader saves reads for things that lie on the ground.
-- When a machine falls behind, Auto takes away the shafts, then the shade of smoke, before it blurs the picture.
+- When a machine falls behind, Auto takes away the shafts, then the shade of smoke, before it blurs the picture. On a large, very sharp screen with WebGPU it is the other way round: there fewer pixels save more and show less, so it tries them first.
 
 ## Rendering and profiling
 
