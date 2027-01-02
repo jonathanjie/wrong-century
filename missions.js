@@ -122,7 +122,7 @@ MISSIONS.push(
     goal:'Find the king before the phalanx moves. Everybody looks at the cloak; watch who the messengers ride to, and whose side two men never leave.',
     allies:[{u:'legionary',n:260,c:4,w:24,d:5},{u:'legionary',n:160,c:3,w:22,d:-15,res:1}],
     waves:[{t:160,u:'phalangite',n:440,c:4,w:26,d:106},{t:172,u:'elephant',n:7,w:7,a:-27,d:128,msg:'1'},{t:200,u:'phalangite',n:260,c:3,w:24,d:134},{t:214,u:'cavalry',n:70,c:2,w:14,a:40,d:140}],
-    barks:[], win:['The other man',''], lose:['Trampled','Pyrrhus won again, and lost so many men doing it that the sentence he is remembered for was said on the same evening.'] } });
+    barks:[], win:['The other man',''], lose:['Trampled','Pyrrhus won, and counted how many of his friends that had taken. The sentence he is remembered for was only one battle away.'] } });
 MISSIONS.push(
 { of:'hastings', field:'helmet', kits:['marine','gunner','sniper'], odds:'One man under a helmet, for ten seconds',
   load:{ marine:{mag:30,res:30,q:2,say:'Sixty rounds and a hill. When the duke shows his face he comes closer than is good for him. Be in front by then.'},
@@ -147,8 +147,8 @@ MISSIONS.push(
     sniper:{mag:5,res:15,f:2,say:'Twenty rounds. Officers first, then the guns on the slope. The redcoats stop when nobody tells them to go on.'} },
   start:{x:3,z:10.5,yaw:0}, wide:1, nerve:[.14,.2], hold:0,
   // second and third = the number of the first attack that belongs to the second and the third assault; shots = all the powder there is; fireAt = nobody fires farther than that
-  // officers = how many must fall; scare = what each costs his company; save = share of the men who must come away; leave = seconds they have for it; cover = those right of x go later
-  second:3, third:5, shots:640, fireAt:30, officers:8, scare:.05, save:.6, leave:75, cover:{x:95,t:13}, neck:{x:14,z:-96}, warren:{x:-5,z:5,t:5,way:[[8,-5],[21,-6],[24,-24]]},
+  // officers = how many must fall; scare = what each costs his company; save = share of the men who must come away; leave = seconds they have for it; cover = those right of x go later; hill = [x, x, z] how far you may stray before they go: twelve seconds beyond it and you have left them
+  second:3, third:5, shots:640, fireAt:30, officers:8, scare:.05, save:.6, leave:75, cover:{x:95,t:13}, neck:{x:14,z:-96}, hill:[-75,175,-45], warren:{x:-5,z:5,t:5,way:[[8,-5],[21,-6],[24,-24]]},
   goals:[{id:'away',n:'The men away over the Neck',main:1},{id:'officers',n:'Eight of their officers',did:'their officers were down'},{id:'guns',n:'The guns on the slope',did:'the guns were silent'},{id:'warren',n:'Dr Warren alive',did:'Dr Warren went home to his patients'}],
   ends:{ win:['Gone by the back gate','Britain took the hill and found nobody on it. It had been the wrong hill anyway.'], other:['The powder lasted','Three times up the hill and three times down. The British went back to Boston to think, and nobody had to leave by the back gate.'] },
   battle:{ id:'bunkerhill.powder', steady:1, name:'Bunker Hill', year:'1775', place:'Breed’s Hill, Charlestown, Massachusetts', side:'the colonists', foe:'the British', terrain:'breeds', sky:'june', custom:1,

@@ -67,7 +67,7 @@ const FIELD=(()=>{
   // At the first shot two men take the king away between them. The others close up where he was, and follow.
   const flight=(x,z)=>{ if(J.bolt===undefined) J.bolt=J.t; const late=J.t-J.bolt<4.5; party(x,z,11); for(const s of cast) if(up(s)&&s.side){ if(s.who==='king'||s.who==='guard'){ go(s,s.cast.x,z+6,14); if(late) s.cast.bolt=time+.5; } else if(late&&s.who==='friend') go(s,x+(s.hx-x)%5,M.ride.z-1+(s.hz%3),5,Math.PI); } };
   const off=why=>{ J.bolt=undefined; J.st='away'; J.back=M.ride.away; J.ax=J.x; hurry(M.ride.cost); note1('k_eye'); };
-  const know=(k,now)=>{ k.hp=Math.min(k.hp,1.5); k.known='boss'; k.mark=time+120; if(!J.hold) note1('boss0'); if(J) J.known=1; };
+  const know=(k,now)=>{ k.hp=Math.min(k.hp,1.5); k.known=M.field==='helmet'?'duke':'boss'; k.mark=time+120; if(!J.hold) note1(k.known==='duke'?'duke':'boss0'); if(J) J.known=1; };
   function cheer(c){ let n=0; for(const s of men) if(s.side===c.side&&s.st==='stand'&&s.row>=0&&s.row<2&&Math.abs(s.x-c.x)<16&&Math.abs(s.z-c.z)<34&&n++<26) s.rally=rnd(1.5,3.5); }
 
   /* ---------- Hastings: the man who lifts his helmet ---------- */
@@ -101,6 +101,8 @@ const FIELD=(()=>{
     step(dt){ const w=who('warren'),g3=J.third||(J.third=GR.filter(g=>g.side&&g.w&&waves.indexOf(g.w)>=M.third)),now=waves.filter(w=>w.done).length; J.n=now>M.third?3:now>M.second?2:1;
       if(w&&J.st==='hold') w.cast.kneel=Math.sin(time*.5)>.2?.55:0;
       if((J.g=(J.g||0)-dt)<0){ J.g=.5; const C=men.filter(s=>s.side&&s.d.gun); if(C.length&&C.every(s=>s.d.wreck||CREW.serving(s)<=1)) done(goal('guns')); if(J.off>=M.officers) done(goal('officers')); }
+      // Whoever walks off before the others are sent home covers nobody
+      if(J.st==='hold'&&!ending&&P.alive){ const q=M.hill; if(P.x<q[0]||P.x>q[1]||P.z<q[2]){ if(!J.astray) note1('line'),document.getElementById('note')?.classList.add('bad'); if((J.astray=(J.astray||0)+dt)>12) return end(false,'You were the first man over the Neck.'); } else J.astray=0; }
       if(J.st==='hold'){ const near=g3.some(g=>g.on&&g.w.done&&g.near<7); if(J.n===3&&(near||J.pow<=0)||J.pow<=0&&GR.some(g=>g.side&&g.on&&g.near<14)||army[0].live<army[0].n*.45){ J.st='away'; J.t0=time; J.tot=this.left(); J.need=Math.ceil(J.tot*M.save); battle.nerve=[-1,battle.nerve[1]]; J.clock=time+M.leave; J.of=M.leave; note1('neck'); Snd.horn(165); for(const s of men) if(!s.side&&live(s)&&!s.cast&&!s.d.gun&&s.x<M.cover.x) this.leave(s,s.seed*3); } }
       else if(J.st==='away'){ if(!J.cov&&time>J.t0+M.cover.t){ J.cov=1; for(const s of men) if(!s.side&&live(s)&&!s.cast&&!s.d.gun&&!s.off2) this.leave(s,s.seed*4); }
         for(const s of men){ if(s.side||!s.off2||!live(s)) continue; s.nv=.1; s.disc=0; if(s.st!=='flee'&&time>s.off2){ s.st='flee'; s.row=-1; s.rally=0; s.veer=null; } s.fh=Math.PI+clamp((M.neck.x-s.x)*-.012,-.7,.7); if(s.z<M.neck.z){ s.st='gone'; J.saved++; } }
@@ -123,7 +125,7 @@ const FIELD=(()=>{
     const c=$('f-clock'),h=J.hold>0,left=h?J.hold:Math.max(0,J.clock-time),q=h?J.hold/J.hold0:left/(J.of||1),m=PLAY[M.field].meter?.(); c.hidden=!h&&!(left>0)&&!m; if(!c.hidden){ const k=m&&!h?m:[h?'line':'clock',q,Math.ceil(left)]; c.style.setProperty('--p',clamp(k[1],0,1)); c.classList.toggle('hold',h); const t=k[0]+'|'+(k[2]??''); if(c.dataset.t!==t){ c.dataset.t=t; c.innerHTML=svg(k[0])+(k[2]!==undefined?`<b>${k[2]}</b>`:''); } } }
   function mark(id,ic1,x,y,z,cls){ let m=marks.find(m=>m.id===id); if(!m){ const e=document.createElement('div'); e.className='m-mark '+(cls||''); e.innerHTML=svg(ic1); $('f-marks').append(e); marks.push(m={id,e}); } m.on=1; MIS.screen(x,y,z,m.e,.95); }
   function frame(dt){ if(!M||mode!=='play') return; draw(); for(const m of marks) m.on=0; PLAY[M.field].marks?.(mark); marks=marks.filter(m=>{ if(m.on) return true; m.e.remove(); return false; }); }
-  function words(e){ if(!M) return; const w=M.ends?.[e.win?(G.find(g=>g.main).done&&J.st!=='hold'?'win':'other'):'lose']; if(w&&e.win) battle.win=w; if(e.win){ const d=G.filter(g=>g.done&&!g.main).map(g=>g.did).filter(Boolean); if(d.length){ const t=d.join(', '); e.why=t[0].toUpperCase()+t.slice(1)+'.'; } } }
+  function words(e){ if(!M) return; const w=M.ends?.[e.win?(G.find(g=>g.main).done&&J.st!=='hold'?'win':'other'):'lose']; if(w&&e.win) battle.win=w; if(e.win){ const d=G.filter(g=>g.done&&!g.main).map(g=>g.did).filter(Boolean); if(d.length){ const t=d.length>1?d.slice(0,-1).join(', ')+' and '+d.at(-1):d[0]; e.why=t[0].toUpperCase()+t.slice(1)+'.'; } } }
   const dry=(s,dd)=>!!M&&!!J&&!!PLAY[M.field].dry&&PLAY[M.field].dry(s,dd);
   const row=()=>M&&M.field==='powder'&&J?['Came away',J.tot?J.saved+' of '+J.tot:PLAY.powder.left()+', and the hill']:null;
   return {row,PLAY,man,go,wave,wear,who,all,goal,done,lose,won,hurry,turn,there,faceOf,cheer,know,note1,up,F,svg,stop,begin,people,ui,step,frame,fell,drive,words,dry,get goals(){ return G; },get cast(){ return cast; },get state(){ return J; }}; })();

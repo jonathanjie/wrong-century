@@ -107,7 +107,7 @@ Sources: Wikipedia, [Fall of Constantinople](https://en.wikipedia.org/wiki/Fall_
 
 - The men in the redoubt were very short of powder and were told to hold their fire. Two assaults failed. In the third the powder ran out and the redoubt was taken with the bayonet. The men at the rail fence covered the retreat over Charlestown Neck. British officers fell in great numbers.
 - Dr Joseph Warren, a general by appointment, came as a volunteer and was killed as the redoubt fell, one of the last to leave it. In the game he may get away.
-- Invented: how much powder there is, that it is shared by all, and the share of men who must come away. The Neck is nearer than it was. About 330 colonists and 1,200 British stand for some 1,500 and 3,000.
+- Invented: how much powder there is, that it is shared by all, and the share of men who must come away. If you walk off the hill before the others are sent home, the mission is lost after twelve seconds. The Neck is nearer than it was. About 330 colonists and 1,200 British stand for some 1,500 and 3,000.
 
 Sources: Plutarch, [Life of Pyrrhus](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pyrrhus%2A.html); English Heritage on [what happened at Hastings](https://www.english-heritage.org.uk/visit/places/1066-battle-of-hastings-abbey-and-battlefield/history-and-stories/what-happened-battle-hastings/); the Bayeux Museum; the [US National Park Service](https://www.nps.gov/articles/000/the-battle-of-bunker-hill.htm), the [Massachusetts Historical Society](https://masshist.org/revolution/bunkerhill.php) and the [American Battlefield Trust](https://www.battlefields.org/learn/revolutionary-war/battles/bunker-hill) on Bunker Hill. The *Carmen* itself was not read, only what others write about it.
 

@@ -27,8 +27,8 @@ const SORTIE=(()=>{
     const t=Math.round(time),L=left(); return {g,rows:[['Grade',g?g+(old?old>g?' (was '+old+')':old<g?' (best '+old+')':'':''):'None'],...goals().map(q=>[q.n,q.done?'Done':'Not done']),[kitId==='gunner'?'Belt left':'Rounds left',L+' of '+C.full],['Seen by them',C.found?'Yes':'Never'],['Longest shot that told',C.best?Math.round(C.best)+' m':'None'],FIELD.row()||['Your line still standing',Math.round(army[0].live/army[0].n*100)+'%'],['Time',(t/60|0)+':'+String(t%60).padStart(2,'0')]]}; }
 
   /* ---------- for the menu ---------- */
-  const say=m=>loadOf(m).say;
+  const say=m=>loadOf(m).say,rounds=m=>loadOf(m).mag+loadOf(m).res;
   function arms(m){ const L=loadOf(m),k=KITS[kitId],o=[[k.p.n,L.mag+L.res]]; if(L.q) o.push([k.q.n,L.q]); if(L.stones) o.push(['Stones to throw',L.stones]); if(L.charges) o.push(['Charges',L.charges]); if(L.f) o.push([k.f.n,L.f]); o.push([kitId==='sniper'?'Spotting scope':'Binoculars','']); return o; }
   function tally(m){ const g=grades(m),l=m.kits.filter(k=>g[k]).map(k=>KITS[k].n.toLowerCase()+' '+g[k]); return l.length?' Best grade: '+l.join(', ')+'.':''; }
   addEventListener('keydown',e=>{ if(e.code==='KeyB'&&ON()&&!paused&&P.alive&&!e.repeat&&K.glass&&!(P.rel>0&&kitId==='sniper')) SNIPER.glass(); });
-  return {begin,stop,people,ui,step,fell,off,shot,result,grades,bestOf,say,arms,tally,get mute(){ return mute(); },get day(){ return day(); },get on(){ return ON(); },get count(){ return C; },points}; })();
+  return {begin,stop,people,ui,step,fell,off,shot,result,grades,bestOf,say,rounds,arms,tally,get mute(){ return mute(); },get day(){ return day(); },get on(){ return ON(); },get count(){ return C; },points}; })();
