@@ -3,7 +3,7 @@
 // He breathes, shifts his weight, looks about and blinks. He has a soft key and a rim of light of his own, painted into the sky he reflects,
 // so no lamp is added to the scene and nothing else changes colour.
 const HERO=(()=>{
-  const KIT={marine:1,gunner:1}, AS={sniper:'marine'}, who=()=>AS[kitId]||kitId, /* the sniper has no model of his own yet: until he does, the marine stands in for him */ men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+  const KIT={marine:1,gunner:1,sniper:1}, men={}, small=()=>COARSE||gfx==='low', bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
   // The field material places instanced soldiers itself. Here the native material
   // applies both the skeleton and the eyelid morph before lighting the skin.
   // On low he is printed like everything else there: see CustomToneMapping in look.js.
@@ -12,25 +12,35 @@ const HERO=(()=>{
   const pale=TSL.mix(TSL.vec3(print.dot(TSL.vec3(.3,.59,.11))),print,.88);
   const direct=TSL.vec4(TSL.sRGBTransferOETF(pale.pow(2.2)),TSL.output.a);
   let env=null,lit='';
-  function mats(){
+  function mats(veil){
     const surface=()=>new THREE.MeshStandardNodeMaterial({roughness:1,metalness:1});
     // A shine on the lashes reads as pale paint on the lids.
     const lash=new THREE.MeshLambertNodeMaterial({color:0x8a8a8a,transparent:true,depthWrite:false,alphaTest:.02,side:THREE.DoubleSide});
     const body=surface();
     body.side=THREE.DoubleSide;
     body.shadowSide=THREE.BackSide;
-    return {body,skin:surface(),lash};
+    const M={body,skin:surface(),lash};
+    if(veil){
+      // Thin sacking lets the light through: both faces of a strip are lit as its
+      // outer one, the far side a little darker.
+      const m=M.veil=surface();
+      m.side=THREE.DoubleSide;
+      m.shadowSide=THREE.BackSide;
+      m.normalNode=TSL.normalViewGeometry;
+      m.colorNode=TSL.materialColor.mul(TSL.select(TSL.frontFacing,1,.72));
+    }
+    return M;
   }
   function geo(g,o,n,plain){ const b=new THREE.BufferGeometry(),q=bin(g.p,plain?Int16Array:Uint16Array),p=new Float32Array(q.length); for(let i=0;i<q.length;i++) p[i]=plain?q[i]*1e-6:q[i]*n+o[i%3]; b.setAttribute('position',new THREE.BufferAttribute(p,3)); b.setAttribute('normal',new THREE.BufferAttribute(bin(g.q,Int8Array),3,true)); const u=new THREE.BufferAttribute(bin(g.u,Uint16Array),2,true); b.setAttribute('uv',u);
     if(!plain){ const w=bin(g.w,Uint8Array),n=w.length/2,I=new Uint8Array(n*4),W=new Uint8Array(n*4); for(let i=0;i<n;i++){ I[i*4]=w[i*2]>>3; I[i*4+1]=w[i*2]&7; W[i*4]=w[i*2+1]; W[i*4+1]=255-w[i*2+1]; } b.setAttribute('skinIndex',new THREE.BufferAttribute(I,4)); b.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true)); } b.setIndex(new THREE.BufferAttribute(bin(g.i,g.wide?Uint32Array:Uint16Array),1)); return b; }
   function build(kit,D,tex){
-    const G=new THREE.Group(),M=mats(),B={},at=D.at; for(const m of[M.body,M.skin]) m.onBeforeCompile=q=>{ q.fragmentShader='#define LG_OWN\n'+q.fragmentShader; }; /* he keeps the light painted for him */ M.lash.map=tex.hc; for(const k of['c','n','r']) { const m=k==='c'?'map':k==='n'?'normalMap':'r'; for(const [a,t] of[[M.body,tex[k]],[M.skin,tex['h'+k]]]) if(m==='r') a.aoMap=a.roughnessMap=a.metalnessMap=t; else a[m]=t; }
+    const G=new THREE.Group(),M=mats(D.veil),B={},at=D.at; for(const m of[M.body,M.skin,...M.veil?[M.veil]:[]]) m.onBeforeCompile=q=>{ q.fragmentShader='#define LG_OWN\n'+q.fragmentShader; }; /* he keeps the light painted for him */ M.lash.map=tex.hc; for(const k of['c','n','r']) { const m=k==='c'?'map':k==='n'?'normalMap':'r'; for(const [a,t] of[[M.body,tex[k]],[M.skin,tex['h'+k]],...M.veil&&k!=='n'?[[M.veil,tex[k]]]:[]]) if(m==='r') a.aoMap=a.roughnessMap=a.metalnessMap=t; else a[m]=t; }
     const bone=(n,p,up)=>{ const b=B[n]=new THREE.Bone(); b.userData.at=p; b.position.set(p[0]-(up?up.userData.at[0]:0),p[1]-(up?up.userData.at[1]:0),p[2]-(up?up.userData.at[2]:0)); b.userData.p=b.position.clone(); (up||G).add(b); return b; };
     bone('feet',[0,0,0]); bone('hips',at.hips,B.feet); bone('chest',at.chest,B.hips); bone('head',at.head,B.chest); bone('gun',at.gun,B.chest); G.updateMatrixWorld(true); const sk=new THREE.Skeleton([B.feet,B.hips,B.chest,B.head,B.gun]);
-    const gb=geo(D.body,D.o,D.s),gh=geo(D.head,D.o,D.s),n=gh.attributes.position.count,mi=bin(D.head.mi,Uint16Array),md=bin(D.head.md,Int16Array),mo=new Float32Array(n*3); for(let i=0;i<mi.length;i++) for(let c=0;c<3;c++) mo[mi[i]*3+c]=md[i*3+c]*1e-5; gh.morphAttributes.position=[new THREE.BufferAttribute(mo,3)]; gh.morphTargetsRelative=true; gh.addGroup(0,D.head.skin,0); gh.addGroup(D.head.skin,gh.index.count-D.head.skin,1);
-    const mb=new THREE.SkinnedMesh(gb,M.body),mh=new THREE.SkinnedMesh(gh,[M.skin,M.lash]); for(const m of[mb,mh]){ m.frustumCulled=false; m.castShadow=true; G.add(m); m.bind(sk,new THREE.Matrix4()); }
+    const gb=geo(D.body,D.o,D.s),gh=geo(D.head,D.o,D.s),gv=D.veil&&geo(D.veil,D.o,D.s), /* the sniper's strips, threads and hairs */ n=gh.attributes.position.count,mi=bin(D.head.mi,Uint16Array),md=bin(D.head.md,Int16Array),mo=new Float32Array(n*3); for(let i=0;i<mi.length;i++) for(let c=0;c<3;c++) mo[mi[i]*3+c]=md[i*3+c]*1e-5; gh.morphAttributes.position=[new THREE.BufferAttribute(mo,3)]; gh.morphTargetsRelative=true; gh.addGroup(0,D.head.skin,0); gh.addGroup(D.head.skin,gh.index.count-D.head.skin,1);
+    const mb=new THREE.SkinnedMesh(gb,M.body),mh=new THREE.SkinnedMesh(gh,[M.skin,M.lash]); for(const m of gv?[mb,mh,new THREE.SkinnedMesh(gv,M.veil)]:[mb,mh]){ m.frustumCulled=false; m.castShadow=true; G.add(m); m.bind(sk,new THREE.Matrix4()); }
     const eyes=D.eyes.map(e=>{ const m=new THREE.Mesh(geo(e,0,0,1),M.skin); m.position.set(e.c[0]-at.head[0],e.c[1]-at.head[1],e.c[2]-at.head[2]); m.frustumCulled=false; B.head.add(m); return m; });
-    G.visible=false; return men[kit]={G,B,M,mh,eyes,tex,gb,gh,state:{blink:2,next:1.5,to:[0,0],eye:[0,0],head:[0,0],ex:0,ey:0,hx:0,hy:0,b:0}};
+    G.visible=false; return men[kit]={G,B,M,mh,eyes,tex,gb,gh,gv,state:{blink:2,next:1.5,to:[0,0],eye:[0,0],head:[0,0],ex:0,ey:0,hx:0,hy:0,b:0}};
   }
   // fetched once per kit; until he is there nobody stands in his place. What fails to arrive is asked for once more; if he never comes the place stays empty
   const again=f=>f().catch(()=>new Promise(r=>setTimeout(r,1200)).then(f)), load1=kit=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='assets/hero_'+kit+'.js'; s.onload=()=>window.HEROES?.[kit]?ok(window.HEROES[kit]):no(); s.onerror=no; document.head.append(s); });
@@ -49,7 +59,7 @@ const HERO=(()=>{
     const gain=(l,w)=>{ let g=0; for(let y=0;y<64;y++) for(let x=0;x<128;x++){ const d=dirAt(x,y,128,64),c=d[0]*face.x+d[1]*face.y+d[2]*face.z; if(c>0) g+=c*spot(d,l,w,.35)*Math.cos(((y+.5)/64-.5)*Math.PI); } return g*(6.28318/128)*(Math.PI/64)/Math.PI; };
     const kd=dir(yaw+.85,.55),fd=dir(yaw-.30,.10),lamps=[[kd,.85,need*.78/gain(kd,.85),warm,.35],[fd,1,need*.22/gain(fd,1),warm.clone().lerp(cool,.5),.35],[dir(yaw+2.6,.42),.30,want*7/rt,cool,.55],[dir(yaw-2,.5),.26,want*8/rt,cool,.55]];
     for(let y=0;y<H2;y++) for(let x=0;x<W;x++){ const o=(y*W+x)*4,q=o,d=dirAt(x,y,W,H2); let r=raw[q],g=raw[q+1],b=raw[q+2]; for(const[l,w,i,c,a]of lamps){ const k=i*spot(d,l,w,a); r+=k*c.r; g+=k*c.g; b+=k*c.b; } f[o]=r; f[o+1]=g; f[o+2]=b; f[o+3]=1; }
-    // Keep one environment for both men. The renderer filters the half-float
+    // Keep one environment for all three men. The renderer filters the half-float
     // image for different surface roughnesses when its contents change.
     if(!env){
       env=new THREE.DataTexture(new Uint16Array(f.length),W,H2,THREE.RGBAFormat,THREE.HalfFloatType);
@@ -59,7 +69,8 @@ const HERO=(()=>{
     for(let i=0;i<f.length;i++) env.image.data[i]=THREE.DataUtils.toHalfFloat(f[i]);
     env.needsUpdate=env.needsPMREMUpdate=true;
     HERO.seen={E,sun,want,need,tone};
-    for(const m of [h.M.body,h.M.skin]){
+    for(const m of [h.M.body,h.M.skin,h.M.veil]){
+      if(!m) continue;
       m.envMap=env;
       m.color.setScalar(tone);
     }
@@ -83,7 +94,7 @@ const HERO=(()=>{
   return { men,want:1.35,eye:[0,0],lid:.065,seen:null, has:k=>!!men[k]?.G, kit:k=>!!KIT[k], bad:k=>!!men[k]?.bad,
     // Called for every picture.
     step(dt){
-      const k0=who(),on=mode==='menu'&&KIT[k0];
+      const k0=kitId,on=mode==='menu'&&KIT[k0];
       for(const k in men) if(men[k].G) men[k].G.visible=!!on&&k===k0;
       if(!on) return;
       if(!men[k0]&&seen<pend&&performance.now()<6000) return; // the field comes first
@@ -108,6 +119,7 @@ const HERO=(()=>{
         for(const eye of h.eyes) eye.geometry.dispose();
         h.gb.dispose();
         h.gh.dispose();
+        h.gv?.dispose();
       }
     }
   };

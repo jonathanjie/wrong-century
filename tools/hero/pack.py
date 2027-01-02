@@ -31,20 +31,20 @@ def main():
     def flat(V,T,U,N,w,extra=()): # one vertex per place and place on the sheet
         key=np.column_stack([T.ravel(),np.round(U.reshape(-1,2)*65535).astype(int)]); k,i,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); v=k[:,0]; return [V[v],N[v],k[:,1:],w[v],inv.reshape(-1,3)]+[e[v] for e in extra]
     def joinp(L): o=0;T=[]; out=[[] for _ in L[0]]; [ (out[4].append(l[4]+sum(len(x) for x in out[0])),[out[j].append(l[j]) for j in range(len(l)) if j!=4]) for l in L ]; return [np.concatenate(x) for x in out]
-    body=joinp([flat(q['V'],q['T'],q['U'],vnormals(q['V'],q['T']),weights(q)) for q in pickle.load(open(f'lo_{KIT}.pkl','rb'))])
+    ls=pickle.load(open(f'lo_{KIT}.pkl','rb')); every=lambda loose:joinp([flat(q['V'],q['T'],q['U'],q['Nv'] if 'st' in q else vnormals(q['V'],q['T']),weights(q)) for q in ls if q['name']!='sample' and ('st' in q)==loose]); body=every(0); veil=every(1) if any('st' in q for q in ls) else None # strips, threads and hairs are a mesh of their own, so that both can be counted in 16 bits
     h=pickle.load(open(f'head_{KIT}.pkl','rb'))['head']; l=h['lash']; hw=WB[bi[nearest(X[bi],h['V'])]]; lw=np.tile([0,0,0,1.,0],(len(l['V']),1)); NV=vnormals(h['V'],h['T']); ln=np.tile(nrm(P['head']*0+d['pose']['R']['head']@np.array([0,.2,1.])),(len(l['V']),1)); head=joinp([flat(h['V'],h['T'],h['U'],NV,hw,(h['C'],)),flat(l['V'],l['T'],l['U'],ln,lw,(l['C'],))]); nskin=len(h['T'])*3
     b64=lambda a,t:base64.b64encode(np.ascontiguousarray(a,t).tobytes()).decode()
-    lo_=np.minimum(body[0].min(0),head[0].min(0))-.01; hi=np.maximum(body[0].max(0),head[0].max(0))+.01; sc=float((hi-lo_).max())/65535
+    bx=[g[0] for g in(body,head,veil) if g]; lo_=np.min([v.min(0) for v in bx],0)-.01; hi=np.max([v.max(0) for v in bx],0)+.01; sc=float((hi-lo_).max())/65535
     def order(T): # keep neighbours together for the vertex cache
         return T
     def two(w): # the two bones that matter most, in one byte, and the share of the first in another
         i=np.argsort(-w,axis=1); a=np.take_along_axis(w,i,1); return b64(np.stack([i[:,0]*8+i[:,1],np.round(a[:,0]/np.maximum(a[:,0]+a[:,1],1e-9)*255)],1),np.uint8)
     def pk(g): idx=g[4]; w=np.round(g[3]*255); return dict(n=len(g[0]),p=b64(np.round((g[0]-lo_)/sc),np.uint16),q=b64(np.round(np.clip(g[1],-1,1)*127),np.int8),u=b64(g[2],np.uint16),w=two(w),i=b64(idx,np.uint16 if len(g[0])<65536 else np.uint32),wide=len(g[0])>65535)
-    o=dict(o=[round(float(x),5) for x in lo_],s=sc,body=pk(body),head=pk(head)); m=head[5]; im=np.where(np.abs(m).max(1)>2e-5)[0]; o['head'].update(skin=nskin,mi=b64(im,np.uint16),md=b64(np.round(m[im]*1e5),np.int16))
+    o=dict(o=[round(float(x),5) for x in lo_],s=sc,body=pk(body),head=pk(head),**(dict(veil=pk(veil)) if veil else {})); m=head[5]; im=np.where(np.abs(m).max(1)>2e-5)[0]; o['head'].update(skin=nskin,mi=b64(im,np.uint16),md=b64(np.round(m[im]*1e5),np.int16))
     o['eyes']=[]
     for e in h['eyes']: N=nrm(e['V']-e['c']+(d['pose']['R']['head']@np.array([0,0,1.]))*-.0); g=flat(e['V']-e['c'],e['T'],e['U'],N,np.zeros((len(e['V']),5))); o['eyes'].append(dict(c=[round(float(x),5) for x in e['c']],p=b64(np.round(g[0]*1e6),np.int16),q=b64(np.round(g[1]*127),np.int8),u=b64(g[2],np.uint16),i=b64(g[4],np.uint16)))
     R=d['pose']['R']; o['at']=dict(hips=[round(float(x),4) for x in P['root']],chest=[round(float(x),4) for x in P['spine01']],head=[round(float(x),4) for x in P['head']],gun=[round(float(x),4) for x in d['gun'][1]]); o['face']=[round(float(x),4) for x in R['head']@np.array([0,0,1.])]
-    s='(window.HEROES=window.HEROES||{}).%s=%s;\n'%(KIT,json.dumps(o,separators=(',',':'))); open(f'{OUT}/hero_{KIT}.js','w').write(s); print('mesh',len(s),'body tris',len(body[4]),'head',len(head[4]),'verts',len(body[0]),len(head[0]),'morph',len(im))
+    s='(window.HEROES=window.HEROES||{}).%s=%s;\n'%(KIT,json.dumps(o,separators=(',',':'))); open(f'{OUT}/hero_{KIT}.js','w').write(s); print('mesh',len(s),'body tris',len(body[4]),'veil',(len(veil[4]),len(veil[0])) if veil else 0,'head',len(head[4]),'verts',len(body[0]),len(head[0]),'morph',len(im))
     import os
     for n,o_,q in(('c','c',88),('n','n',88),('r','r',80),('hc','hc',92),('hn','hn',88),('hr','hr',80)):
         im=Image.open(f't_{KIT}_{n}.png'); f=f'{OUT}/hero_{KIT}_{o_}.webp'; im.save(f,quality=q,method=6,alpha_quality=80); print(f.split('/')[-1],os.path.getsize(f))

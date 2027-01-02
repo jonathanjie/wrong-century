@@ -2,7 +2,8 @@
 import sys,pickle; KIT=sys.argv[1]
 from pose import *; from view import *; from build import submesh; from ray import Tree; import bake as BK; from PIL import Image
 from bake import fb,n3,ss,srgb,fill,grads
-S=1024
+from veil import beard,scalp
+S=1024; BROW={'sniper':'12'}.get(KIT,'01')
 def tex(f,md='RGB'): return np.asarray(Image.open(SK+f).convert(md))/255.
 def samp(im,uv): # bilinear
     uv=np.nan_to_num(uv)
@@ -23,22 +24,27 @@ def run():
     N3=vnormals(V3,T3); tree=Tree(V3,T3); I,O=BK.texels([dict(U=Ua,T=T1)],S); ti=np.where(I>=0)[0]; t=I[ti]; w=np.column_stack([O[ti],1-O[ti].sum(1)]); w=np.clip(w,0,1);w/=w.sum(1,keepdims=True)
     N1=vnormals(V1,T1); P=(V1[T1[t]]*w[...,None]).sum(1); Nl=nrm((N1[T1[t]]*w[...,None]).sum(1)); R=(R1[T1[t]]*w[...,None]).sum(1); uv=(U1[t]*w[...,None]).sum(1)
     a,ta,ua=tree.cast(P+Nl*.0001,Nl,.004); b,tb,ub=tree.cast(P+Nl*.0001,-Nl,.004); use=ta<=tb; h=np.where(use,a,b);u=np.where(use[:,None],ua,ub); ms=h<0; h[ms]=0; bw=np.stack([1-u.sum(1),u[:,0],u[:,1]],1)[...,None]; Nh=nrm((N3[T3[h]]*bw).sum(1)); Nh[ms]=Nl[ms]; fl=(Nh*Nl).sum(1)<.1; Nh[fl]=Nl[fl]
-    skin={'marine':'skin_young_caucasian_male2_bare.jpg','gunner':'skin_young_african_male_bare.jpg'}[KIT]; dark=KIT=='gunner'; c=srgb(samp(tex(skin),uv)); old=srgb(samp(tex({'marine':'skin_middleage_caucasian_male_bare.jpg','gunner':'skin_middleage_african_male_bare.jpg'}[KIT]),uv)); c=c*.55+old*.45; g=c@[.3,.59,.11]
+    skin={'marine':'skin_young_caucasian_male2_bare.jpg','gunner':'skin_young_african_male_bare.jpg','sniper':'skin_middleage_asian_male_bare.jpg'}[KIT]; dark=KIT=='gunner'; c=srgb(samp(tex(skin),uv)); old=srgb(samp(tex({'marine':'skin_middleage_caucasian_male_bare.jpg','gunner':'skin_middleage_african_male_bare.jpg','sniper':'skin_middleage_caucasian_male_bare.jpg'}[KIT]),uv)); c=c*.55+old*.45; g=c@[.3,.59,.11]
     x,y,z=R.T; E=p.H['eye.L']; ax=np.abs(x); el=np.hypot((ax-E[0])/.019,(y-E[1])/.011)
     # landmarks from the rest head
     mouth=p.H['oris05'] if 'oris05' in p.H else None; my=V3[0,1]; F_=lambda x0,y0,rx,ry_:np.exp(-(((ax-x0)/rx)**2+((y-y0)/ry_)**2))
     ny=E[1]-.040; my=E[1]-.068; chin=E[1]-.105
-    c=c*(np.array([.86,.79,.73]) if not dark else np.array([1.0,.95,.9])); red=F_(0,ny,.014,.012)*.55+F_(.040,ny+.004,.018,.014)*.38+ss(np.hypot(z-.045,(y-1.70)/1.4),.05,.02)*.45*(ax>.072)+F_(0,chin,.016,.010)*.18; rc=np.array([1.16,.84,.80]) if not dark else np.array([1.12,.9,.86]); c=c*(1+(rc-1)*red[:,None])
+    c=c*((np.array([.86,.79,.73]) if KIT!='sniper' else np.array([.80,.715,.64])) if not dark else np.array([1.0,.95,.9])); red=F_(0,ny,.014,.012)*.55+F_(.040,ny+.004,.018,.014)*.38+ss(np.hypot(z-.045,(y-1.70)/1.4),.05,.02)*.45*(ax>.072)+F_(0,chin,.016,.010)*.18; rc=np.array([1.16,.84,.80]) if not dark else np.array([1.12,.9,.86]); c=c*(1+(rc-1)*red[:,None])
     under=F_(E[0],E[1]-.014,.016,.007)*.30; c=c*(1-under[:,None]*np.array([.28,.38,.30])); q=R; mot=fb(q,70,11,3); fine=fb(q,420,12,2); c=c*(.90+.20*mot)[:,None]*(.95+.10*fine)[:,None]; c=c*(1+.05*(fb(q,160,14,2)-.5)[:,None]*np.array([1.5,-.6,-.6]))
     fre=ss(n3(q,520,21),.80,.90)*ss(fb(q,45,22,2),.5,.7)*(0 if dark else .16); c=c*(1-fre[:,None]*np.array([.35,.55,.7]))
     # beard shadow: upper lip, chin, jaw and down the neck, as short dark hairs
-    jaw=ss(y,E[1]-.046,E[1]-.066); cheek=ss(ax*1.0+(y-(E[1]-.065))*-.0,.036,.052)*0; line=E[1]-.050-.30*np.clip(ax-.02,0,.05)+.55*np.clip(.072-ax,-1,.0)*0; side=ss(ax,.030,.062); edge=E[1]-.052-.010*(1-side)*ss(ax,.016,.034)+.030*side; br=ss(y+.010*(fb(R,60,33,2)-.5),edge+.007,edge-.013)*ss(y,1.535,1.565); lips=np.exp(-(((ax)/.026)**4+((y-my+.001)/.0085)**4)); br*=1-ss(lips,.15,.5); br*=1-.65*F_(0.0,my-.013,.006,.004); br*=ss(z,.0,.05)*.9+.1
-    hair=ss(n3(np.column_stack([x,y*.45,z]),2000,31),.50,.80)*.6+ss(n3(np.column_stack([x,y*.5,z]),1300,32),.5,.8)*.4; st=br*((.27+.46*hair) if not dark else (.17+.34*hair))*(.75+.5*(mot-.3))*(.95 if not dark else .8); c=c*(1-st[:,None])+np.array([.050,.038,.030] if not dark else [.012,.010,.009])*st[:,None]
+    jaw=ss(y,E[1]-.046,E[1]-.066); cheek=ss(ax*1.0+(y-(E[1]-.065))*-.0,.036,.052)*0; line=E[1]-.050-.30*np.clip(ax-.02,0,.05)+.55*np.clip(.072-ax,-1,.0)*0; side=ss(ax,.030,.062); edge=E[1]-.052-.010*(1-side)*ss(ax,.016,.034)+.030*side; br=ss(y+.010*(fb(R,60,33,2)-.5),edge+.007,edge-.013)*ss(y,1.535,1.565); lips=np.exp(-(((ax)/.026)**4+((y-my+.001)/.0085)**4)); br*=1-ss(lips,.15,.5); br*=1-.65*F_(0.0,my-.013,.006,.004); br*=ss(z,.0,.05)*.9+.1; br=beard(R,E) if KIT=='sniper' else br
+    hair=ss(n3(np.column_stack([x,y*.45,z]),2000,31),.50,.80)*.6+ss(n3(np.column_stack([x,y*.5,z]),1300,32),.5,.8)*.4; st=(KIT!='sniper')*br*((.27+.46*hair) if not dark else (.17+.34*hair))*(.75+.5*(mot-.3))*(.95 if not dark else .8); c=c*(1-st[:,None])+np.array([.050,.038,.030] if not dark else [.012,.010,.009])*st[:,None]
+    if KIT=='sniper': jit=R+np.stack([fb(R,420,71,2)-.5,fb(R,420,72,2)-.5,R[:,2]*0],1)*.010; st=np.clip(beard(jit,E)*1.15,0,1)**1.2*(.60+.34*hair); c=c*(1-st[:,None])+np.array([.030,.026,.024])*st[:,None] # his beard has hairs of its own (veil.py); this is the skin under them
     # brows: drawn from the CC0 brow picture, laid on the skin
-    G,gf,gu,_,_=garment('eyebrows/eyebrow0'+('01'),V); G=fit(G,K,Y0); Gt,Gu=tris(gf,True); bt=Tree(G,Gt); Nr=nrm((vnormals(R1,T1)[T1[t]]*w[...,None]).sum(1)); nb=np.zeros(len(t))
-    b1,_,u1=bt.cast(R-Nr*.003,Nr,.016); ok=b1>=0; bb=np.stack([1-u1.sum(1),u1[:,0],u1[:,1]],1)[...,None]; im=tex('eyebrows_eyebrow0'+('01')+'.png','RGBA'); s_=samp(im,(gu[Gu[np.maximum(b1,0)]]*bb).sum(1)); nb=np.clip(np.where(ok,s_[:,3],0)*(1.0 if KIT=='marine' else 1.5),0,.93); bc=np.array([.045,.032,.022]) if not dark else np.array([.010,.008,.007]); c=c*(1-nb[:,None])+bc*(.7+.6*fine[:,None])*nb[:,None]; print('brow texels',(nb>.3).sum())
+    G,gf,gu,_,_=garment('eyebrows/eyebrow0'+BROW,V); G=fit(G,K,Y0); Gt,Gu=tris(gf,True); bt=Tree(G,Gt); Nr=nrm((vnormals(R1,T1)[T1[t]]*w[...,None]).sum(1)); nb=np.zeros(len(t))
+    b1,_,u1=bt.cast(R-Nr*.003,Nr,.016); ok=b1>=0; bb=np.stack([1-u1.sum(1),u1[:,0],u1[:,1]],1)[...,None]; im=tex('eyebrows_eyebrow0'+BROW+'.png','RGBA'); s_=samp(im,(gu[Gu[np.maximum(b1,0)]]*bb).sum(1)); nb=np.clip(np.where(ok,s_[:,3],0)*{'marine':1.0,'sniper':1.15}.get(KIT,1.5),0,.93); bc=np.array([.045,.032,.022]) if not dark else np.array([.010,.008,.007]); c=c*(1-nb[:,None])+bc*(.7+.6*fine[:,None])*nb[:,None]; print('brow texels',(nb>.3).sum())
     # shaven sides, lids, lips, dirt and sweat
-    hl=ss(y,1.735,1.765)*0+ss(z,.055,.03)*ss(y,1.655,1.68)*(ax>.060); sk=hl*.82*(.55+.45*hair); c=c*(1-sk[:,None])+np.array([.05,.04,.03])*sk[:,None]*(.4 if dark else 1)
+    hl=ss(y,1.735,1.765)*0+ss(z,.055,.03)*ss(y,1.655,1.68)*(ax>.060); sk=hl*(KIT!='sniper')*.82*(.55+.45*hair); c=c*(1-sk[:,None])+np.array([.05,.04,.03])*sk[:,None]*(.4 if dark else 1)
+    if KIT=='sniper':
+        sk=scalp(R)*(.80+.15*hair); c=c*(1-sk[:,None])+np.array([.030,.026,.024])*sk[:,None]
+        # what is left of yesterday's face paint, rubbed in by hand: cheekbones, nose, forehead and under the jaw
+        sl=(y-E[1])+.55*(ax-.045); g1=np.exp(-((sl+.030)/.011)**2)*ss(ax,.022,.040); g2=np.exp(-((sl-.052)/.012)**2)*ss(x,-.045,.0); g3=F_(0,ny+.018,.010,.010)*.8; wv=fb(R,55,71,3); a_=np.clip((g1+g2+g3)*ss(wv,.34,.60),0,1)*.50*(1-ss(el,1.5,1.0)); pc=np.where((x+.02*np.sin(y*60)>.0)[:,None],srgb((.25,.28,.17)),srgb((.24,.19,.13))); c=c*(1-a_[:,None])+pc*a_[:,None]
     c=c*(1-.30*lips[:,None]*np.array([.1,.45,.35])*(1 if not dark else .6)); lid=ss(el,1.25,.9)*.28; c=c*(1-lid[:,None]*np.array([.25,.42,.40]))
     dirt=ss(fb(q,26,41,4),.50,.72)*.24+F_(.05,ny-.012,.018,.012)*ss(mot,.4,.6)*.20+ss(y,1.60,1.52)*.14; dirt*=(1-ss(el,1.9,1.1)); dc=srgb((.40,.31,.22)) if not dark else srgb((.42,.34,.26)); c=c*(1-dirt[:,None])+dc*dirt[:,None]
     def bmp(Q): return -.00013*ss(n3(Q,1000,51),.35,.05)-.00006*ss(n3(Q,1700,52),.4,.05)+.00011*fb(Q,300,53,2)

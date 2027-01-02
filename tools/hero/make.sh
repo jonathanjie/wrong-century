@@ -1,5 +1,5 @@
 #!/bin/sh
-# make.sh <marine|gunner> [cloth] : builds the title-screen man into assets/. HERO_SRC is the folder with the downloads named in the README.
+# make.sh <marine|gunner|sniper> [cloth] : builds the title-screen man into assets/. HERO_SRC is the folder with the downloads named in the README.
 # With "cloth" (and the first time) the garments are draped again, which takes a few minutes. Work files stay in this folder.
 set -e; cd "$(dirname "$0")"; K=$1
 [ -f rast.so ] || { gcc -O3 -march=native -shared -fPIC rast.c -o rast.so -lm; gcc -O3 -march=native -shared -fPIC bvh.c -o bvh.so -lm -lpthread; }

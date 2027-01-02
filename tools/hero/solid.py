@@ -51,5 +51,5 @@ def soft(w,h,d,r=.012,bulge=.006,nu=9,nv=11,edge=.007,taper=0):
     da=w/2-np.abs(X);db=h/2-np.abs(Y); F=np.stack([X,Y,Z,np.minimum(da,db),np.where(da<db,Y,X),2+0*X],-1); ring=[(i,0) for i in range(nu)]+[(nu-1,j) for j in range(1,nv)]+[(i,nv-1) for i in range(nu-2,-1,-1)]+[(0,j) for j in range(nv-2,0,-1)]; R0=np.array([F[i,j] for i,j in ring]); c=R0.mean(0)
     R1=R0.copy();R1[:,:2]=R0[:,:2]*1.0;R1[:,2]=d*.55;R1[:,3]=.02;R1[:,:2]+=nrm(R0[:,:2])*.0025;R2=R1.copy();R2[:,2]=0;R2[:,:2]=R0[:,:2]; return merge(grid(F),(lambda g:(g[0],g[1][:,::-1]))(grid(np.stack([R0,R1,R2]),cv=True)))
 class Kit:
-    def __init__(s): s.p=[]
+    def __init__(s): s.p=[]; s.veil=[]
     def add(s,name,m,mat,bone='chest',**k): s.p.append(dict(name=name,V=np.asarray(m[0],float)[:,:3],E=np.asarray(m[0],float)[:,3:6] if np.shape(m[0])[1]>=6 else None,T=np.asarray(m[1],int),mat=mat,bone=bone,**k)); return s.p[-1]

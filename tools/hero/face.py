@@ -1,6 +1,6 @@
 # the man: face and build, chosen from MakeHuman's CC0 morph targets
 from mh import *
-import sys; WHO='gunner' if 'gunner' in sys.argv else 'marine'
+import sys; WHO=next((k for k in('gunner','sniper') if k in sys.argv),'marine')
 BODY={'macrodetails/caucasian-male-young':.83,'macrodetails/caucasian-male-old':.17,'macrodetails/universal-male-young-maxmuscle-averageweight':.62,'macrodetails/universal-male-young-averagemuscle-averageweight':.38}
 FACE={'head/head-square':.1,'head/head-rectangular':.1,'head/head-oval':.1,'chin/chin-width-max':.14,'chin/chin-bones-out':.34,'chin/chin-triangle':.2,'chin/chin-prominent-more':.25,'chin/chin-height-max':.1,'chin/chin-cleft-in':.35,'head/head-scale-horiz-less':.22,
  'eyebrows/eyebrows-trans-vert-less':.12,'eyebrows/eyebrows-trans-depth-more':.25,'eyebrows/eyebrows-angle-up':.1,'forehead/forehead-nubian-more':.1,'cheek/*cheek-bones-out':.22,'cheek/*cheek-volume-inflate':.18,
@@ -13,6 +13,12 @@ if WHO=='gunner': # the machine gunner is another man: broader, darker, a little
     FACE={'head/head-square':.35,'head/head-oval':.1,'chin/chin-width-max':.25,'chin/chin-bones-out':.25,'chin/chin-prominent-more':.1,'chin/chin-height-max':.1,'head/head-scale-horiz-less':.12,'eyebrows/eyebrows-trans-vert-less':.15,'eyebrows/eyebrows-trans-depth-more':.3,'cheek/*cheek-bones-out':.3,'cheek/*cheek-volume-inflate':.12,
      'nose/nose-width1-min':.1,'nose/nose-scale-horiz-decr':.25,'nose/nose-scale-vert-decr':.15,'eyes/*eye-height2-max':.14,'eyes/*eye-height1-max':.06,'eyes/*eye-eyefold-down':.12,'eyes/*eye-bag-out':.10,'eyes/*eye-size-big':.2,'mouth/mouth-laugh-lines-in':.35,'mouth/mouth-upperlip-volume-deflate':.25,'mouth/mouth-lowerlip-volume-deflate':.25,'neck/neck-scale-horiz-more':.4,'neck/neck-scale-depth-more':.3,
      'expression/units/caucasian/mouth-compression':.25,'expression/units/caucasian/eyebrows-left-down':.12,'expression/units/caucasian/eyebrows-right-down':.10,'asym/asym-nose-1-l':.2,'asym/asym-jaw-2-r':.3,'asym/asym-eye-3-r':.25,'asym/asym-brown-1-l':.25}
+if WHO=='sniper': # the sniper: leaner and older than both, a long weathered face with high cheekbones and narrow eyes
+    BODY={'macrodetails/asian-male-young':.42,'macrodetails/asian-male-old':.30,'macrodetails/caucasian-male-old':.14,'macrodetails/caucasian-male-young':.14,'macrodetails/universal-male-young-averagemuscle-averageweight':.62,'macrodetails/universal-male-young-maxmuscle-averageweight':.16,'macrodetails/universal-male-young-averagemuscle-minweight':.22}
+    FACE={'head/head-rectangular':.25,'head/head-diamond':.25,'head/head-skinny':.25,'head/head-scale-horiz-less':.20,'head/head-scale-vert-more':.10,'chin/chin-width-max':.10,'chin/chin-bones-out':.20,'chin/chin-height-max':.20,'chin/chin-prominent-more':.20,'cheek/*cheek-bones-out':.45,'cheek/*cheek-inner-deflate':.25,'cheek/*cheek-volume-deflate':.25,
+     'eyebrows/eyebrows-trans-depth-more':.30,'eyebrows/eyebrows-trans-vert-less':.15,'eyebrows/eyebrows-angle-up':.15,'nose/nose-hump-morehump':.30,'nose/nose-width1-min':.15,'nose/nose-scale-horiz-decr':.15,'nose/nose-scale-depth-incr':.20,'nose/nose-point-down':.10,
+     'eyes/*eye-height2-max':.06,'eyes/*eye-bag-out':.20,'eyes/*eye-eyefold-down':.15,'eyes/*eye-size-big':.16,'eyes/*eye-corner2-up':.12,'mouth/mouth-laugh-lines-in':.55,'mouth/mouth-scale-horiz-incr':.05,'mouth/mouth-angles-down':.10,'mouth/mouth-upperlip-volume-deflate':.15,'neck/neck-scale-horiz-more':.20,'neck/neck-scale-depth-more':.15,
+     'expression/units/caucasian/mouth-compression':.22,'expression/units/caucasian/eyebrows-left-down':.14,'expression/units/caucasian/eyebrows-right-down':.14,'asym/asym-nose-2-r':.3,'asym/asym-jaw-1-l':.3,'asym/asym-eye-4-l':.25,'asym/asym-brown-2-r':.3}
 def man(face=FACE):
     V=shape({**BODY,**face}); i=np.unique([x[0] for f in F['body'] for x in f]); k=1.83/np.ptp(V[i,1]); y=V[i,1].min(); return V,k,y
 def fit(P,k,y): P=P*k; P[:,1]-=y*k; return P

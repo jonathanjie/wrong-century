@@ -6,7 +6,8 @@ def meshes(body=True):
     o=[]; h=pickle.load(open(f'head_{KIT}.pkl','rb'))['head']
     if body:
         import os
-        for q in pickle.load(open(f'lo_{KIT}.pkl','rb')): o.append((q['V'],q['T'],q['U'],0))
+        for q in pickle.load(open(f'lo_{KIT}.pkl','rb')):
+            if q['name']!='sample': o.append((q['V'],q['T'],q['U'],0))
     o.append((h['V'],h['T'],h['U'],1)); [o.append((e['V'],e['T'],e['U'],1)) for e in h['eyes']]; o.append((h['lash']['V'],h['lash']['T'],h['lash']['U'],1)); return o
 def gbuf(ms,tx,eye,tgt,fov,W,H,full=0):
     VV=[];NN=[];UU=[];TU=[];TV=[];MM=[];

@@ -4,8 +4,9 @@ import bpy,numpy as np
 SRC=os.environ['HERO_SRC'] # where the downloads are
 from view import *; from ray import Tree
 from solid import merge
+LOOSE=lambda q:'st' in q # strips, threads and hairs: they take their colour from the painted samples
 WHOLE={'front','back','cummer','belt','shoulder'} # they lie behind open webbing: a face missing there is a hole to look through
-BUD=dict(back=1100,front=1100,cummer=700,shirt=9000,pants=8000,glove=7500,m4=99999,helmet=3000)
+BUD=dict(back=1100,front=1100,cummer=700,shirt=9000,pants=8000,glove=7500,m4=99999,helmet=3000,hat=2200,brim=2800,scarf=1200,r_body_metal=4800,r_body_metal2=2700,r_body_pad=900,r_body_chassis=1184,r_body_chassis2=500,r_legs_metal=700,can=800,mat=1800,**(dict(eyelet=26) if KIT=='sniper' else {}))
 def visible(parts,res=(700,1100)):
     "how often each triangle is seen: from all round, and from where the title camera goes"
     V=np.concatenate([q['V'] for q in parts]); o=0;Ts=[]
@@ -33,11 +34,20 @@ def stage_lo():
         for _ in range(3): m=seen[T].any(1); seen[T[m].ravel()]=1 # and a margin round what is seen
         if q['name'] in WHOLE: m[:]=True
         ar=np.linalg.norm(np.cross(q['V'][T[:,1]]-q['V'][T[:,0]],q['V'][T[:,2]]-q['V'][T[:,0]]),axis=1); m&=ar>1e-12
+        if q['name']=='sample': m[:]=True
         if m.sum()<4: continue
         q=dict(q); q['hV'],q['hT'],q['hU'],q['hE']=q['V'],q['T'],q.get('uv'),q.get('E'); keep=m.sum(); big=np.linalg.norm(np.ptp(q['V'],axis=0)); area=ar[m].sum()/2; fs=(f[m]>0).mean()
-        b=BUD.get(q['name'],min(keep,max(24,int(keep*(.5 if fs>.2 else .34))))) ; b=min(b,keep); v,t,u=dec(q['V'],T[m],None if q.get('uv') is None else q['uv'][m],b); q.update(V=v,T=t,uv=u,front=float(fs),area=area); tot+=len(t); out.append(q)
+        if LOOSE(q): q.update(T=T[m],front=float(fs),area=area); tot+=m.sum(); out.append(q); continue
+        b=len(T) if q['name']=='sample' else BUD.get(q['name'],min(keep,max(24,int(keep*(.5 if fs>.2 else .34))))) ; b=min(b,keep); v,t,u=dec(q['V'],T[m],None if q.get('uv') is None else q['uv'][m],b); q.update(V=v,T=t,uv=u,front=float(fs),area=area); tot+=len(t); out.append(q)
     print('parts',len(ps),'->',len(out),'tris',sum(len(q['T']) for q in ps),'->',tot,time.time()-t0)
-    import collections; c=collections.Counter(); [c.update({q['name']:len(q['T'])}) for q in out]; print(c.most_common(60)); unwrap(out); pickle.dump(out,open(f'lo_{KIT}.pkl','wb')); print('done',time.time()-t0)
+    import collections; c=collections.Counter(); [c.update({q['name']:len(q['T'])}) for q in out]; print(c.most_common(60)); unwrap([q for q in out if not LOOSE(q)]); dress(out); pickle.dump(out,open(f'lo_{KIT}.pkl','wb')); print('done',time.time()-t0)
+def dress(ps):
+    "every loose piece is laid on its sample on the finished sheet"
+    A={}
+    for q in ps:
+        if q['name']=='sample': v=q['V'][q['T']].reshape(-1,3); lo,hi=q['V'].min(0),q['V'].max(0); s=(v-lo)/np.maximum(hi-lo,1e-9); A[q['sid']]=np.linalg.lstsq(np.column_stack([s[:,0],1-s[:,1],np.ones(len(s))]),q['U'].reshape(-1,2),rcond=None)[0]
+    for q in ps:
+        if LOOSE(q): st=np.clip(q['st'],.03,.97); M=np.array([A[i] for i in range(len(A))])[q['tm']]; q['U']=np.einsum('ni,nij->nj',np.column_stack([st,np.ones(len(st))]),M)[q['T']]
 def unwrap(ps):
     "one sheet for all: garments keep their own cut, the rest is unwrapped by angle; what is only seen from behind gets half the room"
     bpy.ops.wm.read_factory_settings(use_empty=True); obs=[]
@@ -52,7 +62,7 @@ def unwrap(ps):
         me=q['ob'].data; u=np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',u); u=u.reshape(-1,3,2); V,T=q['V'],q['T']; isl=islands(T,u); a3=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1)/2; e1,e2=u[:,1]-u[:,0],u[:,2]-u[:,0]; a2=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0])/2; k=np.ones(len(T))
         for i in np.unique(isl): m=isl==i; k[m]=np.sqrt(a3[m].sum()/max(a2[m].sum(),1e-12))
         w=1.0 if q['front']>.25 else .8 if q['front']>.06 else .5
-        if q['name'] in('m4','launcher','tube','grip','optic','glove') or q['name'].startswith('mg_'): w*=1.25
+        if q['name'] in('m4','launcher','tube','grip','optic','glove') or q['name'].startswith(('mg_','r_')) or q['name']=='sample': w*=1.25
         if q['mat'] in('camo',) and q['name'] in('shirt','pants'): w*=1.0
         q['k']=w; u=u*k[:,None,None]*w; me.uv_layers[0].data.foreach_set('uv',u.ravel())
     for o in bpy.data.objects: o.select_set(True)
@@ -82,7 +92,7 @@ srgb=lambda c:np.array(c,float)**2.2
 MAT=dict(cordura=((.41,.34,.24),.88,0,(.60,.53,.42),.35,1),web=((.43,.36,.255),.82,0,(.62,.55,.43),.4,2),coyote=((.40,.33,.235),.88,0,(.58,.5,.4),.35,1),velcro=((.37,.35,.26),.96,0,(.45,.43,.34),.2,3),loopgrey=((.52,.51,.47),.9,0,(.6,.6,.55),.2,3),
  polymer=((.135,.13,.118),.72,0,(.30,.29,.26),.5,4),gunpoly=((.085,.085,.087),.62,0,(.19,.19,.19),.5,4),gunmetal=((.105,.107,.112),.43,.75,(.42,.42,.43),.55,5),gunsteel=((.16,.163,.17),.36,.9,(.5,.5,.5),.5,5),metal=((.12,.12,.12),.45,.6,(.4,.4,.4),.5,5),steel=((.33,.32,.30),.42,.9,(.55,.55,.55),.5,5),tan=((.52,.43,.31),.6,0,(.35,.3,.22),.45,4),
  rubber=((.085,.085,.085),.78,0,(.16,.16,.16),.3,4),black=((.09,.09,.09),.85,0,(.2,.2,.2),.3,1),foam=((.05,.05,.05),1,0,(.08,.08,.08),.1,3),cup=((.26,.255,.185),.6,0,(.45,.43,.34),.5,4),magazine=((.20,.205,.215),.48,.55,(.46,.46,.46),.6,5),hose=((.27,.27,.2),.55,0,(.35,.34,.27),.3,0),
- boot=((.47,.375,.255),.9,0,(.60,.51,.38),.5,6),sole=((.27,.215,.155),.85,0,(.4,.34,.26),.4,4),lace=((.45,.37,.25),.9,0,(.5,.42,.3),.2,0),glove=((.135,.130,.118),.84,0,(.25,.235,.205),.45,6),lens=((.30,.05,.02),.05,.3,(.3,.05,.02),0,0),brass=((.70,.50,.22),.32,1,(.8,.62,.35),.3,0),copper=((.62,.34,.19),.35,1,(.7,.45,.3),.3,0),camo=(None,.92,0,(.62,.58,.47),.22,1),cover=(None,.93,0,(.62,.58,.47),.25,1),m4=(None,.5,.8,(.40,.40,.41),.5,5))
+ boot=((.47,.375,.255),.9,0,(.60,.51,.38),.5,6),sole=((.27,.215,.155),.85,0,(.4,.34,.26),.4,4),lace=((.45,.37,.25),.9,0,(.5,.42,.3),.2,0),glove=((.135,.130,.118),.84,0,(.25,.235,.205),.45,6),lens=((.30,.05,.02),.05,.3,(.3,.05,.02),0,0),brass=((.70,.50,.22),.32,1,(.8,.62,.35),.3,0),copper=((.62,.34,.19),.35,1,(.7,.45,.3),.3,0),jute=(None,.96,0,(.6,.55,.42),.0,7),scrim=((.345,.33,.215),.95,0,(.52,.48,.36),.25,7),hair=(None,.9,0,(.2,.2,.2),.0,0),foammat=((.235,.25,.185),.9,0,(.42,.43,.33),.35,4),chassis=((.43,.375,.275),.58,0,(.22,.20,.17),.5,4),chassis2=((.345,.30,.225),.66,0,(.24,.22,.18),.4,4),boltsteel=((.50,.51,.52),.30,.95,(.66,.66,.66),.4,5),glass=((.045,.075,.095),.06,.5,(.05,.08,.1),0,0),camo=(None,.92,0,(.62,.58,.47),.22,1),cover=(None,.93,0,(.62,.58,.47),.25,1),m4=(None,.5,.8,(.40,.40,.41),.5,5))
 def bump(kind,q,uvm,E,nm):
     "height in metres of the small relief; q: place on the piece, uvm: cloth coordinates, E: stitch data"
     h=0*q[:,0]
@@ -91,8 +101,9 @@ def bump(kind,q,uvm,E,nm):
     if kind==3: h=h+.0009*n3(q,330,2)+.0004*n3(q,700,9)
     if kind==4: h=h+.00010*n3(q,700,2)+.00018*fb(q,60,4,2)
     if kind==5: h=h+.00004*n3(q,500,2)
+    if kind==7 and uvm is not None: h=h+.00010*np.sin(uvm[:,0]*2*np.pi/.0032)*np.sin(uvm[:,1]*2*np.pi/.0040)+.00022*fb(q,260,4,2)
     if kind==6: h=h+.00028*fb(q,70,3,3)+.0002*n3(q,350,5)
-    if uvm is not None and nm in('shirt','pants','pocket','pocketflap','helmet','collar'): g=lambda x:np.maximum(0,np.cos(x*2*np.pi/.0075))**24; h=h+.00022*np.maximum(g(uvm[:,0]),g(uvm[:,1]))+.0011*fb(q,42,8,3)
+    if uvm is not None and nm in('shirt','pants','pocket','pocketflap','helmet','collar','hat','brim','scarf'): g=lambda x:np.maximum(0,np.cos(x*2*np.pi/.0075))**24; h=h+.00022*np.maximum(g(uvm[:,0]),g(uvm[:,1]))+.0011*fb(q,42,8,3)
     if E is not None:
         k=E[:,2]>1.5; a=np.abs(E[:,0]-.0042); st=np.exp(-(a/.0008)**2)*(.35+.65*(np.sin(E[:,1]*2*np.pi/.0042)>-.3)); h=h+k*(-.0010*np.exp(-(a/.0019)**2)+.0011*st)
         w=(E[:,2]>.5)&(E[:,2]<1.5); a=np.abs(E[:,0]-.0028); h=h+w*(-.0003*np.exp(-(a/.0009)**2))
@@ -118,11 +129,11 @@ def grads(V,T,U):
     "surface gradient of u and v per triangle, as three.js builds its tangent frame"
     e1=V[T[:,1]]-V[T[:,0]];e2=V[T[:,2]]-V[T[:,0]];n=np.cross(e1,e2);A=np.maximum((n*n).sum(1),1e-20)[:,None]; d1=U[:,1]-U[:,0];d2=U[:,2]-U[:,0]; a=np.cross(e2,n)/A; b=np.cross(n,e1)/A; return a*d1[:,0:1]+b*d2[:,0:1],a*d1[:,1:2]+b*d2[:,1:2]
 def stage_paint(S):
-    import camo as CM; from PIL import Image; t0=time.time(); ps=pickle.load(open(f'lo_{KIT}.pkl','rb')); head=pickle.load(open(f'head_{KIT}.pkl','rb')) if os.path.exists(f'head_{KIT}.pkl') else None
+    import camo as CM; from PIL import Image; t0=time.time(); every=pickle.load(open(f'lo_{KIT}.pkl','rb')); ps=[q for q in every if not LOOSE(q)]; head=pickle.load(open(f'head_{KIT}.pkl','rb')) if os.path.exists(f'head_{KIT}.pkl') else None
     man=pickle.load(open(f'man_{KIT}.pkl','rb'))['pose']; HP,HR=man['P']['head'],man['R']['head']; I,O=texels(ps,S); ti=np.where(I>=0)[0]; tr=I[ti]; ca,cb=O[ti,0],O[ti,1]; w=np.stack([ca,cb,1-ca-cb],1); w=np.clip(w,0,1);w/=w.sum(1,keepdims=True); cnt=np.cumsum([0]+[len(q['T']) for q in ps]); pi=np.searchsorted(cnt,tr,'right')-1; M=len(ti); print('texels',M/S/S)
     P=np.zeros((M,3));N=np.zeros((M,3));Nl=np.zeros((M,3));C=np.zeros(M);col=np.zeros((M,3));rough=np.zeros(M);met=np.zeros(M);H=np.zeros((M,3));Tu=np.zeros((M,3));Tv=np.zeros((M,3)); rub=np.zeros((M,3)); rk=np.zeros(M); cloth=np.zeros(M,bool)
     HV=[];HT=[];o=0
-    for q in ps: HV.append(q['hV']);HT.append(q['hT']+o);o+=len(q['hV'])
+    for q in every: HV.append(q['hV']);HT.append(q['hT']+o);o+=len(q['hV'])
     if head is not None: HV.append(head['V']);HT.append(head['T']+o)
     world=Tree(np.concatenate(HV),np.concatenate(HT)); order=np.argsort(pi,kind='stable'); bd=np.searchsorted(pi[order],np.arange(len(ps)+1)); tile=CM.tile(); m4t=None
     for i,q in enumerate(ps):
@@ -139,9 +150,9 @@ def stage_paint(S):
         if q.get('hE') is not None: E=(q['hE'][hT[hit]]*bw).sum(1); E[miss]=[1,0,0]
         gu,gv=grads(V,T,q['U']); gu,gv=gu[t],gv[t]; sc=np.maximum(np.linalg.norm(gu,axis=1),np.linalg.norm(gv,axis=1))[:,None]; Tu[ix]=gu/sc;Tv[ix]=gv/sc
         mt=MAT[q['mat']]; nm=q['name']; uvm=None; Q=ph
-        if q['hU'] is not None and q['mat']=='camo':
+        if q['hU'] is not None and q['mat'] in(('camo','cover','jute','hair','scrim') if KIT=='sniper' else('camo',)):
             hu=q['hU']; s=np.sqrt(np.linalg.norm(np.cross(hV[hT[:,1]]-hV[hT[:,0]],hV[hT[:,2]]-hV[hT[:,0]]),axis=1).sum()/max(1e-9,np.abs((hu[:,1]-hu[:,0])[:,0]*(hu[:,2]-hu[:,0])[:,1]-(hu[:,1]-hu[:,0])[:,1]*(hu[:,2]-hu[:,0])[:,0]).sum())); uvm=(hu[hit]*bw).sum(1)*s; uvm[miss]=0
-        elif q.get('proj'): a_,b_,c_,m_=q['proj']; d=ph-m_; uvm=np.stack([d@c_,d@b_],1)+[.31 if 'flap' in nm else .07,.5]
+        elif q.get('proj'): a_,b_,c_,m_=q['proj']; d=ph-m_; uvm=np.stack([d@c_,d@b_],1)+[.31 if 'flap' in nm else .52 if nm=='kneepatch' else .07,.5]
         elif nm=='helmet': d=(ph-head['rest']['P'])@head['rest']['R']-[0,.075,.0] if 0 else (ph-HP)@HR-[0,.06,.01]; r_=np.linalg.norm(d,axis=1); th=np.arccos(np.clip(d[:,1]/r_,-1,1)); fi=np.arctan2(d[:,0],d[:,2]); uvm=np.stack([np.sin(fi),np.cos(fi)],1)*(th*.135)[:,None]+[2,.9]
         # relief: the same formula a hair's breadth further along u and v, so it never breaks at a cut
         nh0=nh; k=mt[5]; x=nrm(np.cross(nh,np.where(np.abs(nh[:,1:2])<.9,[[0,1,0]],[[1,0,0]]))); y=np.cross(nh,x); e=.0006
@@ -158,6 +169,7 @@ def stage_paint(S):
         nh=nrm(nh-x*np.clip((hx-h0)/e,-1.2,1.2)[:,None]-y*np.clip((hy-h0)/e,-1.2,1.2)[:,None]); P[ix]=ph+nh0*.0004;N[ix]=nh;Nl[ix]=nl;C[ix]=ch;H[ix]=nh0
         # colour
         if mt[0] is not None: cl=np.broadcast_to(srgb(mt[0]),(len(ix),3)).copy()
+        elif 'tint' in q: cl=np.broadcast_to(q['tint'],(len(ix),3))*((.72+.56*fb(ph*[1,.16,1],420,i,2))*(.86+.28*n3(ph,75,i)))[:,None]; cl=cl*(1+.05*np.sin(uvm[:,0]*2*np.pi/.0026)*(q['mat']=='jute'))[:,None]
         elif q['mat'] in('camo','cover'):
             u=(uvm/.0036); n_=len(tile); j=np.floor(u).astype(int)%n_; cl=srgb(CM.COL[tile[j[:,1],j[:,0]]]); cl*=(.92+.16*((np.floor(uvm[:,0]/.0011)+np.floor(uvm[:,1]/.0011))%2))[:,None] if S>=4096 else 1
         else:
@@ -179,7 +191,7 @@ def stage_paint(S):
     ed=ss(C+.10*(n2-.5),.055,.17)*rk*ss(n2,.30,.62); col=col*(1-ed[:,None])+rub*ed[:,None]; met=np.clip(met+ed*.1*(met>.3),0,1); rough=rough-ed*.08*(met>.3)
     col*=(.86+.30*n1)[:,None]*(.93+.14*n2)[:,None]; fade=np.where(cloth,ss(A1,.45,.95)*.10,0)[:,None]; g=(col@[.3,.59,.11])[:,None]; col=col*(1-fade)+(g*1.25*np.array([1.06,1.0,.88]))*fade
     grime=ss(1-A2,.25,.85)*.5*np.where(cloth,1,.55); col*=(1-grime*.55)[:,None]
-    dust=srgb((.60,.52,.40)); low=ss(P[:,1],.55,.02); up=np.clip(H[:,1],0,1); dk=np.clip(.05+.15*up*ss(n1,.35,.7)+low*(.28+.35*ss(n1,.3,.65))+.16*ss(1-A2,.15,.6)*ss(n2,.4,.65),0,.72)*np.where(met>.4,.45,1)*np.where(cloth,1,.75); spl=ss(n3_*.6+n2*.4,.60,.68)*ss(P[:,1],.9,.1)*.35; dk=np.clip(dk+spl,0,.78); lens=np.array([ps[j]['mat']=='lens' for j in range(len(ps))])[pi]; dk=np.where(lens,.04,dk); gl=np.array([ps[j]['mat']=='glove' for j in range(len(ps))])[pi]; dk=np.where(gl,dk*.45,dk)
+    dust=srgb((.60,.52,.40)); low=ss(P[:,1],.55,.02); up=np.clip(H[:,1],0,1); dk=np.clip(.05+.15*up*ss(n1,.35,.7)+low*(.28+.35*ss(n1,.3,.65))+.16*ss(1-A2,.15,.6)*ss(n2,.4,.65),0,.72)*np.where(met>.4,.45,1)*np.where(cloth,1,.75); spl=ss(n3_*.6+n2*.4,.60,.68)*ss(P[:,1],.9,.1)*.35; dk=np.clip(dk+spl,0,.78); lens=np.array([ps[j]['mat'] in('lens','glass','hair') for j in range(len(ps))])[pi]; dk=np.where(lens,.04,dk); gl=np.array([ps[j]['mat']=='glove' for j in range(len(ps))])[pi]; dk=np.where(gl,dk*.45,dk)
     col=col*(1-dk[:,None])+dust*dk[:,None]; rough=np.clip(rough+(.97-rough)*dk*.8+(n2-.5)*.14,.05,1); met=met*(1-dk*.9); col*=(1+.0*n3_)[:,None]
     ao=np.clip(.12+.88*A1**.85,0,1)*(.45+.55*A2); ao=np.clip(ao,0,1)
     # normals into the frame three.js will rebuild

@@ -66,6 +66,15 @@ def gunner():
     p.hand('R',w((-.008,-.088,-.118)),w.d((.1,-.38,.92)),w.d((1,.05,.2)),(-1.174,-0.886,-1.269),[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
     p.hand('L',w((.004,-.053,.30)),w.d((-.72,.0,.69)),w.d((.12,1,0)),(0.394,-1.693,-0.177),[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
     return p,[(HV,HT,(.18,.18,.19))]
+def sniper():
+    "weight on his right leg, the long rifle low across him: butt under the right forearm, muzzle down and to his left"
+    p=Pose(); p.loc.update({'root':ry(D(-7)),'spine05':rz(D(2))@ry(D(2)),'spine03':rx(D(2))@rz(D(-1.5)),'spine02':rx(D(3))@ry(D(2)),'spine01':rx(D(2)),'neck01':rx(D(1))@ry(D(3)),'neck02':ry(D(5)),'head':rx(D(2))@ry(D(7))@rz(D(-3)),**CLAV}); p.off['root']=np.array([-.03,-.016,.0]); p.solve()
+    legs(p,'LR',[(.185,.078,.12),(-.115,.078,-.06)],[30,-12],{'L':(.45,0,1),'R':(-.25,0,1)})
+    w=Weapon(*GUNAT); p.w=w; from gun import rifle; from solid import merge; HV,HT=merge(*[(w(v),t) for (q,_),(v,t) in rifle().items() if q!='can']); h=bvh(HV,HT)
+    p.hand('R',w(RAT[0]),w.d(RAT[1]),w.d(RAT[2]),POLE[0],[((0,0),(38,30,25)),((0,0),(4,10,10)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    p.hand('L',w(LAT[0]),w.d(LAT[1]),w.d(LAT[2]),POLE[1],[((0,0),(0,18,14)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None)),((0,0),(None,None,None))],hold=h)
+    return p,[(HV,HT,(.18,.18,.19))]
+RAT=((-.008,-.066,-.114),(.075,.13,.93),(1,.05,.2)); LAT=((.030,-.026,.217),(-.46,-.233,.744),(-.9,-.04,.164)); GUNAT=((-.4124,1.3048,.0802),(.7186,-.5034,.48),(-.2906,1,.2521),(0,-.06,-.49)); POLE=((-1.074,-1.506,-1.515),(.724,-2.167,-.291)); CLAV={'clavicle.R':ry(D(4.2)),'clavicle.L':ry(D(-10))}
 if __name__=='__main__':
     from view import *
     import sys; p,g=globals()[sys.argv[1]](); X=p.skin(B0,W0); m=[(X,BT,(.8,.62,.52))]+g

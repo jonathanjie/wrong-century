@@ -42,3 +42,22 @@ def mg():
     for x,y in((.030,.03),(.044,.031),(.057,.027),(.067,.018),(.073,.007),(.076,-.006),(.078,-.02)): BR.append(xf(lathe([(1e-4,.0585),(.0050,.0585),(.0060,.0595),(.0060,.0625),(.0052,.064),(.0060,.066),(.0057,.108),(.0038,.119),(.0036,.122)],12),t=(x,y,0))); TP.append(xf(lathe([(.0036,.121),(.0034,.129),(.0022,.136),(1e-4,.140)],12),t=(x,y,0))); [LK.append(xf(cyl(.0069,z-.004,z+.004,10),t=(x,y,0))) for z in(.07,.096)]
     bag=merge(cut([[.025,-.03],[.145,-.03],[.15,-.045],[.15,-.13],[.135,-.155],[.04,-.155],[.022,-.13],[.02,-.045]],.085,.082,.016)); lid=cut([[.03,-.024],[.14,-.024],[.145,-.05],[.025,-.05]],.092,.082,.008); tab=cut([[.075,-.05],[.095,-.05],[.095,-.085],[.075,-.085]],.01,.127,.002); hang=cut([[.03,-.02],[.14,-.02],[.14,-.034],[.03,-.034]],.02,.036,.003)
     return dict(metal=merge(*M,hang),steel=merge(*D_),polymer=merge(*P),brass=merge(*BR),link=merge(*LK),copper=merge(*TP),pouch=merge(bag,lid),webtab=tab)
+def rifle():
+    "the sniper's .338, piece by piece from the game's own file (rifle.js writes the list); the suppressor comes apart, he carries it in a pouch"
+    import json,subprocess,os; h=os.path.dirname(os.path.abspath(__file__)); L=json.loads(subprocess.check_output(['node',os.path.join(h,'rifle.js')])); O={}
+    from mh import rot,between
+    NAME={0x6e6048:'chassis',0x5a4e3a:'chassis2',0x232422:'pad',0x131312:'pad',0x1d1e1c:'pad',0x141513:'pad',0x8b9094:'steel',0x0a1418:'glass',0x0c171c:'glass',0x2a2d30:'metal2'}
+    for q in L:
+        col=q['col']; k=q['k']; t=q.get('at',(0,0,0))
+        if k=='cut':
+            p=np.array(q['p'],float); m=extr(p,q['w'],0,min(q['e'],q['w']*.45),3 if q['w']>.02 else 2); m=xf(m,t=t) # outline is [z,y]
+        elif k=='bone':
+            a,c=np.array(q['a'],float),np.array(q['c'],float); m=cyl(q['r0'],0,np.linalg.norm(c-a),18,min(.0012,q['r1']*.3),r2=q['r1']); m=xf(m,between(np.array([0,0,1.]),c-a),a)
+        else:
+            if k=='cyl': m=cyl(q['r0'],-q['h']/2,q['h']/2,max(14,int(q.get('n',20))),min(.0007,q['h']*.2,q['r1']*.3),axis='y',r2=q['r1'])
+            elif k=='box': m=box(q['w'],q['h'],q['d'],(0,0,0),min(q['w'],q['h'],q['d'])*.2,1)
+            elif k=='ball': r=q['r']; a=np.linspace(-np.pi/2,np.pi/2,11); m=lathe([(max(1e-5,r*np.cos(x)),r*np.sin(x)) for x in a],18)
+            else: a=np.arange(8)/8*2*np.pi; n=30; f=np.arange(n)/n*2*np.pi; P=np.stack([np.stack([np.cos(f)*(q['r']+q['t']*np.cos(x)),np.sin(f)*(q['r']+q['t']*np.cos(x)),np.full(n,q['t']*np.sin(x))],1) for x in a]); m=grid(P,cu=True,cv=True); m=(m[0],m[1][:,::-1])
+            s=np.array(q.get('s',(1,1,1)),float); m=(m[0][:,:3]*s,m[1]); R=rot([0,1,0],q['ry'])@rot([0,0,1],q['rz'])@rot([1,0,0],q['rx']); m=xf(m,R,t)
+        O.setdefault((q['part'],NAME.get(col,'metal')),[]).append(m)
+    return {k:merge(*v) for k,v in O.items()}

@@ -202,7 +202,7 @@ def boots(k):
         O=[];
         def sec(z,a,b,t,y0=.022): # a rounded section: flat below, arched above
             h=np.linspace(-np.pi/2-.9,np.pi/2+.9,21); m=(a+b)/2; w=(b-a)/2+.004; x=np.sin(h)*w*np.where(np.abs(h)>np.pi/2,1,1); y=np.where(np.abs(h)<=np.pi/2,np.cos(h),0)**.75*(t-y0-.018)+y0+.018; y=np.where(np.abs(h)>np.pi/2,y0+.018-(np.abs(h)-np.pi/2)/.9*.018,y); x=np.where(np.abs(h)>np.pi/2,np.sign(h)*w*(1-.06*(np.abs(h)-np.pi/2)),x); return np.stack([m+x,y,np.full(21,z)],1)
-        G=[sec(z,*W[i][:2],top[i]) for i,z in enumerate(zz)]; e0=G[0].copy(); e0=(e0-e0.mean(0))*[.55,.9,1]+e0.mean(0)-[0,0,.006]; e1=(G[-1]-G[-1].mean(0))*[.6,.75,1]+G[-1].mean(0)+[0,-.002,.008]; e2=(G[-1]-G[-1].mean(0))*[.05,.05,1]+G[-1].mean(0)+[0,-.004,.0105]; G=np.array([(e0-e0.mean(0))*[.05,.05,1]+e0.mean(0)-[0,0,.002],e0]+G+[e1,e2]); m=orient(grid(G),[0,.05,0]); k.add('upper',xf(m,R,c),'boot','skin',hi=1)
+        G=[sec(z,*W[i][:2],top[i]) for i,z in enumerate(zz)]; e0=G[0].copy(); e0=(e0-e0.mean(0))*[.55,.9,1]+e0.mean(0)-[0,0,.006]; e1=(G[-1]-G[-1].mean(0))*[.6,.75,1]+G[-1].mean(0)+[0,-.002,.008]; e2=(G[-1]-G[-1].mean(0))*[.05,.05,1]+G[-1].mean(0)+[0,-.004,.0105]; G=np.array([(e0-e0.mean(0))*[.05,.05,1]+e0.mean(0)-[0,0,.002],e0]+G+[e1,e2]); m=orient(grid(G,cv=True),[0,.05,0]); k.add('upper',xf(m,R,c),'boot','skin',hi=1)
         # sole with heel, welt and tread
         ol=np.concatenate([np.stack([W[:,1]+.0065,zz],1),[[ (W[-1,0]*.35+W[-1,1]*.65)+.002,zz[-1]+.016],[(W[-1,0]*.65+W[-1,1]*.35)-.002,zz[-1]+.016]],np.stack([W[::-1,0]-.0065,zz[::-1]],1),[[W[0,0]*.65+W[0,1]*.35,zz[0]-.016],[W[0,0]*.35+W[0,1]*.65,zz[0]-.016]]]);
         for _ in range(2): ol=(np.roll(ol,1,0)+2*ol+np.roll(ol,-1,0))/4
