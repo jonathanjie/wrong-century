@@ -161,7 +161,7 @@ ln=m_(LENS); jam=ln&body&(ax<.2)&(y>2.9); col[jam]=mix(np.tile(C('07090b'),(K,1)
 # cloth folds, straps, tyre scuffs
 cl=m_(CLOTH); H+=cl*(fbm(13,3,(1,.45,1),91)-.5)*.02; col=mix(col,C('4b4e36'),cl*.5*st(.5,.7,fbm(9,2,off=92))); tq=m_(RUBBER)&body; col=mix(col,C('6d6452'),.35*tq*st(.45,.75,mid))
 # the flat tops of wings and stabiliser take the boom's own tone, dull all over: pale and smooth they pass for panes of glass from behind
-bt=np.median(col[boom&top],0); flat=(stab|wingp)*st(.25,.6,ny); col=mix(col,bt*(.72+.38*fbm(4,3,off=77))[:,None]*np.clip(.55+.5*col.mean(1)/max(float(np.median(col[(stab|wingp)&top])),1e-3),.6,1.25)[:,None],.85*flat); rough=np.maximum(rough,.90*flat); metal*=1-.85*flat
+bt=np.median(col[boom&top],0).astype(np.float32); flat=(stab|wingp)*st(.25,.6,ny); col=mix(col,bt*np.float32((1.08,1,.82))*(.50+.30*fbm(4,3,off=77))[:,None]*np.clip(.55+.5*col.mean(1)/max(float(np.median(col[(stab|wingp)&top])),1e-3),.6,1.25)[:,None],.85*flat); rough=np.maximum(rough,.90*flat); metal*=1-.85*flat
 line=stab*st(.016,.010,abs(zs+.30)); col=mix(col,C('0b0b0a'),.85*line); H-=line*.002 # hinge of the moving part
 # ---- sheets
 col*=(.55+.45*np.clip(nook,0,1)**.8)[:,None]; rough=np.clip(rough,.05,1); metal=np.clip(metal,0,1); col=np.clip(col,0,1)
