@@ -150,7 +150,7 @@ function horse(b,c,cloth){
 const FR={legs:0xeee9dc,body:0x24407f,skirt:0x24407f,sl:.24,sleeve:0x24407f,cross:0xf2eee2,helm:'shako',hc:0x1b1d22,pack:0x7a4d2c,weapon:'musket'};
 // hp, spd, atk (chance to fell per strike), cd, r = body radius, h = height
 const UNITS = {
-  hoplite:{n:'Spartan hoplites',atk:.5,def:.68,s:{legs:SKIN,body:BRONZE,skirt:0xa3201f,cape:0xa3201f,helm:'corinth',hc:BRONZE,crest:0xb8221f,shield:'round',sc:0xb8221f,weapon:'spear'}},
+  hoplite:{n:'Spartan hoplites',atk:.5,def:.59,s:{legs:SKIN,body:BRONZE,skirt:0xa3201f,cape:0xa3201f,helm:'corinth',hc:BRONZE,crest:0xb8221f,shield:'round',sc:0xb8221f,weapon:'spear'}},
   persian:{n:'Persian infantry',atk:.3,def:.05,s:{legs:0xd9a441,body:0x6a3d8f,sleeve:0x6a3d8f,skirt:0x6a3d8f,belt:0xd9a441,helm:'cap',hc:0xe7d9b8,shield:'wicker',sc:0xb08a4e,boss:0x7b5a2b,weapon:'spear'}},
   immortal:{n:'Persian Immortals',atk:.42,def:.2,s:{legs:0x1f7a78,body:0xd7a82f,sleeve:0x1f7a78,skirt:0x1f7a78,belt:0x8d1f4a,helm:'cap',hc:0xf3e9d2,shield:'wicker',sc:0x8d1f4a,boss:0xd7a82f,weapon:'spear'}},
   parcher:{n:'Persian archers',atk:.2,def:0,rng:{k:'arrow',d:62,cd:4.5},s:{legs:0xc9702c,body:0x2d7f86,sleeve:0x2d7f86,skirt:0x2d7f86,helm:'cap',hc:0xe7d9b8,weapon:'bow'}},
