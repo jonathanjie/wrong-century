@@ -31,7 +31,8 @@ const AUTO=(()=>{
   // Seconds per frame this screen asks for, learnt from the quiet menu. Screens held at 30 or 50 pictures a second are not slow machines.
   let initialFrames=null, lightRestores=0;
   let beat=1/60,raws=[],avg=1/60,js=.004,calm=0,wait=0,roof=1,slow=0,good=0,played=0,bet=null,idle=false;
-  function reset(){ initialFrames=null; lightRestores=0; avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; }
+  let missed=0,lastCost=0;
+  function reset(){ missed=lastCost=0; initialFrames=null; lightRestores=0; avg=beat; calm=slow=good=played=0; wait=2; roof=1; bet=null; idle=false; }
   function menu(raw,c){
     code=lerp(code||c,c,.1);
     if(!raws) return;
@@ -95,30 +96,58 @@ const AUTO=(()=>{
     m.timed.push(gfx);
     avg=interval;
     if(interval>beat*1.16&&js<beat*.72&&m.k>LOW){
-      if(LIGHT.less()){
+      const trim=canTrimPixels();
+      if(!trim && LIGHT.less()){
         wait=1.5;
         save();
         return;
       }
       bet={avg,k:m.k};
       // Pixel count changes with the square of the linear resolution.
-      scale(m.k*Math.sqrt(beat/interval));
+      const ratio=Math.sqrt(beat/interval);
+      scale(m.k*(trim?Math.max(STEP,ratio):ratio));
     }
     save();
   }
-  function scale(k){ m.k=clamp(k,LOW,1); rescale(); wait=2.5; calm=0; }
+  // A large, supersampled canvas costs more than the extra light passes.
+  // Keep at least one rendered pixel per CSS pixel on this faster path.
+  function canTrimPixels(){
+    return GPU.webgpu && gfx==='high' && renderer.getPixelRatio()*STEP>=1 &&
+      renderer.domElement.width*renderer.domElement.height>1920*1080;
+  }
+  function scale(k){ missed=0; m.k=clamp(k,LOW,1); rescale(); wait=2.5; calm=0; }
   // Every frame of a battle. raw: seconds since the last one; code: seconds of it spent in our own code.
   function tick(raw,code){ const a=raw>.08?.12:.035; avg=lerp(avg,raw,a); js=lerp(js,code,.05); PERF.pace(raw,avg/beat/60); if(!on) return;
     played+=raw;
+    // The interval that just ended belongs to the preceding update and draw.
+    // Count missed refreshes only when the CPU had time left. A single long
+    // pause (loading, switching windows) should not force a smaller picture.
+    const missedRefresh=raw>beat*1.5 && raw<beat*3.5 && lastCost<beat*.72;
+    lastCost=code;
+    missed=lerp(missed,missedRefresh?1:0,.025);
     if(initialFrames){ calibrate(raw); return; }
     if((wait-=raw)>0) return;
-    // Fewer pixels must pay for themselves. If the last step bought nothing, the graphics card is not what is short: take it back.
-    if(bet){ const b=bet; bet=null; if(avg>b.avg*.95&&avg>beat*1.1){ idle=true; roof=1; scale(b.k); return; } }
-    const late=avg>beat*1.16,code1=js>beat*.72; if(avg<beat*1.06) good+=raw;
+    const code1=js>beat*.72;
+    // Compare resolutions only when the CPU has time left. A burst of
+    // physics during the trial says nothing about the cost of the pixels.
+    if(bet && !code1){
+      const trial=bet;
+      bet=null;
+      if(avg>trial.avg*.95 && avg>beat*1.1){
+        idle=true;
+        roof=1;
+        scale(trial.k);
+        return;
+      }
+    }
+    // A few missed refreshes per second are noticeable even when the mean
+    // interval stays well below the general 16% overload threshold.
+    const trim=!code1 && !idle && canTrimPixels();
+    const late=avg>beat*1.16 || (trim && missed>.06);
+    if(avg<beat*1.06) good+=raw;
     if(late){
       calm=0;
-      // Drop shafts and smoke shading before cutting resolution.
-      if(!code1 && LIGHT.less()){ wait=1.5; return; }
+      if(!code1 && !trim && LIGHT.less()){ wait=1.5; return; }
       if(!code1&&!idle&&m.k>LOW+.01){ bet={avg,k:m.k}; roof=Math.min(roof,Math.max(LOW,m.k*STEP+.001)); scale(m.k*STEP); return; }
       // as blurred and as plain as it goes and still far behind: one level down
       if(avg>beat*1.9&&(slow+=raw*(avg>beat*2.6?2.5:1))>3&&gfx!=='low'){ m.lv=m.most=gfx=LV[LV.indexOf(gfx)-1]; m.k=1; reset(); wait=4; PERF.dropped(); save(); resize(); label(); } return; }
