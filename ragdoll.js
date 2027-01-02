@@ -6,10 +6,17 @@
 const BN={pelvis:0,chest:1,head:2,armL:3,foreL:4,armR:5,foreR:6,thighL:7,shinL:8,thighR:9,shinR:10,weapon:11,shield:12,helm:13,flag:14,arrow:15,trunk:16,neck:17,leg:18,footL:26,footR:27}; // four horse legs follow, two bones each
 const RAG=(()=>{
   const NB=28,W=NB*3,LIVE=48,ROWS=1024,RING=864,TALL=3584,data=new Float32Array(W*TALL*4),mkT=(d,h)=>{ const t=new THREE.DataTexture(d,W,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
-  const tex=RAGT.value=mkT(data,TALL),liveT=mkT(data.subarray(0,LIVE*W*4),LIVE),at=new THREE.Vector2();
+  const tex=RAGT.value=mkT(data,TALL);
+  // Every row contains three RGBA texels per bone. The shared backing
+  // array is also the source for restoring the texture after device loss.
+  function upload(row,count=1){
+    const offset=row*W*4;
+    GPU.texRows(tex,data.subarray(offset,offset+count*W*4),row,count);
+  }
+  let firstChanged=LIVE, lastChanged=-1;
   let cost=0,share=1; // fewer bodies at once when a step takes too long
   const CAP=()=>Math.max(6,Math.round((gfx==='high'?40:gfx==='medium'?22:9)*share)),FAR=()=>gfx==='high'?75:gfx==='medium'?48:28;
-  let hull=0,R=null,world=null,live=[],free=[],baked=new Array(ROWS).fill(null),next=LIVE,fresh=0,dirty=false,rise=null,tankB=null,GX=0,clods=[];
+  let hull=0,R=null,world=null,live=[],free=[],baked=new Array(ROWS).fill(null),next=LIVE,fresh=0,rise=null,tankB=null,GX=0,clods=[];
   const owner=new Map(); // collider handle to [ragdoll, body]
   const STAT=1<<15,LOOSE=1<<14,PROP=1<<13,BITS=13,grp=(m,f)=>((m<<16)|f)>>>0;
   const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),v0=V(0,0,0),v1=V(0,0,0),UP=V(0,1,0),s0=V(1,1,1);
@@ -21,6 +28,7 @@ const RAG=(()=>{
   function ground(x,z){ const a=clamp(x/CELL+GN2/2,0,GN2-.001),b=clamp(z/CELL+GN2/2,0,GN2-.001),i=a|0,j=b|0,u=a-i,w=b-j,h=(p,q)=>rise[p*(GN2+1)+q]; return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-w)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*w; }
   function reset(){
     if(!R) return; GN2=T.L?(gfx==='low'?280:448):220; CELL=GS/GN2; if(world) world.free(); world=new R.World({x:0,y:-11,z:0}); world.integrationParameters.numSolverIterations=6;
+    firstChanged=LIVE; lastChanged=-1;
     live=[]; baked.fill(null); next=LIVE; free=[...Array(LIVE).keys()].reverse(); owner.clear(); late=[]; tankB=null; for(const c of clods) c.b=null; clodM.count=0;
     rise=new Float32Array((GN2+1)**2); for(let i=0;i<=GN2;i++) for(let j=0;j<=GN2;j++) rise[i*(GN2+1)+j]=H((i-GN2/2)*CELL,(j-GN2/2)*CELL);
     const st=(d,bit=PROP)=>world.createCollider(d.setCollisionGroups(grp(bit,0xffff)).setFriction(1).setRestitution(.02));
@@ -101,11 +109,11 @@ const RAG=(()=>{
   function rest(r){
     const s=r.s,row=next; next=next+1<RING?next+1:LIVE; const old=baked[row]; if(old) fallen(old);
     s.lie={sp:r.sp,hang:r.hang,feet:r.feet,at:r.B.map(({b,p})=>{ const t=b.translation(),q=b.rotation(); return [p.b,V(t.x,t.y,t.z),new THREE.Quaternion(q.x,q.y,q.z,q.w)]; })};
-    data.copyWithin(row*W*4,r.slot*W*4,(r.slot+1)*W*4); const one=mkT(data.subarray(row*W*4,(row+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,row),one,tex); one.dispose(); s.rag=row; baked[row]=s; learn(r,row); wipe(r); }
+    data.copyWithin(row*W*4,r.slot*W*4,(r.slot+1)*W*4); upload(row); s.rag=row; baked[row]=s; learn(r,row); wipe(r); }
   // Most of thousands die too far off for physics. They lie as men near you have come to lie: a few settled bodies of every kind are kept, up to
   // RING rows are the real ones and the rows after them this small collection. Each is turned his own way and laid along the slope.
   const lib={},like=u=>{ const d=UNITS[u],o=UNITS[d.of]; return o&&o.s&&o.s.weapon===d.s.weapon&&!o.s.shield===!d.s.shield?d.of:u; }; /* men who differ only in their clothes lie alike */ let shelf=RING; const tilt=(x,z,a)=>{ const c=Math.cos(a),n=Math.sin(a),e=.6; return [(H(x+n*e,z+c*e)-H(x-n*e,z-c*e))/2/e,(H(x+c*e,z-n*e)-H(x-c*e,z+n*e))/2/e]; };
-  function learn(r,row){ const s=r.s,L=lib[like(s.u)]??=[]; if(L.length>5||shelf>=ROWS||s.d.h>4) return; const h=s.ay-ground(s.ax,s.az),[a,b]=tilt(s.ax,s.az,0); if(h>(r.sp.ride?.9:.3)||h<-.05||Math.hypot(a,b)>.13) return; const n=shelf++; data.copyWithin(n*W*4,row*W*4,(row+1)*W*4); const one=mkT(data.subarray(n*W*4,(n+1)*W*4),1); renderer.copyTextureToTexture(at.set(0,n),one,tex); one.dispose(); L.push({row:n,h}); }
+  function learn(r,row){ const s=r.s,L=lib[like(s.u)]??=[]; if(L.length>5||shelf>=ROWS||s.d.h>4) return; const h=s.ay-ground(s.ax,s.az),[a,b]=tilt(s.ax,s.az,0); if(h>(r.sp.ride?.9:.3)||h<-.05||Math.hypot(a,b)>.13) return; const n=shelf++; data.copyWithin(n*W*4,row*W*4,(row+1)*W*4); upload(n); L.push({row:n,h}); }
   // In the menu, one kind at a time, and the rest when a battle starts: let a few of each new kind fall on level ground, so that the first far dead have something to go by.
   const tried=new Set(); function stock(most=99){ if(!world) return; const us=[...new Set(men.flatMap(s=>s.d.gun?TROOPS.crew(s.d.gun).map(c=>c[3]):[like(s.u)]))].filter(u=>UNITS[u].s&&UNITS[u].h<4&&!tried.has(u)&&!(lib[u]?.length>1)).slice(0,most),n=gfx==='low'?2:3; if(!us.length||shelf>=ROWS) return; for(const u of us) tried.add(u); let x=0,z=0,best=9; for(let i=0;i<80;i++){ const a=i*2.4,d=4+i*.9,px=P.x+Math.cos(a)*d,pz=P.z+Math.sin(a)*d; let w=Math.max(0,d-40)*.001; for(let q=0;q<9;q++){ const[u,v]=tilt(px+(q%3-1)*4,pz+((q/3|0)-1)*4,0); w=Math.max(w,Math.hypot(u,v)); } if(w<best){ best=w; x=px; z=pz; } }
     for(let k=0;k<us.length;k+=6){ const L=[]; us.slice(k,k+6).forEach((u,i)=>{ for(let j=0;j<n;j++){ const s=soldier(u,1,x+(i-2.5)*2.2,z+(j-1)*2.6,rnd(6.28),null,1); s.y=H(s.x,s.z); s.st='dead'; if(free.length&&make(s,j===1?{bx:0,bz:1,hy:1.3,f:3}:{dir:rnd(6.28),hy:rnd(.8,1.4)},true)) L.push(live[live.length-1]); } });
@@ -115,7 +123,7 @@ const RAG=(()=>{
   function wake(s){ const l=s.lie; if(!l||!room()) return null; const m=new Map(l.at.map(a=>[a[0],a])); if(baked[s.rag]===s) baked[s.rag]=null; s.lie=null; const r=build(s,l.sp,p=>{ const a=m.get(p.b); return [a[1],a[2]]; },l.hang); r.feet=l.feet; r.split=0; if(l.sp.ride) part(r); write(r); return r; }
   const part=r=>{ for(const e of r.B) for(let i=0,n=e.b.numColliders();i<n;i++){ const sb=e.horse?r.hb:r.mb; e.b.collider(i).setCollisionGroups(grp(sb,0xffff&~sb&~r.wall)); } };
   function write(r){
-    const a=r.by[0].b.translation(),s=r.s,o0=r.slot*W*4,k=r.k; s.ax=a.x; s.ay=a.y; s.az=a.z; s.x=a.x; s.z=a.z; s.y=a.y; dirty=true;
+    const a=r.by[0].b.translation(),s=r.s,o0=r.slot*W*4,k=r.k; s.ax=a.x; s.ay=a.y; s.az=a.z; s.x=a.x; s.z=a.z; s.y=a.y; firstChanged=Math.min(firstChanged,r.slot); lastChanged=Math.max(lastChanged,r.slot);
     for(const{b,p}of r.B){ const t=b.translation(),q=b.rotation(),x=q.x,y=q.y,z=q.z,w=q.w,c=p.c,o=o0+p.b*12,m=[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)],T3=[t.x-a.x,t.y-a.y,t.z-a.z]; for(let i=0;i<3;i++){ const e=i*3; data[o+i*4]=m[e]*k; data[o+i*4+1]=m[e+1]*k; data[o+i*4+2]=m[e+2]*k; data[o+i*4+3]=T3[i]-k*(m[e]*c[0]+m[e+1]*c[1]+m[e+2]*c[2]); } }
     for(const b in r.hang) data.copyWithin(o0+b*12,o0+r.hang[b]*12,o0+r.hang[b]*12+12);
     for(let i=0;i<2;i++){ const a=o0+(i?10:8)*12,o=o0+(26+i)*12,e=r.feet?.[i].elements; if(!e) data.copyWithin(o,a,a+12); else for(let j=0;j<3;j++) for(let c=0;c<4;c++) data[o+j*4+c]=data[a+j*4]*e[c*4]+data[a+j*4+1]*e[c*4+1]+data[a+j*4+2]*e[c*4+2]+(c===3?data[a+j*4+3]:0); } }
@@ -148,7 +156,26 @@ const RAG=(()=>{
       if(awake) write(r); r.v=awake?max:0; if(r.still&&max>.5) stir(r); r.still=!awake||r.t>1.5&&max<.07; if(r.t>9&&!r.still) rest(r); else if(r.t>2.8&&!r.calm){ r.calm=true; for(const e of r.B){ e.b.setLinearDamping(1.2); e.b.setAngularDamping(5); } } }
     if(live.length>CAP()) retire();
     for(const c of clods) if(c.b&&(c.l-=dt)<0){ world.removeRigidBody(c.b); c.b=null; } }
-  function draw(){ if(!world) return; if(dirty){ renderer.copyTextureToTexture(at.set(0,0),liveT,tex); dirty=false; }
-    let n=0; for(let i=0;i<CL;i++){ const c=clods[i]; if(c.b){ const t=c.b.translation(),q=c.b.rotation(),s=c.s*Math.min(1,c.l); m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(s,s*.8,s*1.05)); n=i+1; } else m4.makeScale(0,0,0); clodM.setMatrixAt(i,m4); } clodM.count=n; clodM.instanceMatrix.needsUpdate=true; }
-  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
+  function draw(){
+    if(!world) return;
+    if(firstChanged<=lastChanged){
+      upload(firstChanged,lastChanged-firstChanged+1);
+      firstChanged=LIVE;
+      lastChanged=-1;
+    }
+    // Preserve the original slots because each clod has its own colour.
+    let count=CL;
+    while(count && !clods[count-1].b) count--;
+    for(let i=0;i<count;i++){
+      const clod=clods[i];
+      if(clod.b){
+        const t=clod.b.translation(),q=clod.b.rotation();
+        const size=clod.s*Math.min(1,clod.l);
+        m4.compose(v0.set(t.x,t.y,t.z),q0.set(q.x,q.y,q.z,q.w),s0.set(size,size*.8,size*1.05));
+      }else m4.makeScale(0,0,0);
+      clodM.setMatrixAt(i,m4);
+    }
+    GPU.instances(clodM,count);
+  }
+  return {rehearse,stock,lay,lib,NB,ROWS,TALL,data,tex,upload,reset,take,blast,shot,step,draw,get live(){ return live; },get baked(){ return baked; },get world(){ return world; },ground,spec};
 })();

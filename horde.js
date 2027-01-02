@@ -1,8 +1,8 @@
 // Drawing armies of thousands. Men near you use the three detailed bodies from units.js. Everybody further off uses one of two very light
 // bodies made here from the same soldier: boxes and ribbons wrapped round his limbs, painted with his own colours, moved by the same poses.
-// They need no matrices: ten numbers per man, and the graphics card does the rest. Also here: the shadow under each distant man, and standards.
+// Where each man stands and which body he gets is settled in crowd.js. Also here: the shadow under each distant man, and standards.
 const HORDE=(()=>{
-  const ST=10,PI=Math.PI,clampI=(v,n)=>v<0?0:v>n?n:v;
+  const PI=Math.PI,clampI=(v,n)=>v<0?0:v>n?n:v;
 
   /* ---- the light bodies ---- */
   // Reads the plainest detailed body of a unit and sorts its triangles by the bone that moves them.
@@ -110,19 +110,11 @@ const HORDE=(()=>{
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=hM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=hM.y;'); }; m.customProgramCacheKey=()=>'horde'; return m; }
   const mat=dress(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,envMapIntensity:.8}));
 
-  /* ---- places for men ---- */
-  // A mesh drawn many times over, with ten numbers each: place and turn, pose row, looks, size, fade, lean.
-  function pool(base,cap,m,order){ const o={n:0,cap:0,mesh:new THREE.Mesh(new THREE.InstancedBufferGeometry(),m),tri:base.index.count/3}; o.grow=n=>{ const a=new Float32Array(n*ST); if(o.a) a.set(o.a); o.a=a; o.cap=n; const g=new THREE.InstancedBufferGeometry(); for(const k in base.attributes) g.setAttribute(k,base.attributes[k]); g.setIndex(base.index); const b=o.ib=new THREE.InstancedInterleavedBuffer(a,ST,1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA',new THREE.InterleavedBufferAttribute(b,4,0)); g.setAttribute('iB',new THREE.InterleavedBufferAttribute(b,4,4)); g.setAttribute('iC',new THREE.InterleavedBufferAttribute(b,2,8)); g.instanceCount=0; o.mesh.geometry.dispose(); o.mesh.geometry=g; }; o.grow(cap);
-    o.put=(s,row,y,fade)=>{ if(o.n>=o.cap) o.grow(o.cap*2); const a=o.a,i=o.n++*ST; if(s.rag>=0&&!s.lib){ a[i]=s.ax; a[i+1]=s.ay; a[i+2]=s.az; a[i+3]=0; a[i+4]=s.rag; a[i+6]=1; a[i+8]=a[i+9]=0; } else { a[i]=s.x; a[i+1]=y; a[i+2]=s.z; a[i+3]=s.yaw; a[i+4]=s.lib?s.rag:row; a[i+6]=s.lib?1:s.sc; a[i+8]=s.pitch; a[i+9]=s.roll; } a[i+5]=s.seed*.999+(s.d.dye||0); a[i+7]=fade; };
-    o.send=()=>{ o.mesh.visible=o.n>0; o.mesh.geometry.instanceCount=o.n; if(o.n){ o.ib.updateRange.offset=0; o.ib.updateRange.count=o.n*ST; o.ib.needsUpdate=true; } }; o.mesh.frustumCulled=false; o.mesh.receiveShadow=true; o.mesh.visible=false; if(order) o.mesh.renderOrder=order; scene.add(o.mesh); return o; }
-  const drop=o=>{ scene.remove(o.mesh); o.mesh.geometry.dispose(); };
-
   // The detailed bodies, with corners shared between triangles so that the graphics card moves each of them once.
   const welded={};
   function weld(u,q){ const id=u+q; if(welded[id]) return welded[id]; const g=unitGeo(u,q),A=Object.entries(g.attributes),n=g.attributes.position.count,w=A.reduce((a,[,b])=>a+b.itemSize,0),f=new Float32Array(n*w); let o=0; for(const[,b]of A){ const k=b.itemSize,s=b.array; for(let i=0;i<n;i++) for(let j=0;j<k;j++) f[i*w+o+j]=s[i*k+j]; o+=k; }
     const I=new Int32Array(f.buffer),S=1<<Math.ceil(Math.log2(n*2)),T=new Int32Array(S).fill(-1),ix=new Uint32Array(n),keep=[]; for(let i=0;i<n;i++){ let h=0; for(let j=0;j<w;j++) h=Math.imul(h^I[i*w+j],0x9E3779B1),h^=h>>>15; h&=S-1; for(;;){ const k=T[h]; if(k<0){ T[h]=keep.length; ix[i]=keep.length; keep.push(i); break; } let same=true,e=keep[k]*w; for(let j=0;j<w;j++) if(I[e+j]!==I[i*w+j]){ same=false; break; } if(same){ ix[i]=k; break; } h=(h+1)&(S-1); } }
     const r=new THREE.BufferGeometry(); for(const[k,b]of A){ const c=b.itemSize,a=new Float32Array(keep.length*c); for(let i=0;i<keep.length;i++) for(let j=0;j<c;j++) a[i*c+j]=b.array[keep[i]*c+j]; r.setAttribute(k,new THREE.BufferAttribute(a,c)); } r.setIndex(new THREE.BufferAttribute(keep.length<65536?new Uint16Array(ix):ix,1)); r.boundingSphere=g.boundingSphere; r.tri=n/3; return welded[id]=r; }
-  const share=g=>{ const r=new THREE.BufferGeometry(); for(const k in g.attributes) r.setAttribute(k,g.attributes[k]); r.setIndex(g.index); r.boundingSphere=g.boundingSphere; r.tri=g.tri; return r; };
   // The light body as a shadow caster for men who are still drawn in detail.
   const casters={}; function caster(u){ if(casters[u]) return casters[u]; const g=light(u,1,true),r=new THREE.BufferGeometry(),M=g.attributes.aM.array,n=M.length/4,P=new Float32Array(n*3),B=new Float32Array(n*3); for(let i=0;i<n;i++){ P[i*3]=9; B[i*3]=B[i*3+1]=M[i*4]; } r.setAttribute('position',g.attributes.position); r.setAttribute('normal',g.attributes.normal); r.setAttribute('uv',g.attributes.uv); r.setAttribute('aP',new THREE.BufferAttribute(P,3)); r.setAttribute('aW',new THREE.BufferAttribute(new Float32Array(n*3),3)); r.setAttribute('aB',new THREE.BufferAttribute(B,3)); r.setIndex(g.index); r.tri=g.index.count/3; return casters[u]=r; }
 
@@ -130,10 +122,10 @@ const HORDE=(()=>{
   // Too far for real shadows: each man gets a soft dark streak on the ground, pointing away from the sun, as long as the sun is low.
   const GN=220,GS=560,gt={value:null},hd={value:new THREE.Vector4()},hk={value:new THREE.Vector4()};
   const blobM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,uniforms:{...HZ,tT:{value:new THREE.Vector3()},tG:gt,sD:hd,sK:hk,fd:{value:0}},
-    vertexShader:`attribute vec4 iP; varying vec2 q; varying float a; varying float nr; uniform sampler2D tG; uniform vec4 sD,sK; uniform float fd; ${HAZE}
-     void main(){ nr=abs(iP.w)>5.?1.:0.; float W=iP.w-nr*sign(iP.w)*10.,k=abs(W),L=sK.x*k*(1.-nr*.8),w=(W<0.?.75:.34)*max(1.,k*.55); q=position.xy; vec2 d=sD.xy,s=vec2(-d.y,d.x); float u=mix(-w*1.25,L+w*.4,position.y*.5+.5); vec2 p=iP.xz+d*u+s*position.x*w*1.35; vec2 g=(p/${GS.toFixed(1)}+.5)*${GN.toFixed(1)}; float h=textureLod(tG,(g+.5)/${(GN+1).toFixed(1)},0.).r,h0=textureLod(tG,((iP.xz/${GS.toFixed(1)}+.5)*${GN.toFixed(1)}+.5)/${(GN+1).toFixed(1)},0.).r; vec3 P=vec3(p.x,max(h,h0-1.5)+.04,p.y); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); vec3 v=P-cameraPosition; a=(1.-hazeF(v,hzY,fd)); q.y=u/max(L,.01); q.x=position.x; }`,
+    vertexShader:`attribute vec4 iP; attribute float iContact; varying vec2 q; varying float a; varying float nr; uniform sampler2D tG; uniform vec4 sD,sK; uniform float fd; ${HAZE}
+     void main(){ nr=iContact; float k=abs(iP.w),L=sK.x*k*(1.-nr*.8),w=(iP.w<0.?.75:.34)*max(1.,k*.55); q=position.xy; vec2 d=sD.xy,s=vec2(-d.y,d.x); float u=mix(-w*1.25,L+w*.4,position.y*.5+.5); vec2 p=iP.xz+d*u+s*position.x*w*1.35; vec2 g=(p/${GS.toFixed(1)}+.5)*${GN.toFixed(1)}; float h=textureLod(tG,(g+.5)/${(GN+1).toFixed(1)},0.).r,h0=textureLod(tG,((iP.xz/${GS.toFixed(1)}+.5)*${GN.toFixed(1)}+.5)/${(GN+1).toFixed(1)},0.).r; vec3 P=vec3(p.x,max(h,h0-1.5)+.04,p.y); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); vec3 v=P-cameraPosition; a=(1.-hazeF(v,hzY,fd)); q.y=u/max(L,.01); q.x=position.x; }`,
     fragmentShader:`varying vec2 q; varying float a; varying float nr; uniform vec4 sK; uniform vec3 tT; void main(){ float b=exp(-3.5*q.x*q.x),f=smoothstep(1.15,.25,q.y)*smoothstep(-.3,.05,q.y*max(.35,sK.x)),c=exp(-(q.x*q.x*3.+q.y*q.y*sK.x*sK.x*5.)); float o=max(b*f*sK.y*(1.-nr),c*sK.z)*a; if(o<.01) discard; gl_FragColor=vec4(mix(vec3(1.),tT,o),1.); }`});
-  const blob={n:0,cap:0}; { const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,0,0,-1,0,0,1,1,0,-1,1,0],3)); b.setIndex([0,1,2,0,2,3,3,2,4,3,4,5]); blob.mesh=new THREE.Mesh(new THREE.InstancedBufferGeometry(),blobM); blob.grow=n=>{ const a=new Float32Array(n*4); if(blob.a) a.set(blob.a); blob.a=a; blob.cap=n; const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',b.attributes.position); g.setIndex(b.index); g.setAttribute('iP',blob.at=new THREE.InstancedBufferAttribute(a,4).setUsage(THREE.DynamicDrawUsage)); blob.mesh.geometry.dispose(); blob.mesh.geometry=g; }; blob.grow(1024); blob.mesh.frustumCulled=false; blob.mesh.renderOrder=1; blob.mesh.visible=false; scene.add(blob.mesh); }
+  const blobG=new THREE.BufferGeometry(); blobG.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,0,0,-1,0,0,1,1,0,-1,1,0],3)); blobG.setIndex([0,1,2,0,2,3,3,2,4,3,4,5]);
   function ground(){ const n=GN+1,d=new Uint16Array(n*n),h=THREE.DataUtils.toHalfFloat; for(let j=0;j<n;j++) for(let i=0;i<n;i++) d[j*n+i]=h(H((i/GN-.5)*GS,(j/GN-.5)*GS)); gt.value?.dispose(); const t=gt.value=new THREE.DataTexture(d,n,n,THREE.RedFormat,THREE.HalfFloatType); t.magFilter=t.minFilter=THREE.LinearFilter; t.unpackAlignment=2; t.needsUpdate=true; }
 
   /* ---- standards ---- */
@@ -158,48 +150,190 @@ const HORDE=(()=>{
 
   /* ---- who is drawn how ---- */
   let crew={},turn=0,farK=1,midK=1,drawn=[0,0,0,0,0],force=null; const RIM=()=>force?force:gfx==='high'?[11,40,62,95]:gfx==='medium'?[6,25,42,72]:[3.2,13,22,42];
-  const CAPS=()=>gfx==='high'?[48,260,900]:gfx==='medium'?[32,160,520]:[24,80,160];
   // Everything needed to draw one kind of soldier. Made when a battle loads, or the first time one is seen.
-  function enlist(u){ if(crew[u]) return crew[u]; const d=UNITS[u],cap=CAPS(),boss=d.boss,lone=!d.s||!!d.gun||boss,near=[2,1,0].map((q,i)=>{ const g=share(weld(u,boss?q||1:q)),n=boss?2:lone?32:cap[i],m=new THREE.InstancedMesh(g,crowdMat,n); m.userData.cap=n; g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(n*2),2).setUsage(THREE.DynamicDrawUsage)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial=crowdDepth; m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.visible=false; m.count=0; scene.add(m); return m; });
-    types[u]=near; const c=crew[u]={near,lone,light:lone?null:[pool(light(u,1),256,mat),pool(light(u,0),1024,mat)],std:lone||!flagOf(u)?null:pool(standard(u),8,mat)}; PERF.crowd(u,near,lone?null:caster(u)); return c; }
-  function more(u,k){ const m=crew[u].near[k],n=m.userData.cap*2,up=(a,s)=>{ const b=new Float32Array(n*s); b.set(a.array); return new THREE.InstancedBufferAttribute(b,s).setUsage(THREE.DynamicDrawUsage); }; m.userData.cap=n; m.instanceMatrix=up(m.instanceMatrix,16); m.geometry.setAttribute('iA',up(m.geometry.attributes.iA,4)); m.geometry.setAttribute('iB',up(m.geometry.attributes.iB,2)); PERF.relink(m); }
-  function clear(){ for(const k in crew){ const c=crew[k]; for(const m of c.near){ scene.remove(m); m.geometry.dispose(); m.dispose(); } if(c.light) c.light.forEach(drop); if(c.std) drop(c.std); } crew={}; counted=0; tally={}; farK=midK=1; }
-  // Ten armies are too much to keep in memory, so the bodies of the last battle go, except for the plainest (ragdoll.js reads those). Once welded, the loose triangles of the finer ones are not needed either.
-  function load(us){ clear(); ground(); const now=new Set(us); for(const u in UNITS) if(!now.has(u)){ for(const q of[0,1,2]){ delete welded[u+q]; delete made[u+q]; delete made[u+q+'s']; } delete casters[u]; } for(const u of us) enlist(u); for(const u in UNITS) for(const q of now.has(u)?[1,2]:[0,1,2]) delete geoCache[u+q]; fresh=true; }
+  function enlist(u,n=32){
+    if(crew[u]) return crew[u];
+    const d=UNITS[u],lone=!d.s||!!d.gun||d.boss,big=d.h>2,f=big?1.4:1;
+    const near=[2,1,0].map(q=>weld(u,d.boss?q||1:q));
+    const bodies=lone?null:[light(u,1),light(u,0)];
+    if(bodies) for(const g of bodies) g.tri=g.index.count/3;
+    const k=CROWD.kind(u,{
+      n,near,light:bodies,lightMat:mat,caster:lone?null:caster(u),f,
+      up:d.h>4?d.h/2:big?1.3:1,r:d.s?big?2.7:3.2:Math.max(3,d.h*1.5),blob:1
+    });
+    // Some regiments already have standard bearers in their ranks.
+    const std=lone||!flagOf(u)?-1:CROWD.kind('standard of '+u,{
+      n:Math.ceil(n/70)+1,light:[standard(u)],lightMat:mat,up:2.6,r:3
+    });
+    types[u]=near.map(geometry=>({count:0,geometry}));
+    return crew[u]={lone,f,n:[0,0,0,0,0],near,light:bodies,k,std};
+  }
+  function load(us){
+    crew={}; counted=0; tally={}; farK=midK=1; ground();
+    const counts={};
+    for(const s of men) counts[s.u]=(counts[s.u]||0)+1;
+    CROWD.clear();
+    CROWD.blobs(blobG,blobM);
+    for(const u of us) enlist(u,Math.max(8,counts[u]||0));
+    CROWD.prune();
+    // Keep only this battle's welded bodies and the loose triangles needed by ragdoll.js.
+    for(const u in UNITS){
+      const active=us.has(u);
+      for(const q of [0,1,2]){
+        if(!active||q>0) delete geoCache[u+q];
+        if(!active){
+          delete welded[u+q];
+          delete made[u+q];
+          delete made[u+q+'s'];
+        }
+      }
+      if(!active) delete casters[u];
+    }
+    fresh=true;
+  }
 
-  const PL=new Float32Array(16),hide=[]; let pn=0;
-  function planes(){ camera.updateMatrixWorld(); /* it has moved since the last picture */ const e=camera.projectionMatrix.elements,a=1/Math.hypot(e[0],1),b=1/Math.hypot(e[5],1),w=camera.matrixWorld.elements,f=e[8],g=e[9]; pn=0; const put=(x,y,z)=>{ const l=1/Math.hypot(x,y,z); x*=l; y*=l; z*=l; PL[pn++]=w[0]*x+w[4]*y+w[8]*z; PL[pn++]=w[1]*x+w[5]*y+w[9]*z; PL[pn++]=w[2]*x+w[6]*y+w[10]*z; pn++; }; put(e[0],0,f-1); put(-e[0],0,-f-1); put(0,e[5],g-1); put(0,-e[5],-g-1); }
-  let fresh=false; function draw(){ if(fresh&&men.length){ fresh=false; for(let i=0;i<16;i++) pass(); turn+=3; } pass(); } // the rings find their budget before the first picture of a battle
-  function pass(){
-    ANIM.begin(); turn++; bearers(); const c=camera.position,cx=c.x,cy=c.y,cz=c.z; planes();
-    for(const k in crew){ const q=crew[k]; q.near[0].count=q.near[1].count=q.near[2].count=0; if(q.light) q.light[0].n=q.light[1].n=0; if(q.std) q.std.n=0; } blob.n=0;
-    const rim=RIM(),zoom=Math.min(1,Math.tan(camera.fov*PI/360)/.7),near0=SNIPER.zoom()>1?1/zoom:1, /* through the scope a man far off is as near as he looks */ R1=rim[0]*PERF.near.k*near0,R2=rim[1]*PERF.mid.k*near0,R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom),sh=renderer.shadowMap.enabled,T=time; const still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1); /* in a crush the living keep the detail and the dead give it up */ let hid=0,u0=null,Q=null,a3=1,a4=1;
-    px.value=2*Math.tan(camera.fov*PI/360)/(innerHeight*renderer.getPixelRatio());
-    for(let i=0,N=men.length;i<N;i++){ const s=men[i],st=s.st; if(st==='gone'||st==='wait') continue; const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
-      // out of sight: skipped far off; close by he still throws a shadow into the picture, and nothing else
-      const r=d2>8100?-3.2:d2>676||!sh?-6:-2.6,off=ex*PL[0]+ey*PL[1]+ez*PL[2]<r||ex*PL[4]+ey*PL[5]+ez*PL[6]<r||ex*PL[8]+ey*PL[9]+ez*PL[10]<r||ex*PL[12]+ey*PL[13]+ez*PL[14]<r; if(off&&(d2>676||!sh)) continue;
-      const d=Math.sqrt(d2),big=s.d.h>2,f0=big?1.4:1,f=st==='dead'?f0*still:f0; if(s.u!==u0){ u0=s.u; Q=crew[u0]||enlist(u0); }
-      // a little slack at each ring, so that nobody flickers between two bodies
-      const was=s.dSeen===turn-1||s.dSeen===turn-2?s.dLv:-1; let lv=d<R1*f*(was===0?1.05:1)?0:d<R2*f*(was===1?1.05:was===2?.98:1)?1:d<R3*f0*(was===2?1.05:1)?2:d<R4*f0*(was===3?1.05:1)?3:4; if(Q.lone){ if(lv>2||off) lv=2; } else if(off){ s.dSeen=turn; s.dLv=2; s.dOld=-1; s.dRow=s.rag>=0?-1:ANIM.row(s,99); hide[hid++]=s; continue; }
-      if(lv<3) for(;lv<3;lv++){ const m=Q.near[lv]; if(m.count<m.userData.cap) break; if(Q.lone){ more(u0,lv); break; } }
-      const pr=s.rag>=0?s.dRow=-1:lv>2&&was===lv&&s.dRow>=0&&i+turn&1?s.dRow:s.dRow=ANIM.row(s,d/near0),y=s.y; s.dSeen=turn; // far poses change every other frame
-      if(was!==lv){ s.dOld=was>=0&&(was>2||lv>2)?was:-1; s.dAt=T; s.dLv=lv; } let fade=1; if(s.dOld>=0){ fade=.03+(T-s.dAt)*3; if(fade>=1||fade<0){ s.dOld=-1; fade=1; } else { const o=s.dOld; if(o>2) Q.light[o-3].put(s,pr,y,-fade); else { const m=Q.near[o]; if(m.count<m.userData.cap) near(m,s,pr,y); } } }
-      if(lv>2) Q.light[lv-3].put(s,pr,y,fade); else near(Q.near[lv],s,pr,y);
-      if(s.std&&Q.std){ if(st==='dead'){ s.stdT??=T; const e=Math.min(1,(T-s.stdT)*1.4),a=s.pitch,b=s.roll,g=s.rag,sy=s.y; s.rag=-1; s.pitch=1.52*e*e; s.roll=0; Q.std.put(s,-1,H(s.x,s.z)+.2*e,1); s.pitch=a; s.roll=b; s.rag=g; } else { s.stdT=undefined; Q.std.put(s,pr,y,1); } }
-      { const far=lv>2||!sh||LIGHT.beyond(s.x,s.y,s.z); if(y-cy<60&&(far||lv<2)){ /* near men have real shadows and need only the dark under their feet */ if(blob.n>=blob.cap) blob.grow(blob.cap*2); const a=blob.a,o=blob.n++*4,lie=st==='dead'||st==='hurt'; a[o]=s.rag>=0?s.ax:s.x; a[o+1]=y; a[o+2]=s.rag>=0?s.az:s.z; a[o+3]=((lie?-.35:1)*(big?lie?2:1.5:1))+(far?0:lie?-10:10); } } }
-    for(const k in crew){ const m=crew[k].near[2]; m.userData.all=m.count; } for(let i=0;i<hid;i++){ const s=hide[i],m=crew[s.u].near[2],n=m.count; if(m.userData.all<m.userData.cap){ m.count=m.userData.all++; near(m,s,s.dRow,s.y); m.count=n; } } // these go behind the rest of the list, where only the shadow map looks
-    drawn=[0,0,0,0,0]; for(const k in crew){ const q=crew[k]; q.near.forEach((m,i)=>{ const n=i===2?m.userData.all:m.count; drawn[i]+=m.count; m.visible=m.count>0; if(!n) return; for(const[a,w]of[[m.instanceMatrix,16],[m.geometry.attributes.iA,4],[m.geometry.attributes.iB,2]]){ a.updateRange.offset=0; a.updateRange.count=n*w; a.needsUpdate=true; } }); if(q.light){ q.light[0].send(); q.light[1].send(); drawn[3]+=q.light[0].n; drawn[4]+=q.light[1].n; } if(q.std) q.std.send(); }
-    blob.mesh.visible=blob.n>0; blob.mesh.geometry.instanceCount=blob.n; if(blob.n){ blob.at.updateRange.offset=0; blob.at.updateRange.count=blob.n*4; blob.at.needsUpdate=true; const D=sunL.userData.d,l=Math.hypot(D.x,D.z)||1,w=LIGHT.now,soft=battle.sky==='rain',g=j=>{ const v=w.up[j]/(w.up[j]+w.sun[j]*D.y); return composer?v:Math.pow(v,.45); }; blobM.uniforms.tT.value.set(g(0),g(1),g(2)); /* what is left when the sun is gone: the sky's light, the same as in a real shadow */ hd.value.set(-D.x/l,-D.z/l,0,0); hk.value.set(soft?.5:Math.min(4.2,1.75*l/Math.max(.05,D.y)),soft?.5:.95,.6,0); blobM.uniforms.fd.value=scene.fog.density; }
-    // the last of the detailed bodies have a budget too
-    const most=(gfx==='high'?[300e3,190e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3]).map(v=>v*PERF.ease); for(const k in crew){ const q=crew[k]; a3+=q.near[2].count*q.near[2].geometry.tri; if(q.light) a4+=q.light[0].n*q.light[0].tri; } const pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02); farK=pull(farK,most[0]/Math.max(1,a3)); midK=pull(midK,most[1]/a4);
-    PERF.rings(types); KEY.draw(s=>s.dSeen===turn&&s.dLv<4,Math.min(260,(gfx==='low'?34:60)/zoom)); ANIM.end(); }
-  // One man into a detailed body's list.
-  function near(m,s,pr,y){ const i=m.count++,a=m.instanceMatrix.array,o=i*16,B=m.geometry.attributes.iB.array,k=s.lib?1:s.sc,look=s.seed*.999+(s.d.dye||0);
-    if(s.lib) pr=s.rag; else if(s.rag>=0){ a.fill(0,o,o+16); a[o]=a[o+5]=a[o+10]=a[o+15]=1; a[o+12]=s.ax; a[o+13]=s.ay; a[o+14]=s.az; B[i*2]=10+s.rag; B[i*2+1]=look; return; }
-    if(pr<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
-    const cy=Math.cos(s.yaw),sy=Math.sin(s.yaw),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cr=Math.cos(s.roll),sr=Math.sin(s.roll); // yaw * pitch * roll, scaled
-    a[o]=k*(cy*cr+sy*sp*sr); a[o+1]=k*cp*sr; a[o+2]=k*(-sy*cr+cy*sp*sr); a[o+3]=0; a[o+4]=k*(-cy*sr+sy*sp*cr); a[o+5]=k*cp*cr; a[o+6]=k*(sy*sr+cy*sp*cr); a[o+7]=0; a[o+8]=k*sy*cp; a[o+9]=-k*sp; a[o+10]=k*cy*cp; a[o+11]=0; a[o+12]=s.x; a[o+13]=y; a[o+14]=s.z; a[o+15]=1; B[i*2+1]=look; if(pr>=0){ B[i*2]=10+pr; return; }
-    const A=m.geometry.attributes.iA.array; if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; A[i*4]=p[0]; A[i*4+1]=p[1]*f; A[i*4+2]=p[2]*f; A[i*4+3]=p[3]*f; B[i*2]=p[4]*f; } else { A[i*4]=s.ph; A[i*4+1]=s.stride; A[i*4+2]=Math.sin(s.atk*PI); A[i*4+3]=s.cr+.02*Math.sin(time*1.7+s.seed*9); B[i*2]=s.fear; } }
-  return {draw,load,enlist,light,caster,bearers,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' blobs '+blob.n+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
+  // Four inward-facing planes for the early visibility check, relative to the camera.
+  const PL=new Float32Array(16);
+  function planes(){
+    camera.updateMatrixWorld();
+    const e=camera.projectionMatrix.elements,w=camera.matrixWorld.elements;
+    function put(offset,x,y,z){
+      const scale=1/Math.hypot(x,y,z);
+      x*=scale; y*=scale; z*=scale;
+      PL[offset]=w[0]*x+w[4]*y+w[8]*z;
+      PL[offset+1]=w[1]*x+w[5]*y+w[9]*z;
+      PL[offset+2]=w[2]*x+w[6]*y+w[10]*z;
+    }
+    put(0,e[0],0,e[8]-1);
+    put(4,-e[0],0,-e[8]-1);
+    put(8,0,e[5],e[9]-1);
+    put(12,0,-e[5],-e[9]-1);
+  }
+  // Settle the triangle budgets before the first frame. The camera and the men stay still
+  // during these estimates. Only the final pass needs poses, flags, or uploads.
+  let fresh=false;
+  function draw(){
+    planes();
+    bearers();
+    if(fresh&&men.length){
+      fresh=false;
+      for(let i=0;i<16;i++) pass(true);
+      turn+=3;
+    }
+    pass(false);
+  }
+  function pass(dry){
+    if(!dry){
+      ANIM.begin();
+      KEY.begin();
+      turn++;
+    }
+    const c=camera.position,cx=c.x,cy=c.y,cz=c.z;
+    for(const k in crew) crew[k].n.fill(0);
+    const rim=RIM(),magnification=SNIPER.zoom();
+    const halfFov=Math.tan(camera.fov*PI/360);
+    const zoom=magnification>1?1/magnification:Math.min(1,halfFov/.7);
+    const R1=rim[0]*PERF.near.k*magnification,R2=rim[1]*PERF.mid.k*magnification;
+    const R3=Math.max(R2+4,rim[2]*farK)/zoom,R4=Math.max(R3+4,rim[3]*midK/zoom);
+    // In a crush the living keep the detail and the dead give it up.
+    const still=.3+.7*Math.min(PERF.mid.k,PERF.near.k*1.3,1);
+    const shadowRange2=LIGHT.q?(CROWD.gpu?50*50:26*26):0;
+    if(!dry){
+      px.value=2*halfFov/(innerHeight*renderer.getPixelRatio());
+      CROWD.view(R1,R2,R3,R4,still);
+    }
+    let previous=null,group=null,flags=0;
+    const N=men.length,D=CROWD.room(N);
+    for(let i=0,o=0;i<N;i++,o+=CROWD.ST){
+      const s=men[i],st=s.st;
+      if(st==='gone'||st==='wait'){
+        if(!dry) D[o+15]=0;
+        continue;
+      }
+      const ex=s.x-cx,ey=s.y+1-cy,ez=s.z-cz,d2=ex*ex+ey*ey+ez*ez;
+      // A nearby soldier outside the view can still cast a shadow into it.
+      const r=d2>90*90?-3.2:-6;
+      const off=ex*PL[0]+ey*PL[1]+ez*PL[2]<r||ex*PL[4]+ey*PL[5]+ez*PL[6]<r||
+                ex*PL[8]+ey*PL[9]+ez*PL[10]<r||ex*PL[12]+ey*PL[13]+ez*PL[14]<r;
+      if(off&&(dry||d2>shadowRange2)){
+        if(!dry) D[o+15]=0;
+        continue;
+      }
+      if(s.u!==previous){
+        previous=s.u;
+        group=crew[s.u]||enlist(s.u);
+      }
+      const d=Math.sqrt(d2),f=group.f,near=st==='dead'?f*still:f;
+      const level=d<R1*near?0:d<R2*near?1:group.lone||d<R3*f?2:d<R4*f?3:4;
+      if(!off) group.n[level]++;
+      if(dry) continue;
+
+      // Update distant poses on alternate frames, unless the soldier just entered the view.
+      const reuse=level>2&&s.dLv>2&&s.dSeen===turn-1&&s.dRow>=0&&((i+turn)&1);
+      if(s.rag>=0) s.dRow=-1;
+      else if(!reuse) s.dRow=ANIM.row(s,off?99:s.key?Math.min(d/magnification,6):d/magnification);
+      s.dSeen=turn; s.dLv=level;
+      man(D,o,s,s.dRow,s.y,group.k);
+      if(!CROWD.gpu) CROWD.place(i,group.k,off);
+      if(s.key&&!off&&!(s.rag>=0)) KEY.dress(s,s.dRow,CROWD.matrix(o));
+      if(s.std&&group.std>=0&&!off){
+        const flag=N+flags;
+        if(flag>=CROWD.MAX) continue;
+        flags++;
+        const j=flag*CROWD.ST;
+        if(st==='dead'){
+          s.stdT??=time;
+          const e=Math.min(1,(time-s.stdT)*1.4);
+          man(D,j,s,-1,s.y,group.std);
+          D[j]=s.x; D[j+1]=H(s.x,s.z)+.2*e; D[j+2]=s.z; D[j+3]=s.sc;
+          D[j+4]=s.yaw; D[j+5]=1.52*e*e; D[j+6]=0; D[j+13]=-1;
+        } else {
+          s.stdT=undefined;
+          man(D,j,s,s.dRow,s.y,group.std);
+        }
+        if(!CROWD.gpu) CROWD.place(flag,group.std,false);
+      }
+    }
+    if(!dry){
+      const dir=sunL.userData.d,length=Math.hypot(dir.x,dir.z)||1;
+      const soft=battle.sky==='rain',sky=LIGHT.now;
+      // Removing direct sunlight leaves skylight. Match its colour in both linear and direct passes.
+      const tint=blobM.uniforms.tT.value;
+      for(let i=0;i<3;i++){
+        const fraction=sky.up[i]/(sky.up[i]+sky.sun[i]*dir.y);
+        tint.setComponent(i,composer?fraction:Math.pow(fraction,.45));
+      }
+      hd.value.set(-dir.x/length,-dir.z/length,0,0);
+      hk.value.set(soft?.5:Math.min(4.2,1.75*length/Math.max(.05,dir.y)),soft?.5:.95,.6,0);
+      blobM.uniforms.fd.value=scene.fog.density;
+    }
+    // Apply the remaining two triangle budgets to the outer rings.
+    let coarse=1,light=1;
+    drawn=[0,0,0,0,0];
+    for(const k in crew){
+      const q=crew[k];
+      for(let i=0;i<5;i++) drawn[i]+=q.n[i];
+      for(let i=0;i<3;i++) types[k][i].count=q.n[i];
+      coarse+=q.n[2]*q.near[2].tri;
+      if(q.light) light+=q.n[3]*q.light[0].tri;
+    }
+    const budget=gfx==='high'?[300e3,190e3]:gfx==='medium'?[150e3,110e3]:[40e3,40e3];
+    const pull=(k,w)=>k+(clamp(k*Math.sqrt(w),.25,1)-k)*(w<1?.2:.02);
+    farK=pull(farK,budget[0]*PERF.ease/coarse);
+    midK=pull(midK,budget[1]*PERF.ease/light);
+    PERF.rings(types);
+    if(dry) return;
+    KEY.end();
+    ANIM.end();
+    CROWD.send(N+flags);
+  }
+  function man(D,o,s,row,y,k){ D[o+7]=s.seed*.999+(s.d.dye||0); D[o+12]=0; D[o+14]=k; D[o+15]=s.st==='dead'?3:s.st==='hurt'?2:1;
+    // Library poses use the soldier's own bearing and the local slope. Rapier has already turned live bodies.
+    if(s.lib) row=s.rag;
+    else if(s.rag>=0){ D[o]=s.ax; D[o+1]=s.ay; D[o+2]=s.az; D[o+3]=1; D[o+4]=D[o+5]=D[o+6]=0; D[o+13]=s.rag; return; }
+    if(row<0&&s.st!=='dead') y+=Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1);
+    D[o]=s.x; D[o+1]=y; D[o+2]=s.z; D[o+3]=s.lib?1:s.sc; D[o+4]=s.yaw; D[o+5]=s.pitch; D[o+6]=s.roll; D[o+13]=row; if(row>=0) return;
+    if(s.st==='dead'&&s.pose){ const f=s.air?1:clamp(s.dt*2.5,0,1),p=s.pose; D[o+8]=p[0]; D[o+9]=p[1]*f; D[o+10]=p[2]*f; D[o+11]=p[3]*f; D[o+12]=p[4]*f; } else { D[o+8]=s.ph; D[o+9]=s.stride; D[o+10]=Math.sin(s.atk*PI); D[o+11]=s.cr+.02*Math.sin(time*1.7+s.seed*9); D[o+12]=s.fear; } }
+  return {draw,load,enlist,light,caster,bearers,get crew(){ return crew; },get drawn(){ return drawn; },set rim(v){ force=v; },mat,stat:()=>drawn.join('/')+' farK '+farK.toFixed(2)+'/'+midK.toFixed(2)+' light '+Object.keys(crew).map(k=>crew[k].light?k+':'+crew[k].light.map(l=>l.tri).join('/'):'').join(' ')};
 })();
 function crowdDraw(){ HORDE.draw(); }

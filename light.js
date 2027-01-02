@@ -62,7 +62,7 @@ float lgSun(vec3 P,vec3 N,float far){ float d=distance(P,cameraPosition),s=far; 
  return s; }`;
 
 const LG_LAMPS=`uniform vec4 lgL[4]; uniform vec3 lgLc[4]; uniform float lgK;
-vec3 lgLamps(vec3 P,vec3 N,float soft){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ if(float(i)>=lgK) break; vec3 d=lgL[i].xyz-P; float r=dot(d,d),q=r/(lgL[i].w*lgL[i].w); if(q<1.){ q=1.-q*q; c+=lgLc[i]*(q*q/(1.+r*.12))*max(0.,(dot(N,d)*inversesqrt(r+.01)+soft)/(1.+soft)); } } return c; }`;
+vec3 lgLamps(vec3 P,vec3 N,float soft){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ if(float(i)<lgK){ vec3 d=lgL[i].xyz-P; float r=dot(d,d),q=r/(lgL[i].w*lgL[i].w); if(q<1.){ q=1.-q*q; c+=lgLc[i]*(q*q/(1.+r*.12))*max(0.,(dot(N,d)*inversesqrt(r+.01)+soft)/(1.+soft)); } } } return c; }`;
 
 const LG_LIT=`uniform vec3 lgC0,lgCx,lgCy,lgCz; varying vec4 vLs; varying vec4 vLb; varying float vCl; float lgCl=0.,lgSk=0.,lgSh=1.,lgV=1.; vec3 lgW;
 ${LG_LAMPS}
@@ -82,67 +82,17 @@ Object.assign(THREE.ShaderChunk,{
   fog_vertex:'#ifdef USE_FOG\n vHz=mvPosition.xyz*mat3(viewMatrix); lgProbe(cameraPosition+vHz,vLs,vLb); vCl=lgCloud(cameraPosition.xz+vHz.xz);\n#endif',
   fog_pars_fragment:`#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; varying vec3 vHz;\n${HAZE}\n${LG_LIT}\n#endif`,
   // drawn straight to the screen: the haze goes in before the film sees the picture, as it does on the other levels
-  tonemapping_fragment:THREE.ShaderChunk.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping','#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeC(normalize(vHz)),hazeF(vHz,hzY,fogDensity));\n#endif\n gl_FragColor.rgb = toneMapping'),
+  tonemapping_fragment:THREE.ShaderChunk.tonemapping_fragment.replace('gl_FragColor.rgb=toneMapping','#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeC(normalize(vHz)),hazeF(vHz,hzY,fogDensity));\n#endif\n gl_FragColor.rgb = toneMapping'),
   fog_fragment:`#if defined(USE_FOG) && !defined(TONE_MAPPING)
  gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(hazeC(normalize(vHz)),1.)).rgb,hazeF(vHz,hzY,fogDensity));
 #endif`});
-{ const C=THREE.ShaderChunk;
-  C.lights_fragment_begin=C.lights_fragment_begin.replace('IncidentLight directLight;',`IncidentLight directLight;
-#ifdef USE_FOG
- lgW=cameraPosition+vHz; vec3 lgN=inverseTransformDirection(normal,viewMatrix); vec4 lgS=vLs; float lgAo=1.;
- #ifdef LG_GROUND
- { vec4 g=texture2D(lgG,(lgW.xz-lgO.xy)*lgO.z); lgS.w=g.r; lgS.x=min(lgS.x,g.g*1.1); }
- #endif
- #ifdef LG_MAN
- lgAo=mix(.34,1.,smoothstep(-.1,1.5,vLb.w)); // comrades stand close: little sky reaches a man's legs
- #endif
- #if LGQ>0
- lgSh=lgSun(lgW,lgN,lgS.w);
- #else
- lgSh=lgS.w;
- #endif
- lgSh*=vCl;
- #ifdef LG_GROUND
- lgSh*=smoothstep(.0,.14,dot(normalize(vNn),hzD)); // earth that turns from the sun is dark, however rough
- #endif
-#endif`).replace('getDirectionalLightInfo( directionalLight, geometry, directLight );',`getDirectionalLightInfo( directionalLight, geometry, directLight );
-		#ifdef USE_FOG
-		directLight.color *= lgSh;
-		#endif`)+`
-#if defined(USE_FOG) && NUM_DIR_LIGHTS > 0
- { float lgL0=dot(lgN,hzD),lgVd=dot(normalize(vHz),hzD); vec3 lgI=directionalLights[0].color*RECIPROCAL_PI*lgSh;
- #ifdef LG_LEAF
-  // leaves and blades let the sun through: they glow when you look towards it
-  reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.1,1.12,.5)*lgI*LG_LEAF*(.16+.84*pow(max(lgVd,0.),3.))*(1.-.5*max(lgL0,0.));
- #endif
-  // skin: light bleeds a little way round into the shade, and comes out red. cloth: a soft sheen at its edges
-  if(lgSk>0.) reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.9,.3,.16)*lgI*lgSk*smoothstep(-.45,.05,lgL0)*smoothstep(.55,.0,lgL0)*.42;
-  if(lgCl>0.){ float f=1.-max(dot(geometry.normal,geometry.viewDir),0.); f*=f*f; reflectedLight.directDiffuse+=(diffuseColor.rgb*.8+.03)*lgI*lgCl*f*(.3+.7*max(lgL0,0.))*1.1; lgV=1.+lgCl*f*.7; } }
-#endif
-#ifdef USE_FOG
- #ifdef STANDARD
-  #define LG_MET metalnessFactor
- #else
-  #define LG_MET 0.
- #endif
- if(lgK>0.) reflectedLight.directDiffuse+=mix(diffuseColor.rgb,vec3(.8,.72,.6),LG_MET*.6)*lgLamps(lgW,lgN,.35);
-#endif`;
-  C.lights_fragment_maps=C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometry.normal );',`#if defined(USE_FOG) && !defined(LG_OWN)
-		iblIrradiance += PI*lgAmb(lgN,lgS,vLb)*lgAo*lgV;
-		#else
-		iblIrradiance += getIBLIrradiance( geometry.normal );
-		#endif`).replace('radiance += getIBLRadiance( geometry.viewDir, geometry.normal, material.roughness );',`radiance += getIBLRadiance( geometry.viewDir, geometry.normal, material.roughness );
-	#if defined(USE_FOG) && !defined(LG_OWN)
-	{ vec3 R=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix); radiance=lgSee(radiance,normalize(mix(R,lgN,material.roughness*material.roughness)),lgS,vLb)*lgAo*mix(1.,.45+.55*lgSh,.5); }
-	#endif`); }
-
-// Every lit material gets the shared numbers, whether or not it changes its own shader.
-Object.defineProperty(THREE.Material.prototype,'onBeforeCompile',{configurable:true,get(){ const m=this; return (s,r)=>{ if(s.uniforms.fogDensity){ Object.assign(s.uniforms,HZ,LGU); s.fragmentShader=`#define LGQ ${LIGHT.q}\n`+s.fragmentShader; s.vertexShader=`#define LGQ ${LIGHT.q}\n`+s.vertexShader; } m._own?.(s,r); }; },set(f){ this._own=f; }});
-THREE.Material.prototype.customProgramCacheKey=function(){ return String(this._own||''); };
+// boot.js binds the probe and lighting terms inside the node material's
+// direct and indirect lighting stages. All materials share these uniforms.
+Object.assign(THREE.ShaderLib.standard.uniforms,HZ,LGU);
 
 const LIGHT=(()=>{
   /* ---------- the stored light of a battlefield ---------- */
-  const SZ=288,NP=96,LY=[.4,1.52,5.8,22],NG=192,AZ=12; let cx=0,cz=20,shades=[],S={},ready=false; const gl=()=>renderer.getContext();
+  const SZ=288,NP=96,LY=[.4,1.52,5.8,22],NG=192,AZ=12; let cx=0,cz=20,shades=[],S={},ready=false;
   const hA=new Float32Array(NG*NG),cA=new Float32Array(NG*NG),rA=new Float32Array(NG*NG*3),sA=new Float32Array(NG*NG),clampI=(v,n)=>v<0?0:v>n?n:v;
   // trees and roofs: round patches {x,z,r,y (top),k (how dense, 0..1)}
   const shade=l=>{ shades.push(...l); };
@@ -175,33 +125,197 @@ const LIGHT=(()=>{
     const q=new THREE.Color(s.sun).multiplyScalar(s.si),d=Math.sin(s.el),p=PAL[k]||PAL.noon,g=[0,1,2].map(j=>s.snow?.72:lerp(p[0][j],p[1][j],p[2])*1.05*(s.rain?.7:1)),r=gU.rockT.value; S={sun:[q.r,q.g,q.b],up:E[0],ground:g,rock:[.3*r.r,.26*r.g,.21*r.b]}; LGU.lgY.value.set(1.3,.4,s.cl?.[0]??0,s.cl?.[1]??0); S.glow=[0,1,2].map(j=>g[j]*(S.sun[j]*d+S.up[j])); return {K,most:most*K,tint:c}; }
 
   /* ---------- the sun's shadows ---------- */
-  const mk=(half,dist,far)=>{ const l=new THREE.DirectionalLight(); l.castShadow=true; Object.assign(l.shadow.camera,{left:-half,right:half,top:half,bottom:-half,near:4,far}); l.shadow.camera.updateProjectionMatrix(); l.dist=dist; l.half=half; return l; };
-  let q=0,L=null,fr=0,stage=0; const bx=new THREE.Vector3(),by=new THREE.Vector3(),pc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
-  function maps(hi){ const size=[hi?2048:1024,hi?2048:1024,512]; if(!L) L=[mk(13,150,330),mk(54,200,420),mk(.62,2,8)]; L.forEach((l,i)=>{ if(l.shadow.mapSize.x===size[i]&&l.shadow.map) return; l.shadow.map?.depthTexture.dispose(); l.shadow.map?.dispose(); const n=size[i],t=new THREE.DepthTexture(n,n,THREE.UnsignedIntType); t.minFilter=t.magFilter=THREE.LinearFilter; l.shadow.mapSize.set(n,n); l.shadow.map=new THREE.WebGLRenderTarget(n,n,{depthTexture:t,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); l.fresh=true; const o=renderer.getRenderTarget(); renderer.setRenderTarget(l.shadow.map); renderer.clear(); renderer.setRenderTarget(o); fix(l); LGU['lgS'+i].value=t; }); }
-  const fix=l=>{ const g=gl(),t=renderer.properties.get(l.shadow.map.depthTexture).__webglTexture; renderer.state.bindTexture(g.TEXTURE_2D,t); g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE); g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_FUNC,g.LEQUAL); }; // the card itself compares depths and smooths the edge
-  function level(g){ const n=g==='low'?0:1,was=q; q=n; if(n) maps(g==='high'); stage=g==='high'?0:g==='medium'?1:3; if(was!==n){ pMat.defines={LGQ:n}; pMat.needsUpdate=true; scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); } apply(); }
+  // Reuse Three's own r188 shadow pass, including skinning, alpha tests and the
+  // crowd's position nodes. We schedule it here because the two world maps
+  // refresh at different rates and the weapon has its own scene and camera.
+  function makeSun(half, dist, near, far) {
+    const light = new THREE.DirectionalLight();
+    const camera = light.shadow.camera;
+    Object.assign(camera, {
+      left:-half, right:half, top:half, bottom:-half, near, far,
+      coordinateSystem:renderer.coordinateSystem
+    });
+    camera.layers.enable(1); // simplified crowd and vehicle casters
+    camera.updateProjectionMatrix();
+    light.dist = dist;
+    light.half = half;
+    light.pass = new THREE.ShadowNode(light);
+    return light;
+  }
+  let q=0,L=null,fr=0,stage=0;
+  const bx=new THREE.Vector3(),by=new THREE.Vector3(),pc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+
+  function maps(hi) {
+    const size = hi ? 2048 : 1024;
+    // The gun is only two metres from its light. A four-metre near plane
+    // like the world cameras would clip the entire weapon.
+    if (!L) L = [makeSun(13,150,4,330), makeSun(54,200,4,420), makeSun(.62,2,.1,8)];
+    L.forEach((light,i) => {
+      const n = i===2 ? 512 : size;
+      const shadow = light.shadow;
+      if (shadow.map?.width === n) return;
+      shadow.map?.dispose();
+      const depth = new THREE.DepthTexture(n,n,THREE.UnsignedIntType);
+      depth.minFilter = depth.magFilter = THREE.LinearFilter;
+      depth.compareFunction = THREE.LessEqualCompare;
+      shadow.mapSize.set(n,n);
+      // Only the depth attachment is sampled. A single colour channel
+      // keeps Three's standard shadow output valid at minimal cost.
+      const target = new THREE.RenderTarget(n,n,{depthTexture:depth,format:THREE.RedFormat});
+      shadow.map = light.pass.shadowMap = target;
+      light.fresh = true;
+      LGU['lgS'+i].value = depth;
+    });
+  }
+
+  function level(g) {
+    const old = q;
+    q = g==='low' ? 0 : 1;
+    if (q) maps(g==='high');
+    stage = g==='high' ? 0 : g==='medium' ? 1 : 3;
+    if (old !== q) {
+      pMat.defines = {...pMat.defines,LGQ:q};
+      pMat.needsUpdate = true;
+      scene.traverse(o => {
+        if (!o.material) return;
+        const materials = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of materials) m.needsUpdate = true;
+      });
+    }
+    apply();
+  }
   const apply=()=>{ LGU.lgT.value.z=q&&stage<2?1:0; };
-  // Put a map's box over a place. It moves in whole dots of the map, so edges do not crawl when you walk.
-  function aimAt(l,x,y,z,half,grow){ const D=sunL.userData.d,c=l.shadow.camera; if(l.half!==half){ l.half=half; c.left=c.bottom=-half; c.right=c.top=half; c.updateProjectionMatrix(); } bx.crossVectors(UP,D).normalize(); by.crossVectors(D,bx); const t=grow?0:2*half/l.shadow.mapSize.x; let u=bx.x*x+bx.y*y+bx.z*z,v=by.x*x+by.y*y+by.z*z; const w=D.x*x+D.y*y+D.z*z; if(t){ u=Math.round(u/t)*t; v=Math.round(v/t)*t; } pc.set(0,0,0).addScaledVector(bx,u).addScaledVector(by,v).addScaledVector(D,w); l.target.position.copy(pc); l.position.copy(pc).addScaledVector(D,l.dist); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.u=u; l.v=v; l.w=w; }
-  // Is this place beyond the wide map? Then a man there gets a painted shadow.
-  const beyond=(x,y,z)=>{ if(!q) return true; const l=L[1],u=bx.x*x+bx.y*y+bx.z*z-l.u,v=by.x*x+by.y*y+by.z*z-l.v; return Math.abs(u)>l.half*.9||Math.abs(v)>l.half*.9; };
-  const place=()=>{ const e=mode==='play'&&K.eye,c=mode==='menu'?P:camera.position,f=mode==='play'?1:0,sx=Math.sin(P.yaw)*f,sz=Math.cos(P.yaw)*f,a=e?8.5:10,x=c.x+sx*a,z=c.z+sz*a; aimAt(L[0],x,H(x,z)+(kitId==='apache'&&!e?Math.max(0,(P.y-H(P.x,P.z))*.5):.8),z,e||mode!=='play'&&kitId!=='apache'?13:24); if(!(fr%(stage?stage>2?3:2:1))||L[1].fresh){ const X=c.x+sx*30,Z=c.z+sz*30; aimAt(L[1],X,H(X,Z),Z,54); L[1].due=true; } };
-  // Your own figure, for its shadow only.
-  const mY=new THREE.Matrix4(),mZ=new THREE.Matrix4(),body={}; function you(k){ if(body[k]) return body[k]; const g=k==='sniper'?SNIPER.figure():marineGeo(k==='gunner'),i=new THREE.InstancedMesh(g,crowdMat,1); g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array([0,.28,0,.06]),4)); g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array([0,.6]),2)); i.customDepthMaterial=crowdDepth; i.castShadow=true; i.frustumCulled=i.visible=false; scene.add(i); return body[k]=i; }
-  // Called in place of the library's own shadow pass.
-  function shadows(draw0,proxies,a){ if(a[1]!==scene||!q||!L) return; const go=(i,root)=>{ const l=L[i]; draw0([l],root,a[2]); l.fresh=false; LGU['lgM'+i].value.copy(l.shadow.matrix); },wide=L[1].due; L[1].due=false;
-    for(const p of proxies) p.count=p.userData.of.userData.all??p.userData.of.count;
-    // near: the men close to you and your own shadow. wide: everybody who is drawn in detail
-    const me=mode==='play'&&K.eye&&P.alive?you(kitId):null; if(me){ const k=STANCE.low,w=clamp(k-1,0,1),y=w?STANCE.S.by:P.yaw,b=.12+1.5*w; /* lying, the feet are behind you and the body falls forward over them */ m4.makeRotationY(y).multiply(mY.makeRotationX(1.48*w)).multiply(mZ.makeScale(1,lerp(1-.35*Math.min(1,k),1,w),1)); m4.setPosition(P.x-Math.sin(y)*b,P.y+.14*w,P.z-Math.cos(y)*b); me.setMatrixAt(0,m4); me.instanceMatrix.needsUpdate=true; if(!(fr&1)) ANIM.marine(me); me.visible=true; }
-    for(const p of proxies) p.visible=p.count>0&&(!p.userData.ring||p.userData.near); go(0,a[1]); if(wide){ for(const p of proxies) p.visible=p.count>0; go(1,a[1]); } for(const p of proxies) p.visible=false; if(me) me.visible=false;
-    const g=mode==='play'&&K.eye&&vm[kitId]; LGU.lgT.value.w=g&&g.visible?1:0; if(g&&g.visible){ camera.getWorldPosition(pc); const d=camera.getWorldDirection(tmpG),x=pc.x+d.x*.42,y=pc.y+d.y*.42-.1,z=pc.z+d.z*.42; aimAt(L[2],x,y,z,.62,1); const on=[]; g.traverse(o=>{ if(o.isMesh&&!o.material.transparent&&!o.castShadow){ o.castShadow=true; on.push(o); } }); const f=g.parent; draw0([L[2]],g,a[2]); LGU.lgM2.value.copy(L[2].shadow.matrix); for(const o of on) o.castShadow=false; } }
-  const tmpG=new THREE.Vector3();
+
+  // Snap the centre in the sun's right/up basis so a camera movement never
+  // slides the shadow grid across stationary terrain. The gun moves with us.
+  function aimAt(light,x,y,z,half,gun=false) {
+    const D=sunL.userData.d, c=light.shadow.camera;
+    if (light.half!==half) {
+      light.half=half;
+      c.left=c.bottom=-half;
+      c.right=c.top=half;
+      c.updateProjectionMatrix();
+    }
+    bx.crossVectors(UP,D).normalize();
+    by.crossVectors(D,bx);
+    pc.set(x,y,z);
+    const texel=2*half/light.shadow.mapSize.x;
+    const u=bx.dot(pc), v=by.dot(pc);
+    light.u=gun ? u : Math.round(u/texel)*texel;
+    light.v=gun ? v : Math.round(v/texel)*texel;
+    light.target.position.copy(pc).addScaledVector(bx,light.u-u).addScaledVector(by,light.v-v);
+    light.position.copy(light.target.position).addScaledVector(D,light.dist);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+  }
+
+  function beyond(x,y,z) {
+    if (!q) return true;
+    const wide=L[1];
+    const u=bx.x*x+bx.y*y+bx.z*z-wide.u, v=by.x*x+by.y*y+by.z*z-wide.v;
+    return Math.max(Math.abs(u),Math.abs(v)) > wide.half*.9;
+  }
+
+  // Run before CROWD.view() so its culling uses this frame's shadow bounds.
+  function place() {
+    if (!q || !ready) return;
+    const eye=mode==='play' && K.eye, c=mode==='menu' ? P : camera.position;
+    const sx=mode==='play' ? Math.sin(P.yaw) : 0, sz=mode==='play' ? Math.cos(P.yaw) : 0;
+    const lead=SNIPER.focus(eye ? 8.5 : 10), x=c.x+sx*lead, z=c.z+sz*lead;
+    const height=kitId==='apache' && !eye ? Math.max(0,(P.y-H(P.x,P.z))*.5) : .8;
+    const close=eye || (mode!=='play' && kitId!=='apache');
+    aimAt(L[0],x,H(x,z)+height,z,close && SNIPER.zoom()===1 ? 13 : 24);
+    const interval=stage===0 ? 1 : stage>2 ? 3 : 2;
+    if (fr%interval===0 || L[1].fresh) {
+      const far=SNIPER.focus(30), X=c.x+sx*far,Z=c.z+sz*far; // through the scope both maps lie where he looks
+      aimAt(L[1],X,H(X,Z),Z,54);
+      L[1].due=true;
+    }
+  }
+
+  // Your own figure only appears in the shadow cameras, on layer one.
+  const mY=new THREE.Matrix4(),mZ=new THREE.Matrix4(),body={};
+  function you(k) {
+    if (!body[k]) {
+      const geo=k==='sniper'?SNIPER.figure():marineGeo(k==='gunner');
+      geo.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array([0,.28,0,.06]),4));
+      geo.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array([0,.6]),2));
+      const mesh=body[k]=new THREE.InstancedMesh(geo,crowdMat,1);
+      mesh.slBind=CROWD.lone;
+      mesh.layers.set(1);
+      mesh.castShadow=true;
+      mesh.frustumCulled=false;
+      mesh.visible=false;
+      scene.add(mesh);
+    }
+    const mesh=body[k];
+    const low=STANCE.low, prone=clamp(low-1,0,1);
+    const yaw=prone ? STANCE.S.by : P.yaw;
+    const back=.12+1.5*prone;
+    // Move the feet back as the upper body drops into the prone position.
+    m4.makeRotationY(yaw).multiply(mY.makeRotationX(1.48*prone));
+    m4.multiply(mZ.makeScale(1,lerp(1-.35*Math.min(1,low),1,prone),1));
+    m4.setPosition(P.x-Math.sin(yaw)*back,P.y+.14*prone,P.z-Math.cos(yaw)*back);
+    mesh.setMatrixAt(0,m4);
+    mesh.instanceMatrix.needsUpdate=true;
+    if (!(fr&1) || !mesh.visible) ANIM.marine(mesh);
+    return mesh;
+  }
+
+  const gunScene=new THREE.Scene(), gunDirection=new THREE.Vector3(), changed=[];
+  function drawShadow(i,root) {
+    const light=L[i];
+    light.pass.updateShadow({renderer,scene:root,camera});
+    light.fresh=false;
+    LGU['lgM'+i].value.copy(light.shadow.matrix);
+  }
+
+  function shadows() {
+    if (!q || !ready) return;
+    if (L[0].fresh || L[1].fresh) place();
+    const me=mode==='play' && K.eye && P.alive ? you(kitId) : null;
+    for (const model of Object.values(body)) model.visible=model===me;
+    // ShadowNode normally runs from within a scene render. Since we run
+    // before it, commit all poses first, once for all three shadow passes.
+    scene.updateMatrixWorld();
+    drawShadow(0,scene);
+    if (L[1].due) {
+      drawShadow(1,scene);
+      L[1].due=false;
+    }
+    const gun=mode==='play' && K.eye && vm[kitId];
+    LGU.lgT.value.w=gun?.visible ? 1 : 0;
+    if (!gun?.visible) return;
+
+    camera.getWorldPosition(pc);
+    camera.getWorldDirection(gunDirection);
+    const long=kitId==='sniper'; // the long rifle needs a wider map
+    pc.addScaledVector(gunDirection,long?.5:.42);
+    aimAt(L[2],pc.x,pc.y-.1,pc.z,long?.95:.62,true);
+    // Borrow the already positioned weapon without reparenting it away
+    // from the eye camera, or drawing the entire battlefield a third time.
+    gunScene.children.push(gun);
+    try {
+      gun.traverseVisible(o=>{
+        if (o.isMesh && !o.material.transparent && !o.castShadow) {
+          o.castShadow=true;
+          changed.push(o);
+        }
+      });
+      drawShadow(2,gunScene);
+    } finally {
+      gunScene.children.length=0;
+      for (const mesh of changed) mesh.castShadow=false;
+      changed.length=0;
+    }
+  }
 
   /* ---------- smoke throws shade ---------- */
   // All puffs, drawn as the sun sees them into a small picture laid over the wide map: r = how thick, g = how far along the ray.
-  let sRT=null,sS=null,sM=null; function smoke(){ if(!sRT){ sRT=new THREE.WebGLRenderTarget(256,256,{type:THREE.HalfFloatType,depthBuffer:false}); LGU.lgF.value=sRT.texture; sS=new THREE.Scene(); sM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,toneMapped:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{m:{value:LGU.lgM1.value},k:{value:1}},
+  let sRT=null,sS=null,sM=null,smokePoints=null; function smoke(){ if(!sRT){ sRT=new THREE.RenderTarget(256,256,{type:THREE.HalfFloatType,depthBuffer:false}); LGU.lgF.value=sRT.texture; sS=new THREE.Scene(); sM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,toneMapped:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{m:{value:LGU.lgM1.value},k:{value:1}},
       vertexShader:'attribute vec4 aC; attribute vec2 aS; uniform mat4 m; uniform float k; varying vec2 a; void main(){ vec4 p=m*vec4(position,1.); gl_Position=vec4(p.xy*2.-1.,0.,1.); gl_PointSize=max(1.,aS.x*k); a=vec2(aC.r>1.||aS.x<.25?0.:aC.a,p.z); if(a.x<=0.) gl_Position=vec4(9.); }',
-      fragmentShader:'varying vec2 a; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); if(d>1.) discard; float o=a.x*(1.-d)*(1.-d); gl_FragColor=vec4(o,o*a.y,0.,1.); }'}); const p=new THREE.Points(pg,sM); p.frustumCulled=false; sS.add(p); }
+      fragmentShader:'varying vec2 a; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); if(d>1.) discard; float o=a.x*(1.-d)*(1.-d); gl_FragColor=vec4(o,o*a.y,0.,1.); }'}); const p=smokePoints=new THREE.Points(pg,sM); p.frustumCulled=false; sS.add(p); }
+    smokePoints.setActive(points.geometry.instanceCount);
     sM.uniforms.k.value=256/(2*L[1].half); const o=renderer.getRenderTarget(),c=renderer.getClearAlpha(); renderer.getClearColor(mC); renderer.setClearColor(0,0); renderer.setRenderTarget(sRT); renderer.clear(); renderer.render(sS,camera); renderer.setRenderTarget(o); renderer.setClearColor(mC,c); }
 
   /* ---------- lights that last a moment ---------- */
@@ -215,13 +329,13 @@ const LIGHT=(()=>{
 
   /* ---------- eyes ---------- */
   // The mean light of the picture, in one dot, drifting slowly: the film pass opens or closes by it.
-  let mRT=null,mQ=null; function meter(r,rb){ if(!mRT){ mRT=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); mQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,transparent:true,uniforms:{t:{value:null},a:{value:1}},vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',fragmentShader:`uniform sampler2D t; uniform float a; void main(){ float s=0.,w=0.; for(int i=0;i<64;i++){ vec2 p=(vec2(mod(float(i),8.),floor(float(i)/8.))+.5)/8.; float k=1.2-length(p-.5); s+=k*log2(clamp(dot(textureLod(t,p,0.).rgb,vec3(.3,.59,.11)),.004,3.)); w+=k; } gl_FragColor=vec4(vec3(s/w),a); }`})); }
-    const u=mQ.material.uniforms; u.t.value=rb.texture; u.a.value=first?1:clamp(dtL*.9,.004,.2); first=false; const c=r.autoClear; r.autoClear=false; r.setRenderTarget(mRT); mQ.render(r); r.autoClear=c; return mRT.texture; }
+  let mRT=null,mQ=null; function meter(r,rb){ if(!mRT){ mRT=new THREE.RenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); mQ=new THREE.FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,transparent:true,uniforms:{t:{value:null},a:{value:1},v:{value:new THREE.Vector2(1,1)}},vertexShader:'void main(){ gl_Position=vec4(position.xy,0.,1.); }',fragmentShader:`uniform sampler2D t; uniform float a; uniform vec2 v; void main(){ float s=0.,w=0.; for(int i=0;i<64;i++){ vec2 p=(vec2(mod(float(i),8.),floor(float(i)/8.))+.5)/8.; float k=1.2-length(p-.5); s+=k*log2(clamp(dot(textureLod(t,(p-.5)*v+.5,0.).rgb,vec3(.3,.59,.11)),.004,3.)); w+=k; } gl_FragColor=vec4(vec3(s/w),a); }`})); }
+    const u=mQ.material.uniforms; u.t.value=rb.texture; SNIPER.window(u.v.value); /* a scope shows the eye only its own round picture */ u.a.value=first?1:clamp(dtL*.9,.004,.2); first=false; const c=r.autoClear; r.autoClear=false; r.setRenderTarget(mRT); mQ.render(r); r.autoClear=c; return mRT.texture; }
   let first=true,dtL=.016;
 
   /* ---------- every picture ---------- */
-  function frame(){ if(!ready) return; fr++; if(!q||!L) return; place(); if(stage<2) smoke(); }
+  function frame(){ if(!ready) return; fr++; if(!q||!L) return; shadows(); if(stage<2) smoke(); }
   const step=dt=>{ dtL=dt; const y=LGU.lgY.value; y.x+=dt*.016; y.y+=dt*.007; lampsFrame(dt); };
   // What Auto may take away, dearest first, before it blurs the picture: shafts of light; then shade from smoke and the steady wide map.
   const less=()=>{ if(!q||stage>2) return false; stage++; apply(); return true; },more=()=>{ const m=gfx==='high'?0:1; if(!q||stage<=m) return false; stage--; apply(); return true; };
-  const api={land,hearth,sky,shade,level,shadows,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh||(L[1].due=true); },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();
+  const api={land,hearth,sky,shade,level,shadows,shadowX:bx,shadowY:by,place,frame,step,flash,fire,meter,less,more,beyond,lamps,reset(){ first=true; for(const o of lamps) o.l=0; if(L) L[1].fresh=true; },get q(){ return q; },get stage(){ return stage; },get shafts(){ return q&&stage<1; },get now(){ return S; },get maps(){ return L; },ms:0}; return api; })();

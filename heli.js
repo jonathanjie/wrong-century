@@ -12,13 +12,12 @@ const HELI=(()=>{
     for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const X=(x+.5)*px-R,Y=(y+.5)*px-R,r=Math.hypot(X,Y); if(r>=R) continue; const i=(y*S+x)*4; let a=Math.atan2(X,Y); a-=Math.round(a/Q)*Q; const d=r*Math.sin(a),arm=hub?1-st(hub*.85,hub*1.25,r):0,n=near+(.15-near)*arm,f=far+(.15-far)*arm,e=Math.max(.07,px*1.2);
       const core=(1-st(n-e*.3,n+e,d))*st(-f-e*3,-f+e,d),ahead=-(d-n)/r,back=ahead>0?ahead:ahead+Q,smear=Math.exp(-back/trail)*st(0,.05,back)*(1-st(1.1,1.5,back)),edge=st(0,R*.085,R-r),root=hub?st(.16,.42,r):st(.10,.3,r);
       const A=Math.max(.96*core,.60*smear+.045)*edge*root,tip=st(R*.948,R*.955,r)*(1-st(R*.978,R*.985,r))*core,l=17+15*(1-core); D[i]=l+20*tip; D[i+1]=l+1+15*tip; D[i+2]=l+4; D[i+3]=255*(lv==='lo'?A:1-(1-A)**1.75); }
-    g.putImageData(I,0,0); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; return t; }
-  function plate(R,up){ const g=new THREE.CircleGeometry(R,40,0,6.2832).rotateX(-1.5708),p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,(Math.hypot(p.getX(i),p.getZ(i))/R)**2*up); g.computeVertexNormals(); const d=new THREE.Mesh(g,new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,side:2})); d.renderOrder=3; d.visible=false; return d; }
-  let ghost=null; // blades that only cast their shadow while the blurred disc stands for them
+    g.putImageData(I,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=AN; return t; }
+  function plate(R,up){ const g=new THREE.CircleGeometry(R,40,0,6.2832).rotateX(-1.5708),p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,(Math.hypot(p.getX(i),p.getZ(i))/R)**2*up); g.computeVertexNormals(); const d=new THREE.Mesh(g,new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:1,side:THREE.DoubleSide})); d.renderOrder=3; d.visible=false; return d; }
   function parts(lv){ // one level of detail, built when it is first wanted
     const e=lv==='hi'?'':'_lo',T=(k,c)=>{ const t=getT(`apache${e}_${k}.${k==="n"?"jpg":"webp"}`,c,false); t.flipY=false; return t; },orm=T('orm'),mat=new THREE.MeshStandardMaterial({map:T('c',1),normalMap:T('n'),roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:lv==='lo'?.7:1}),glass=new THREE.MeshStandardMaterial({color:0x0c1412,roughness:.05,metalness:0,transparent:true,opacity:.46,depthWrite:false,side:2,envMapIntensity:1.5});
-    ghost=ghost||new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}); const soft=mat.clone(); soft.transparent=true; soft.opacity=.34; soft.depthWrite=false;
-    const geo=k=>{ const g=modelGeo(`ah_${lv}_${k}`); g.setAttribute('uv2',g.attributes.uv); return g; },mesh=(k,p,par,g=geo(k))=>{ const o=new THREE.Mesh(g,k==='glass'?glass:mat); o.castShadow=k!=='glass'; o.receiveShadow=lv==='hi'&&k!=='glass'; if(p) o.position.set(...p); par.add(o); return o; },many=(k,n)=>{ const o=new THREE.InstancedMesh(geo(k),mat,n); o.castShadow=o.receiveShadow=lv==='hi'&&k!=='rocket'; o.frustumCulled=false; s.all.add(o); return o; };
+    const soft=mat.clone(); soft.transparent=true; soft.opacity=.34; soft.depthWrite=false;
+    const geo=k=>modelGeo(`ah_${lv}_${k}`),mesh=(k,p,par,g=geo(k))=>{ const o=new THREE.Mesh(g,k==='glass'?glass:mat); o.castShadow=k!=='glass'; o.receiveShadow=lv==='hi'&&k!=='glass'; if(p) o.position.set(...p); par.add(o); return o; },many=(k,n)=>{ const o=new THREE.InstancedMesh(geo(k),mat,n); o.castShadow=o.receiveShadow=lv==='hi'&&k!=='rocket'; o.frustumCulled=false; s.all.add(o); return o; };
     const s={all:new THREE.Group(),mat,soft,main:blur(lv,6.44,1.0,.17,.40,.50),back:blur(lv,1.23,0,.07,.15,.45,256)}; mesh('body',0,s.all); mesh('glass',0,s.all).renderOrder=1; s.tads=mesh('tads',at(0,1.19,5),s.all); s.tads.rotation.order='YXZ'; s.pnvs=mesh('pnvs',at(0,1.66,4.74),s.all); s.stab=mesh('stab',at(0,1.70,-8.72),s.all); { const d=mat.clone(); d.color.setRGB(.40,.43,.42); d.envMapIntensity*=.5; s.stab.material=d; } /* seen from behind against lit ground it must be darker than the ground, or it passes for a pane of glass */
     s.yoke=mesh('yoke',GUN,s.all); s.cradle=mesh('cradle',0,s.yoke); s.barrel=mesh('barrel',0,s.cradle); s.muz=new THREE.Object3D(); s.muz.position.set(0,-.044,1.55); s.cradle.add(s.muz);
     { const g=geo('pod'),r=geo('rack'); for(const k of[1,-1]){ mesh('pod',[k*POD[0],POD[1],POD[2]],s.all,g); mesh('rack',[k*RACK[0],RACK[1],RACK[2]],s.all,r); } } s.rocket=many('rocket',38); s.shot=many('hellfire',8);
@@ -39,17 +38,32 @@ const HELI=(()=>{
   // ---- weapons: each shell leaves from a real tube, which stays empty until it is filled again
   function from(list,full,i){ const s=i%2; let k=-1; for(let j=0;j<2&&k<0;j++){ k=full.findIndex((f,n)=>f&&n%2===s); if(k<0) for(let n=s;n<full.length;n+=2) full[n]=1; } full[k]=0; dirty=true; rl=.8; const p=list[k]; return H0.body.localToWorld(V(p[0],p[1],p[2]+(list===TUBES?.72:.8))); }
   function stow(dt){ if((rl-=dt)>0) return; const few=tub.reduce((a,b)=>a+b,0)<14,k=few||load?tub.indexOf(0):-1; load=few||load&&k>=0?1:0; if(k>=0){ tub[k]=1; dirty=true; rl=.03; } else if(P.fcd<3.5){ const j=rail.indexOf(0); if(j>=0){ rail[j]=1; dirty=true; rl=.35; } } }
-  function show(im,list,full){ let n=0; list.forEach((p,i)=>{ if(full[i]) im.setMatrixAt(n++,m.makeTranslation(p[0],p[1],p[2])); }); im.count=n; im.instanceMatrix.needsUpdate=true; }
+  function show(im,list,full){ let n=0; list.forEach((p,i)=>{ if(full[i]) im.setMatrixAt(n++,m.makeTranslation(p[0],p[1],p[2])); }); GPU.instances(im,n); }
   // ---- every picture
   function pose(dt){ pick(); const play=mode!=='menu'&&mode!=='forge',b=H0.body,d=Math.max(dt,1e-3),ease=k=>1-Math.exp(-dt*k),turn=(a,c)=>((c-a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
     if(yaw===null||!play) yaw=P.yaw; const was=yaw; yaw+=turn(yaw,P.yaw)*ease(9); yaw=P.yaw-clamp(turn(yaw,P.yaw),-.3,.3); yr=lerp(yr,clamp(turn(was,yaw)/d,-2.5,2.5),ease(6));
     const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),vf=P.vx*sy+P.vz*cy,vr=-P.vx*cy+P.vz*sy,af=clamp((vf-vf0)/d,-45,45),ar=clamp((vr-vr0)/d,-45,45); vf0=vf; vr0=vr;
     // the nose drops before speed builds, and lifts to brake; a turn is flown banked
     const tx=play?clamp(vf*.008+af*.0085,-.34,.42):0,tz=play?clamp(vr*.010+ar*.006-yr*(.07+Math.max(0,vf)*.006),-.42,.42):0; lean.x=lerp(lean.x,clamp((tx-px)*.5,-.10,.10),ease(9)); lean.z=lerp(lean.z,clamp((tz-rz)*.5,-.10,.10),ease(9)); px=lerp(px,tx,ease(4.2)); rz=lerp(rz,tz,ease(4.2));
-    const g=H0.g; if(play){ g.position.set(P.x,P.y+Math.sin(time*1.3)*.12,P.z); b.rotation.set(px+Math.sin(time*.9)*.008,0,rz+Math.sin(time*1.13)*.010); g.rotation.set(0,yaw,0); } else ground(g,b); shadow(!play&&g.visible&&!renderer.shadowMap.enabled);
+    const g=H0.g; if(play){ g.position.set(P.x,P.y+Math.sin(time*1.3)*.12,P.z); b.rotation.set(px+Math.sin(time*.9)*.008,0,rz+Math.sin(time*1.13)*.010); g.rotation.set(0,yaw,0); } else ground(g,b); shadow(!play&&g.visible&&!LIGHT.q);
     H0.tilt.rotation.set(lean.x,0,lean.z);
     // rotors: slow on the ground, a blur in the air
-    spin=play?1:.055; /* never more than a quarter of the way to the next blade in one picture, or at 30 a second they would flicker to and fro */ ang=(ang+Math.min(.40,dt*(play?23:1.1)))%6.2832; tang=(tang+Math.min(.38,dt*(play?31:3.1)))%6.2832; H0.rot.rotation.y=ang; now.tail.rotation.x=tang; const fast=play; disc.visible=tdisc.visible=fast; for(const o of now.blade){ o.material=fast?ghost:now.mat; o.visible=!fast||gfx!=='low'; o.rotation.x=fast?-.035:.022; } now.tail.visible=!fast||gfx!=='low'; now.arms.material=fast?now.soft:now.mat; if(fast){ disc.material.opacity=.985+.015*Math.sin(time*71)*Math.sin(time*43); tdisc.rotation.x=0; tdisc.rotation.set(tang,0,1.5708,'XYZ'); } now.tail.material=fast?ghost:now.mat;
+    spin=play?1:.055; /* never more than a quarter of the way to the next blade in one picture, or at 30 a second they would flicker to and fro */ ang=(ang+Math.min(.40,dt*(play?23:1.1)))%6.2832; tang=(tang+Math.min(.38,dt*(play?31:3.1)))%6.2832; H0.rot.rotation.y=ang; now.tail.rotation.x=tang;
+    // In flight the camera sees the blurred discs. Only the shadow
+    // cameras see the four spinning blades and tail on layer 1.
+    disc.visible=tdisc.visible=play;
+    for(const blade of now.blade){
+      blade.layers.set(play?1:0);
+      blade.visible=!play||gfx!=='low';
+      blade.rotation.x=play?-.035:.022;
+    }
+    now.tail.layers.set(play?1:0);
+    now.tail.visible=!play||gfx!=='low';
+    now.arms.material=play?now.soft:now.mat;
+    if(play){
+      disc.material.opacity=.985+.015*Math.sin(time*71)*Math.sin(time*43);
+      tdisc.rotation.set(tang,0,1.5708,'XYZ');
+    }
     stabA=lerp(stabA,play?-.42*clamp(1-Math.abs(vf)/17,0,1)+.03:-.10,ease(2.5)); now.stab.rotation.x=stabA;
     // gun and sights look where you look
     b.updateWorldMatrix(true,false); if(play){ look(q); const o=camera.position,t=clamp(q.y<-.02?(o.y-H(P.x,P.z))/-q.y:200,22,220); q.multiplyScalar(t).add(o); b.worldToLocal(q).sub(tv.set(...GUN)); } else q.set(Math.sin(time*.31)*14,-3.4+Math.sin(time*.23)*2.4,24);

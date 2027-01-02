@@ -6,13 +6,13 @@ const ABRAMS=(()=>{
   let on=-1,busy=false,failed=0,mat=null,matS=null,big=false,skel=null,bone=null,body=null,shoe=null,shade=null,shadeShoe=null,under=null; const got={};
   const sus=new Float32Array(14),run=[0,0],roll=[0,0],rock={p:0,pv:0,r:0,rv:0},whip={x:0,z:0,vx:0,vz:0}; let sp0=0,body0=null,rc0=0,mag0=0,kick=0,lean=0,smoke=0;
   const script=u=>new Promise((ok,no)=>{ const e=document.createElement('script'); e.src='assets/'+u; e.async=true; e.onload=()=>{ e.remove(); ok(); }; e.onerror=no; document.head.append(e); });
-  const picture=(f,srgb)=>new Promise((ok,no)=>new THREE.TextureLoader().load('assets/'+f,t=>{ if(srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=AN; ok(t); },undefined,no));
+  const picture=(f,srgb)=>new Promise((ok,no)=>new THREE.TextureLoader().load('assets/'+f,t=>{ if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=AN; ok(t); },undefined,no));
   const breathe=()=>new Promise(r=>setTimeout(r,30));
   async function part(k){ if(got[k]) return got[k]; await script('abrams_'+FILES[k]+'.js'); const d=window.ABRAMS_M[FILES[k]]; await breathe(); got[k]=assemble(d); delete window.ABRAMS_M[FILES[k]]; return got[k]; }
   async function load(k){ busy=true; try{
       const fineMaps=k<2&&!COARSE; if(!mat||fineMaps&&!big){ const s=fineMaps?'':'_s',[c,n,o]=await Promise.all([picture('abrams_c'+s+'.webp',1),picture('abrams_n'+s+'.webp'),picture('abrams_o'+s+'.webp')]); for(const t of[c,n,o]){ renderer.initTexture(t); await breathe(); } const maps={map:c,normalMap:n,roughnessMap:o,metalnessMap:o,aoMap:o};
         if(!mat){ mat=new THREE.MeshStandardMaterial({...maps,metalness:1,roughness:1,envMapIntensity:.9}); matS=mat.clone(); /* skinned and instanced meshes each keep their own shader, or three.js would look it up anew twice a frame */ }
-        else { const old=[mat.map,mat.normalMap,mat.aoMap]; for(const m of[mat,matS]) Object.assign(m,maps); old.forEach(t=>t.dispose()); } /* begun on low, now on a higher level */ big=fineMaps; }
+        else { const old=[mat.map,mat.normalMap,mat.aoMap]; for(const m of[mat,matS]){ Object.assign(m,maps); m.needsUpdate=true; } old.forEach(t=>t.dispose()); } /* begun on low, now on a higher level */ big=fineMaps; }
       const plain=await part(2),fine=await part(k); wear(k,fine,plain); }
     catch(e){ failed=performance.now(); } busy=false; }
   const unpack=d=>{ const u=(b,T)=>new T(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer); return {p:Float32Array.from(u(d.p,Int16Array),v=>v/32767*d.s),q:Float32Array.from(u(d.q,Int8Array),v=>v/127),u:Float32Array.from(u(d.u,Uint16Array),v=>v/65535),i:u(d.i,d.w===4?Uint32Array:Uint16Array),b:u(d.b,Uint8Array)}; };
@@ -22,18 +22,36 @@ const ABRAMS=(()=>{
     for(let i=0;i<16;i++) L.push([d.wheel,W0+i,i%2?-1:1]); for(let i=0;i<14;i++) L.push([d.arm,A0+i,i%2?-1:1]); for(const s of[0,1]) L.push([d.sprocket,S0+s,s?-1:1]);
     let n=0,m=0; for(const[a]of L){ n+=a.p.length/3; m+=a.i.length; } const p=new Float32Array(n*3),q=new Float32Array(n*3),u=new Float32Array(n*2),si=new Uint8Array(n*4),w=new Uint8Array(n*4),ix=new Uint32Array(m); let v=0,t=0;
     for(const[a,b,s]of L){ const c=a.p.length/3; p.set(a.p,v*3); q.set(a.q,v*3); u.set(a.u,v*2); for(let i=0;i<c;i++){ const o=v+i; if(s<0){ p[o*3]*=-1; q[o*3]*=-1; } si[o*4]=b<0?a.b[i]:b; w[o*4]=255; } for(let i=0;i<a.i.length;i+=3){ ix[t+i]=a.i[i]+v; ix[t+i+1]=a.i[i+(s<0?2:1)]+v; ix[t+i+2]=a.i[i+(s<0?1:2)]+v; } v+=c; t+=a.i.length; }
-    const g=new THREE.BufferGeometry(),uv=new THREE.BufferAttribute(u,2); g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('normal',new THREE.BufferAttribute(q,3)); g.setAttribute('uv',uv); g.setAttribute('uv2',uv); g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4,true)); g.setIndex(new THREE.BufferAttribute(ix,1)); g.boundingSphere=new THREE.Sphere(V(0,1.8,.6),7.5);
-    const a=d.link,l=new THREE.BufferGeometry(),lu=new THREE.BufferAttribute(a.u,2); l.setAttribute('position',new THREE.BufferAttribute(a.p,3)); l.setAttribute('normal',new THREE.BufferAttribute(a.q,3)); l.setAttribute('uv',lu); l.setAttribute('uv2',lu); l.setIndex(new THREE.BufferAttribute(a.i,1)); return {g,l}; }
+    const g=new THREE.BufferGeometry(),uv=new THREE.BufferAttribute(u,2); g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('normal',new THREE.BufferAttribute(q,3)); g.setAttribute('uv',uv);  g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4,true)); g.setIndex(new THREE.BufferAttribute(ix,1)); g.boundingSphere=new THREE.Sphere(V(0,1.8,.6),7.5);
+    const a=d.link,l=new THREE.BufferGeometry(),lu=new THREE.BufferAttribute(a.u,2); l.setAttribute('position',new THREE.BufferAttribute(a.p,3)); l.setAttribute('normal',new THREE.BufferAttribute(a.q,3)); l.setAttribute('uv',lu);  l.setIndex(new THREE.BufferAttribute(a.i,1)); return {g,l}; }
   function skeleton(){ const at=(par,x,y,z,o='YXZ')=>{ const b=new THREE.Object3D(); b.position.set(x,y,z); b.rotation.order=o; par.add(b); return b; },T=tank.tur,g=tank.g; bone=[g,T,at(T,0,.4,1.6),at(T,0,.4,1.6),at(T,-.56,1.05,.05),null,at(T,1,1.05,-.1),at(g,0,1.22,-3.74)]; bone[5]=at(bone[4],0,0,0); bone[6].rotation.y=.42;
     for(const s of[1,-1]){ let b=T; for(let j=0;j<3;j++) bone.push(b=at(b,j?0:s*1.03,j?.85:.8,j?0:-2.42)); }
     for(let i=0;i<16;i++){ const s=i%2?-1:1,k=i>>1; bone.push(k<7?at(g,s*X,WY,WZ[k]):at(g,s*X,IDLER[1],IDLER[0])); } for(let i=0;i<14;i++) bone.push(at(g,(i%2?-1:1)*1.06,.635,WZ[i>>1]+.375)); for(const s of[1,-1]) bone.push(at(g,s*X,SPROCKET[1],SPROCKET[0]));
     skel=new THREE.Skeleton(bone,bone.map(()=>I4.clone())); const tip=new THREE.Object3D(); tip.position.set(0,-.01,1.25); bone[5].add(tip); tank.tip=tip; }
   function wear(k,fine,plain){
     if(!bone){ skeleton(); const none=new THREE.MeshBasicMaterial({visible:false}); for(const o of[tank.hull,tank.tur,tank.gun]){ o.geometry.dispose(); o.geometry=new THREE.BufferGeometry(); o.geometry.boundingSphere=new THREE.Sphere(); o.material=none; o.castShadow=false; } } // the stand-in leaves
-    if(!body){ const mk=G=>{ const a=new THREE.SkinnedMesh(G.g,mat); a.bind(skel,I4); a.frustumCulled=false; const b=new THREE.InstancedMesh(G.l,matS,SHOES*2); b.instanceMatrix.setUsage(THREE.DynamicDrawUsage); b.frustumCulled=false; tank.g.add(a,b); return [a,b]; }; [body,shoe]=mk(fine); body.receiveShadow=shoe.receiveShadow=true; [shade,shadeShoe]=mk(plain); shade.castShadow=shadeShoe.castShadow=true; shadeShoe.instanceMatrix=shoe.instanceMatrix; shade.visible=shadeShoe.visible=false; for(const o of[shade,shadeShoe]) o.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
-      // the simplest body casts the shadow: it is only there while the shadow map is drawn
-      const sm=renderer.shadowMap,r0=sm.render; sm.render=function(...a){ shade.visible=shadeShoe.visible=true; r0.apply(sm,a); shade.visible=shadeShoe.visible=false; }; }
-    if(!under){ const g=new THREE.PlaneGeometry(5.6,10.4,UW-1,UL-1).rotateX(-1.5708),p=g.attributes.position,c=new Float32Array(p.count*4),e=(v,a,b)=>clamp((a-Math.abs(v))/(a-b),0,1); for(let i=0;i<p.count;i++) c[i*4+3]=.72*e(p.getX(i),2.8,1.2)*e(p.getZ(i),5.2,3.1); g.setAttribute('color',new THREE.BufferAttribute(c,4)); g.deleteAttribute('normal'); g.deleteAttribute('uv'); under=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8})); under.frustumCulled=false; under.userData.at=p.array.slice(); tank.g.add(under); }
+    if(!body){
+      // Both bodies read the same skeleton. Layer 1 belongs to the shadow
+      // cameras, which only need the simpler hull and track shoes.
+      const pair=geometry=>{
+        const hull=new THREE.SkinnedMesh(geometry.g,mat);
+        hull.bind(skel,I4);
+        const tracks=new THREE.InstancedMesh(geometry.l,matS,SHOES*2);
+        hull.frustumCulled=tracks.frustumCulled=false;
+        tank.g.add(hull,tracks);
+        return [hull,tracks];
+      };
+      [body,shoe]=pair(fine);
+      [shade,shadeShoe]=pair(plain);
+      body.receiveShadow=shoe.receiveShadow=true;
+      shadeShoe.instanceMatrix=shoe.instanceMatrix;
+      for(const proxy of [shade,shadeShoe]){
+        proxy.layers.set(1);
+        proxy.castShadow=true;
+      }
+    }
+    // The soft contact patch stores its fade in the fourth colour channel.
+    if(!under){ const g=new THREE.PlaneGeometry(5.6,10.4,UW-1,UL-1).rotateX(-1.5708),p=g.attributes.position,c=new Float32Array(p.count*4),e=(v,a,b)=>clamp((a-Math.abs(v))/(a-b),0,1); for(let i=0;i<p.count;i++) c[i*4+3]=.72*e(p.getX(i),2.8,1.2)*e(p.getZ(i),5.2,3.1); g.setAttribute('color',new THREE.BufferAttribute(c,4)); g.deleteAttribute('normal'); g.deleteAttribute('uv'); under=new THREE.Mesh(g,new THREE.MeshBasicNodeMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8})); under.frustumCulled=false; under.userData.at=p.array.slice(); tank.g.add(under); }
     under.visible=k===2; // no sun shadows on low: a soft dark patch, draped over the ground, so that it stands there
     body.geometry=fine.g; shoe.geometry=fine.l; on=k; for(const m of[mat,matS]){ m.aoMapIntensity=k===2?.5:1; m.envMapIntensity=k===2?1.7:.9; } pose(0,1); }
   /* ---------- tracks ---------- */
@@ -55,7 +73,7 @@ const ABRAMS=(()=>{
     // running gear
     const turn=body0===null||!dt?0:clamp(wrap(head-body0),-.2,.2); body0=head; for(const s of[0,1]){ const d=sp*dt+(s?1:-1)*turn*X; run[s]+=d; roll[s]+=d/RB; bone[S0+s].rotation.x=run[s]/.3397; bone[W0+14+s].rotation.x=roll[s]; }
     for(let i=0;i<14;i++){ const x=i%2?-X:X,z=WZ[i>>1],wx=m[0]*x+m[8]*z+m[12],wy=m[1]*x+m[9]*z+m[13],wz=m[2]*x+m[10]*z+m[14],d=clamp(H(wx,wz)-wy+.01,-.12,.15); sus[i]=still?d:sus[i]+(d-sus[i])*e(20); const w=bone[W0+i],a=bone[A0+i]; w.position.y=WY+sus[i]; w.rotation.x=roll[i%2]; a.rotation.x=sus[i]/.375; }
-    used=0; belt(0); belt(1); shoe.count=shadeShoe.count=used; shoe.instanceMatrix.needsUpdate=true; bone[7].rotation.x=Math.abs(sp)*.016+Math.sin(time*19)*.004*Math.abs(sp);
+    used=0; belt(0); belt(1); GPU.instances(shoe,used); shadeShoe.count=used; bone[7].rotation.x=Math.abs(sp)*.016+Math.sin(time*19)*.004*Math.abs(sp);
     if(under&&under.visible){ const a=under.userData.at,p=under.geometry.attributes.position; iv.copy(g.matrix).invert(); for(let i=0;i<p.count;i++){ at.set(a[i*3],0,a[i*3+2]).applyMatrix4(g.matrix); at.y=H(at.x,at.z)+.04; at.applyMatrix4(iv); p.setXYZ(i,at.x,at.y,at.z); } p.needsUpdate=true; }
     // guns: the barrel slides back in its mantlet, the heavy machine gun looks where you look
     bone[2].rotation.x=bone[3].rotation.x=tank.gun.rotation.x; bone[3].position.z=1.6-(tank.rc||0)*.36; const M=bone[4]; if(play&&P.mag<mag0) kick=1; mag0=P.mag||0; kick*=Math.exp(-dt*26); const my=play?clamp(wrap(P.yaw-P.body-P.tur),-.6,.6):.12,mp=play?-clamp(P.pitch+.02+g.rotation.x*Math.cos(P.tur),-.22,.7):-.05; M.rotation.y=still?my:M.rotation.y+(my-M.rotation.y)*e(16); M.rotation.x=(still?mp:M.userData.p+(mp-M.userData.p)*e(16)); M.userData.p=M.rotation.x; M.rotation.x-=kick*.012; M.position.z=.05-kick*.015; bone[5].position.z=-kick*.045;

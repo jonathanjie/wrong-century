@@ -11,7 +11,7 @@ const KEY=(()=>{
 
   /* ---------- who they are ---------- */
   // After the army is drawn up: everybody belongs to the colours nearest to him in the ranks, about seventy men to each.
-  function muster(){ told=-9; C=[]; list=[]; down=[]; tick=0; HORDE.bearers();
+  function muster(){ told=-9; C=[]; list=[]; down=[]; tick=0; HORDE.bearers(); if(!M) build();
     for(const g of GR){ if(g.all.length<12) continue; const S=g.all.filter(flagman),cut=new Map(S.length?S.map(f=>[f,[]]):[[null,[]]]); for(const s of g.all){ let b=null,bd=1e9; for(const f of S){ const d=(s.col-f.col)**2+(s.row-f.row)**2*1.2; if(d<bd){ bd=d; b=f; } } cut.get(b).push(s); }
       for(const[f,all] of cut){ const u=UNITS[g.u].of||g.u,c={g,all,n:all.length,side:g.side,cap:1,perm:0,picks:0,flag:null,std:null,mus:null,off:[],offN:1,offT:0,musT:0,wait:0,look:style(u)}; C.push(c); for(const s of all) s.com=c; if(f) give(c,'std',f);
         const row=r=>all.filter(s=>s.row===r&&!s.key&&!flagman(s)).sort((a,b)=>a.col-b.col),lead=all.filter(s=>s.off&&!s.key); if(!lead.length&&all.length>11){ const L=row(0); if(L.length) lead.push(L[L.length>>2]); } for(const s of lead) give(c,'off',s); c.offN=Math.max(1,lead.length);
@@ -59,7 +59,7 @@ const KEY=(()=>{
     TURK=/janissary|janbow|azab|anatolian|irregular|sipahi/,EAST=/persian|immortal|parcher/,QUIET=/satsuma|police|genoese|byzantine|crossbow|cossack/; // no instrument where we have none that belongs to them
   const PLUME={french:0xa1282c,guard:0xa1282c,cuirassier:0xa1282c,russian:0x1c1a1a,norman:0xb33a2c,knight:0x2f5f9a,narcher:0x4f7488,huscarl:0xd6a63a,english:0xc22f2b,longbow:0xc22f2b,manatarms:0x2746a0,hoplite:0x9c1f1a,legionary:0x9c1f1a};
   function style(u){ const mod=GUNS.test(u)||/imperial|satsuma|police/.test(u); return {mus:QUIET.test(u)?null:u==='imperial'?'bugle':GUNS.test(u)||TURK.test(u)||EAST.test(u)?'drum':'horn',plume:mod&&!PLUME[u]||TURK.test(u)?null:new THREE.Color(PLUME[u]??0xa03028),sash:new THREE.Color(u==='imperial'||/satsuma|police/.test(u)?0xe9e2d0:/union|irish|zouave|confed|redcoat|grenadier|lightinf/.test(u)?0x8a1c22:GUNS.test(u)?0xe0ae3a:ANC.test(u)?0xf0e6d0:0xe0b63c)}; }
-  let M=null; const N=260,mI=new THREE.Matrix4(),mB=new THREE.Matrix4(),mX=new THREE.Matrix4(),mY=new THREE.Matrix4(),p0=new THREE.Vector3(),eu=new THREE.Euler(0,0,0,'YXZ'),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),q0=new THREE.Quaternion();
+  let M=null; const N=260,mI=new THREE.Matrix4(),mB=new THREE.Matrix4(),mX=new THREE.Matrix4(),mY=new THREE.Matrix4(),p0=new THREE.Vector3(),eu=new THREE.Euler(0,0,0,'YXZ'),one=new THREE.Vector3(1,1,1),q0=new THREE.Quaternion();
   // Modelled where a man at rest would wear them.
   function build(){
     const drum=(()=>{ const b=new Build(1),o={part:9}; b.cyl(.165,.165,.25,0xb08a3c,.04,.93,.27,{...o,seg:18,m:2,rx:.22}); for(const y of[1.055,.81]) b.cyl(.176,.176,.032,0x8f2b22,.04,y,.27+(y-.93)*.22,{...o,seg:18,m:3,rx:.22}); b.cyl(.158,.158,.008,0xe8dcc0,.04,1.073,.303,{...o,seg:18,m:3,rx:.22}); for(let i=0;i<8;i++){ const a=i/8*6.283; b.cyl(.004,.004,.22,0xe8dcc0,.04+Math.sin(a)*.172,.93,.27+Math.cos(a)*.172,{...o,m:0,seg:4,rx:.22,rz:i%2?.25:-.25}); } b.bone([.15,1.43,-.02],[-.1,1.02,.16],.014,.014,0xe8dcc0,o); b.bone([-.2,1.13,.26],[.02,1.09,.3],.007,.005,WOOD,o); return b.done(); })();
@@ -72,11 +72,13 @@ const KEY=(()=>{
   const put=(m,x,c)=>{ if(m.count>=N) return; const i=m.count++; m.setMatrixAt(i,x); if(c) m.setColorAt(i,c); };
   const bone=(r,b)=>{ const D=RAG.data,o=(r*RAG.NB*3+b*3)*4; return mB.set(D[o],D[o+1],D[o+2],D[o+3],D[o+4],D[o+5],D[o+6],D[o+7],D[o+8],D[o+9],D[o+10],D[o+11],0,0,0,1); };
   const stow=(r,b)=>{ const o=(r*RAG.NB*3+b*3)*4; RAG.data.fill(0,o,o+12); }; // both his hands are for the instrument: weapon and shield away
-  // Called from horde.js once everybody has his pose. seen(s): is he in the picture; reach: how far such small things can be made out.
-  function draw(seen,reach){ if(!M) build(); for(const k in M) M[k].count=0; const c=camera.position;
-    for(const s of list){ if(!s.key||s.key==='std'||s.st==='dead'||s.st==='hurt'||!live(s)||!seen(s)) continue; if((s.x-c.x)**2+(s.z-c.z)**2>reach*reach) continue; const L=s.com.look,r=s.dRow>=0?s.dRow:-1,k0=s.sc; eu.set(s.pitch,s.yaw,s.roll); mI.compose(p0.set(s.x,s.y+(r<0?Math.abs(Math.cos(s.ph))*.045*s.stride*(s.d.h>2?2:1):0),s.z),q0.setFromEuler(eu),sc.set(k0,k0,k0)); const oy=s.d.h>2?HORSE.back-.86:0,on=b=>{ if(r>=0) mX.multiplyMatrices(mI,bone(r,b)); else mX.copy(mI); if(oy) mX.multiply(mY.makeTranslation(0,oy,0)); return mX; };
-      if(s.key==='mus'){ put(M[L.mus],on(L.mus==='drum'?0:1)); if(ANIM.own(s,r)){ stow(r,11); if(L.mus==='drum') stow(r,12); } }
-      else { put(M.sash,on(1),L.sash); if(L.plume) put(M.plume,on(2),L.plume); } }
-    for(const f of down){ if((f.x-c.x)**2+(f.z-c.z)**2>reach*reach) continue; const k=Math.min(1,f.t/.95),d=f.kind==='drum'; eu.set(1.35*k,f.yaw,.3); mX.compose(p0.set(f.x,H(f.x,f.z)+lerp(0,d?-.1:-.05,k),f.z),q0.setFromEuler(eu),one); mX.multiply(mY.makeTranslation(0,-(d?.93:1.25)*k,d?-.27*k:0)); put(M[f.kind],mX); }
-    for(const k in M){ const m=M[k]; m.visible=m.count>0; if(!m.count) continue; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; } }
-  return {muster,fell,step,steer,bend,draw,fit,W,get companies(){ return C; },get list(){ return list; },get down(){ return down; }}; })();
+  // Called from horde.js for every picture: begin, then dress for each of them in view once he has his pose, then end.
+  // m: where he stands (sixteen numbers, CROWD.matrix); r: the row of his pose, or -1.
+  let far2=0; const reach=s=>(s.x-camera.position.x)**2+(s.z-camera.position.z)**2<far2; // how far such small things can be made out
+  function begin(){ if(!M) build(); for(const k in M) M[k].count=0; const z=SNIPER.zoom(); far2=Math.min(260,(gfx==='low'?34:60)*(z>1?z:Math.max(1,.7/Math.tan(camera.fov*Math.PI/360))))**2; }
+  function dress(s,r,m){ if(s.key==='std'||s.st==='hurt'||!live(s)||s.dLv>3||!reach(s)) return; const L=s.com.look,oy=s.d.h>2?HORSE.back-.86:0; mI.fromArray(m); const on=b=>{ if(r>=0) mX.multiplyMatrices(mI,bone(r,b)); else mX.copy(mI); if(oy) mX.multiply(mY.makeTranslation(0,oy,0)); return mX; };
+    if(s.key==='mus'){ put(M[L.mus],on(L.mus==='drum'?0:1)); if(ANIM.own(s,r)){ stow(r,11); if(L.mus==='drum') stow(r,12); } }
+    else { put(M.sash,on(1),L.sash); if(L.plume) put(M.plume,on(2),L.plume); } }
+  function end(){ for(const f of down){ if(!reach(f)) continue; const k=Math.min(1,f.t/.95),d=f.kind==='drum'; eu.set(1.35*k,f.yaw,.3); mX.compose(p0.set(f.x,H(f.x,f.z)+lerp(0,d?-.1:-.05,k),f.z),q0.setFromEuler(eu),one); mX.multiply(mY.makeTranslation(0,-(d?.93:1.25)*k,d?-.27*k:0)); put(M[f.kind],mX); }
+    for(const k in M){ const m=M[k]; GPU.instances(m,m.count); if(m.instanceColor) GPU.updatePrefix(m.instanceColor,m.count); } }
+  return {muster,fell,step,steer,bend,begin,dress,end,fit,W,get companies(){ return C; },get list(){ return list; },get down(){ return down; }}; })();

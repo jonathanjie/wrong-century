@@ -1,0 +1,94 @@
+// Run with node tools/sound-test.cjs. No browser or external packages required.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const read = file => fs.readFileSync(path.join(__dirname,'..',file));
+const game = vm.createContext({
+  store:{get:(_,fallback) => fallback},
+  window:{},
+  clamp:(value,min,max) => Math.max(min,Math.min(max,value))
+});
+const {reflections, loopPoints, Snd, BattleVoices} = vm.runInContext(
+  read('sound.js') + '\n;({reflections, loopPoints, Snd, BattleVoices})', game
+);
+
+// A featureless horizon gives no echoes. A wall on the left follows the
+// round trip to the wall and gets quieter and darker as we back away.
+const flat = () => 0;
+assert.equal(reflections(0,1.7,0,flat).length,0);
+const wall = x => x>=30 ? 12 : 0;
+const [near] = reflections(0,1.7,0,wall);
+const [far] = reflections(-60,1.7,0,wall);
+assert.ok(Math.abs(near.delay-60/343)<.005);
+assert.ok(Math.sin(near.angle)>.99);
+assert.ok(far.delay>near.delay && far.gain<near.gain && far.cutoff<near.cutoff);
+const bowl = (x,z) => Math.hypot(x,z)>35 ? 15 : 0;
+assert.equal(reflections(0,1.7,0,bowl).length,3);
+
+// Even a deliberately discontinuous ramp should wrap smoothly.
+const channel = Float32Array.from({length:2000},(_,i) => i/2000);
+const [start,end] = loopPoints({sampleRate:1000,numberOfChannels:1,length:channel.length,getChannelData:()=>channel});
+assert.ok(Math.abs(channel[end*1000-1]-channel[start*1000])<.006);
+
+// The effects bank is a standard 44-byte-header PCM WAV. No cut may
+// borrow a transient from the next clip, including at a slower rate.
+const wav = read('assets/audio/effects.wav');
+const cues = JSON.parse(read('assets/audio/effects.json'));
+assert.equal(wav.toString('ascii',8,12),'WAVE');
+assert.equal(wav.toString('ascii',36,40),'data');
+const length = wav.readUInt32LE(40) / wav.readUInt32LE(28);
+let previous = 0;
+for (const [name,[offset,duration]] of Object.entries(cues)) {
+  assert.ok(offset>=previous-1e-6 && duration>0 && offset+duration<=length+1e-6,name);
+  previous = offset+duration;
+}
+assert.ok(Math.abs(previous-length)<1e-6);
+
+// A crowded formation can exhaust its own pool. It must leave headroom
+// for a bullet, even if old audio callbacks arrive after a restart.
+for (const small of [true,false]) {
+  const voices = new BattleVoices(small);
+  const gain = {value:1,cancelScheduledValues(){},setValueAtTime(){},setTargetAtTime(){}};
+  const field = {}, hit = {};
+  voices.routes.set(field,voices.groups.field);
+  voices.routes.set(hit,voices.groups.impact);
+  const source = () => ({stop(){this.stopped=true;}});
+  for(let i=0;i<200;i++) voices.track(field,source(),gain,0);
+  assert.equal(voices.count,voices.groups.field.limit);
+  assert.equal(voices.available(voices.group(field)),false);
+  const first=source();
+  assert.ok(voices.track(hit,first,gain,0));
+  for(let i=0;i<voices.groups.impact.limit;i++) assert.ok(voices.track(hit,source(),gain,.1));
+  assert.equal(first.stopped,true);
+  first.onended();
+  assert.equal(voices.count,voices.groups.field.limit+voices.groups.impact.limit);
+  const last=source();
+  voices.track(hit,last,gain,.2);
+  voices.clear();
+  last.onended();
+  assert.equal(voices.count,0);
+}
+
+// Reject malformed emitter positions before allocating any audio nodes.
+game.P={x:0,z:0,yaw:0};
+Snd.muf={};
+assert.equal(Snd.from(NaN,12),null);
+assert.equal(Snd.from(42,undefined),null);
+assert.equal(Snd.from(1,2,Infinity),null);
+Snd.muf=null;
+
+// Muting before deployment and a missing AudioContext must both be safe.
+Snd.on=false;
+Snd.init();
+Snd.start();
+Snd.foot(true);
+Snd.gun('mg');
+Snd.boom(4,.8,1,1);
+Snd.stop();
+Snd.on=true;
+Snd.init();
+Snd.start();
+assert.equal(Snd.ctx,null);
+console.log('Terrain, loop seam, '+Object.keys(cues).length+' cues and muted playback passed.');

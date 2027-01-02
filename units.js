@@ -52,14 +52,38 @@ const modelCache={};
 function model(k){ if(modelCache[k]) return modelCache[k]; const d=MODELS[k],u=(b,T)=>new T(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer),o={p:Float32Array.from(u(d.p,Int16Array),v=>v/32767*d.s),q:Float32Array.from(u(d.q,Int8Array),v=>v/127),u:Float32Array.from(u(d.u,Uint16Array),v=>v/32767),i:u(d.i,d.w===4?Uint32Array:Uint16Array)}; for(const e of'rahkdmeo') if(d[e]) o[e]=Float32Array.from(u(d[e],Uint8Array),v=>v/255); return modelCache[k]=o; }
 function modelGeo(k,s=1){ const d=model(k),g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(d.p.map(v=>v*s),3)); g.setAttribute('normal',new THREE.BufferAttribute(d.q,3)); g.setAttribute('uv',new THREE.BufferAttribute(d.u,2)); g.setIndex(new THREE.BufferAttribute(d.i,1)); return g; }
 const HIP=.945,KNEE=.514;
+// Both body scans share the same head. Keep the stubble and the raised beard
+// on the same contour, even on the coarser mesh. Coordinates are in metres.
+function beardCoverage(x,y,z){
+  if(y<1.51 || y>1.66 || z<.055) return 0;
+  const side=Math.abs(x);
+  const cheek=1.606+.037*ease(.032,.075,side);
+  const jaw=ease(cheek+.011,cheek-.012,y)*ease(.058,.083,z)*ease(1.516,1.548,y);
+  const moustache=ease(.044,.031,side)*ease(1.62,1.609,y+.31*side)*ease(.128,.149,z);
+  const lips=ease(.028,.022,side)*ease(.012,.008,Math.abs(y-1.589))*ease(.137,.15,z);
+  return Math.max(jaw,moustache)*(1-lips);
+}
+
 // Dresses the real body: modelled shirt, trousers and shoes go over photographed skin. Plate armour hugs the body itself.
 // Surfaces: 0 cloth, 1 skin or paint, 2 metal, 3 leather, 4 mail, 5 horse, 7 folded cloth, 8 folded camouflage, 9 shoe, 10 eye, 11 photographed skin.
 function body(b,s,ride,two,sk,boot,bare,only){
   const nm=two?'rifle_':'shield_',lod=b.q>1?'hi':b.q?'mid':'lo',Cc=new THREE.Color(),S0=new THREE.Color(SKIN),metal=c=>SURF.get(c)??0,tunic=s.body!==sk&&s.body!==SKIN,dark=new THREE.Color(s.skin?0x17100c:0x35241a),tall=!bare&&!s.camo&&!s.long,shin=(y,b0)=>s.hose!==undefined&&y>.1?s.hose:b0;
+  const sandals=bare&&!ride&&b.q>1; // fitted sandals and greaves in gear.js
   const shirt=b.q&&tunic&&metal(s.body)!==2,pants=b.q&&!bare&&metal(s.legs)!==2,sl=b.q&&s.sleeve&&metal(s.sleeve)!==2,short=b.q&&tunic&&!s.sleeve,fold=c=>{ const m=metal(c); return m?m:s.camo&&c===CAMO?8:7; };
   const layer=(d,paint)=>{ const n=d.p.length/3,L=new Array(n);
     for(let i=0;i<n;i++){ const a=i*3,y0=d.p[a+1]; let x=d.p[a],y=y0,z=d.p[a+2],nx=d.q[a],ny=d.q[a+1],nz=d.q[a+2]; const r=Math.round(d.r[i]*255),sg=d.d[i]>.5?1:-1,P=paint(i,r,x,y,z,nz,sg); if(!P) continue;
       const bb=bodyBones(r,sg,x,y,z,two,d.a[i]),k=(.38+.62*Math.pow(d.o[i],1.1))*(P.k??1),o=P.o||0; x+=nx*o; y+=ny*o; z+=nz*o;
+      // The one-handed scan has an extended right thumb. Fold the tip
+      // over the index finger without moving the hand centre used for IK.
+      if(!two&&b.q&&r===5&&sg<0&&x>-.246&&z<.284){
+        const dx=x+.246,dz=z-.255;
+        const curl=(.82*ease(0,.026,dx)+.52*ease(.026,.061,dx))*ease(.284,.27,z);
+        const cosine=Math.cos(curl),sine=Math.sin(curl),oldX=nx;
+        x=-.246+dx*cosine-dz*sine;
+        z=.255+dx*sine+dz*cosine;
+        nx=oldX*cosine-nz*sine;
+        nz=oldX*sine+nz*cosine;
+      }
       let arm=d.a[i]*(two?-1:sg),hip=d.h[i]*sg,knee=d.k[i],part=20;
       if(ride){ part=22; const rx=(py,pz,t)=>{ const q=Math.cos(t),e=Math.sin(t),dy=y-py,dz=z-pz,a2=ny; y=py+dy*q-dz*e; z=pz+dy*e+dz*q; ny=a2*q-nz*e; nz=a2*e+nz*q; }; const H=Math.abs(hip); rx(KNEE,.03,1.25*knee); rx(HIP,0,-1.05*H); x+=sg*H*Math.min(.24,Math.max(0,HIP+.05-y)*.75+.05); hip=0; knee=0; }
       L[i]=[x,y,z,nx,ny,nz,P.R*k,P.G*k,P.B*k,part,P.m,arm,hip,knee,P.u?P.u[0]:d.u[i*2],P.u?P.u[1]:d.u[i*2+1],r,d.d[i]>.5?1:0,bb]; }
@@ -68,15 +92,67 @@ function body(b,s,ride,two,sk,boot,bare,only){
   const d=model(nm+lod);
   layer(d,(i,r,x,y,z,nz,sg)=>{ let c=null,m=1,o=0; if(!b.q&&r>2&&r<6&&d.a[i]<.3&&y<1.1) r=y>.99?2:6; // hips marked as arm in the scans
     if(r===6||r===9){ if(pants||r===9&&shirt&&y>.99) return y<.36&&tall?leg(y,s.hose===undefined?3:0,s.hose===undefined?.02:.008):null; if(!bare||r===9&&tunic){ c=r===9&&bare?(s.skirt||s.body):s.legs; m=metal(c); o=.014; } }
-    else if(r===7){ if(tall&&pants){ return y<(s.kit?.5:.37)?leg(y,s.hose===undefined?3:0,s.kit&&y>.38?-.012:s.hose===undefined?.022+.009*Math.max(0,(y-.1)/.27):.008+.012*Math.max(0,(y-.1)/.27)):null; } if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } else if(s.wrapc!==undefined&&y<.43&&y>.095){ c=s.wrapc; m=0; o=.007+.0022*Math.sin(y*150); } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&!(s.long&&y>.08)&&y<(bare?.16:.33)&&!(bare&&(s.crest||s.wrapc!==undefined)&&y>(s.crest?.13:.095))){ c=bare?boot:shin(y,boot); m=c===boot?3:0; o=.013; } }
+    else if(sandals&&(r===7||r===8)){
+      // Keep the leg inside its shell as it flexes. The skin continues
+      // uninterrupted under the cuffs and straps instead of changing per face.
+      if(s.crest||s.wrapc!==undefined) o=-.007*ease(.106,.16,y)*ease(.44,.39,y);
+    }
+    else if(r===7){
+      if(tall&&pants){
+        if(y>=(s.kit ? .5 : .37)) return null;
+        // Tuck the leather inside the shoe and under the folded boot top.
+        const calf=Math.max(0,(y-.1)/.27);
+        const leather=s.hose===undefined;
+        let thickness=leather ? .022+.009*calf : .008+.012*calf;
+        if(b.q>1&&!ride){
+          thickness*=ease(.105,.168,y);
+          if(s.kit) thickness-=(thickness+.02)*ease(.338,.38,y);
+        } else if(s.kit&&y>.38) thickness=-.012;
+        return leg(y,leather?3:0,thickness);
+      }
+      if(pants) return null; if(bare){ if(s.crest&&y<.5){ c=BRONZE; m=2; o=.009; } else if(s.wrapc!==undefined&&y<.43&&y>.095){ c=s.wrapc; m=0; o=.007+.0022*Math.sin(y*150); } } else { c=s.legs; m=metal(c); o=.014; } if(m!==2&&!(s.long&&y>.08)&&y<(bare?.16:.33)&&!(bare&&(s.crest||s.wrapc!==undefined)&&y>(s.crest?.13:.095))){ c=bare?boot:shin(y,boot); m=c===boot?3:0; o=.013; } }
     else if(r===8){ if(pants) return null; if(bare){ if(y<.022||y>.07&&y<.085){ c=boot; m=3; o=.004; } } else { c=metal(s.legs)===2?s.legs:boot; m=metal(c)||3; o=-.012; } }
     else if(r===2){ if(shirt) return null; if(tunic){ c=s.body; m=metal(c); o=.016; } }
     else if(r===3){ if(sl) return null; if(s.sleeve||s.slv){ c=s.sleeve||s.slv; m=metal(c); o=.012; } }
-    else if(r===4){ if(sl) return y<1.085&&Math.hypot(x-sg*.2,z-.2)<.09?undefined:null; if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; } else if(s.crest){ c=0x5a3a24; m=3; o=.007; } }
+    else if(r===4){
+      if(sl){
+        // Keep a short taper under the cuff. Discarding the whole forearm
+        // leaves holes at the wrist of the separate shirt and hand meshes.
+        if(only||b.q<2||d.a[i]<.5) return null;
+        const wrist=ARMS[two?'rifle':'shield'][sg][2];
+        const distance=Math.hypot(x-wrist[0],y-wrist[1],z-wrist[2]);
+        if(distance>.1) return null;
+        o=-.012*ease(.035,.095,distance);
+        if(s.gloves){ c=s.gloves; m=3; }
+      } else if(s.sleeve){ c=s.sleeve; m=metal(c); o=.012; }
+      else if(s.crest){ c=0x5a3a24; m=3; o=.007; }
+    }
     else if(r===5&&s.gloves){ c=s.gloves; m=3; o=.003; }
     if(c!==null) return rgb(c,m,o);
-    if(d.e[i]>.5)return{R:1,G:1,B:1,m:10,o:0,u:[x-sg*.0292,y-1.6605]};
-    Cc.set(sk); let R=Cc.r/S0.r,G=Cc.g/S0.g,B=Cc.b/S0.b; if(r===0){ const hair=y>1.715&&z<.1||y>1.63&&z<.0&&Math.abs(x)<.085||y>1.69&&z<.045,beard=!s.clean&&y<1.605&&z>.02&&d.m[i]<.2&&y>1.5; if(hair||beard){ const f=hair?.9:s.stub?.26:.62; R+=(dark.r*1.3-R)*f; G+=(dark.g*1.5-G)*f; B+=(dark.b*1.7-B)*f; if(hair) o=.006; } if(s.helm&&y>1.705) o=-.014; }
+    // The iris is centred in the lid opening, just below the eyeball's centre.
+    if(d.e[i]>.5) return {R:1,G:1,B:1,m:10,o:0,u:[x-sg*.0305,y-1.6585]};
+    Cc.set(sk);
+    let R=Cc.r/S0.r,G=Cc.g/S0.g,B=Cc.b/S0.b;
+    if(r===0){
+      const hair=y>1.715&&z<.1 || y>1.63&&z<0&&Math.abs(x)<.085 || y>1.69&&z<.045;
+      const stubble=s.clean?0:beardCoverage(x,y,z)*(s.stub ? .24 : .55);
+      const f=hair ? .9 : stubble;
+      R+=(dark.r*1.3-R)*f;
+      G+=(dark.g*1.5-G)*f;
+      B+=(dark.b*1.7-B)*f;
+      // Local shadow from the brow bone and the edge of the headdress.
+      // Bake it into the skin colours so the crowd shader needs no extra work.
+      if(z>.095 && y>1.625){
+        const socket=ease(.033,.012,Math.abs(Math.abs(x)-.03))*ease(.028,.006,Math.abs(y-1.664));
+        const brim=s.helm ? ease(1.644,1.704,y)*.28 : 0;
+        const shade=1-(brim+.28*socket)*ease(.095,.14,z);
+        R*=shade;
+        G*=shade;
+        B*=shade;
+      }
+      if(hair) o=.006;
+      if(s.helm&&y>1.705) o=-.014;
+    }
     return{R,G,B,m:11,o}; });
   if(b.q&&pants&&!only) layer(model(nm+'shoe_'+lod),()=>rgb(boot,9,0));
   if(b.q&&(shirt||pants||sl||short)) layer(model(nm+'cloth_'+lod),(i,r,x,y,z)=>{
@@ -210,8 +286,70 @@ function gunMG(b){ const K=0x1b1e20,K2=0x2a2d2f,Z={rx:1.5708,m:3},M={rx:1.5708,m
 // You, as the sun sees you: only your shadow is ever drawn from it (light.js).
 function marineGeo(mg){ const b=new Build(2); man(b,{camo:1,legs:CAMO,body:CAMO,vest:0x555b3e,sleeve:CAMO,boots:0x6b5740,gloves:0x2a2822,clean:1,helm:'mich',hc:0x5c6244,pack:0x474c35,belt:0x3a3f2b,weapon:mg?'mg':'rifle'}); for(const d of[1,-1]) b.sph(.066,0x33362a,d*.157,.53,.075,{part:d>0?1:2,s:[1,1.15,.75],m:3}); return b.done(); }
 // First person: the same arms and hands the soldier model uses, cut out and moved to the gun. The machine gun itself is in gunner.js.
-function viewArms(mg){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:CAMO,gloves:0x24221d},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
+const VIEW_WRISTS=[[-.06,-.055,-.17],[.035,-.06,.1]];
+// The cloth and gloves share one material with the weapon. Store fabric coordinates in
+// the unused limb weights of this non-instanced mesh, so bending a wrist never slides the print.
+function dressSleeves(b,mg){
+  const axes=[V(-.65,-.15,-.74).normalize(),V(.44,-.36,-.82).normalize()];
+  const point=V(0,0,0),normal=V(0,0,0);
+  for(let i=0;i<b.p.length;i+=3){
+    const side=b.side[i/3],wrist=VIEW_WRISTS[side],axis=axes[side];
+    point.fromArray(b.p,i);
+    point.x-=wrist[0]; point.y-=wrist[1]; point.z-=wrist[2];
+    const length=point.dot(axis);
+    const across=point.y*.8+point.x*.6;
+    const sleeve=b.a[i+2]===7;
+    // Match the extension of the rifleman's left sleeve in launcher.js.
+    b.w[i]=length+(!mg&&side?1.1*Math.max(0,length-.1):0);
+    const horizontal=point.x*.88+point.z*(side?.47:-.72);
+    const vertical=point.y-.028+.28*Math.min(.24,length);
+    b.w[i+1]=Math.atan2(horizontal,vertical)/(Math.PI*2);
+    b.w[i+2]=sleeve?2:1;
+    if(!sleeve){
+      // The reinforced leather spans the finger joints and stops at the palm.
+      b.w[i]=point.z;
+      b.w[i+1]=side?point.y:point.x-.055;
+      continue;
+    }
+
+    // A few millimetres of slack gather behind the cuff. Push the silhouette out and
+    // tilt the shading normal by the derivative of the same two folds.
+    const gather=ease(.015,.07,length)*(1-ease(.23,.38,length));
+    const wave=length*82+across*35;
+    const wrinkle=length*137-across*48;
+    const height=gather*(.0035*Math.sin(wave)+.0017*Math.sin(wrinkle));
+    const slope=gather*(.287*Math.cos(wave)+.233*Math.cos(wrinkle));
+    normal.fromArray(b.n,i);
+    b.p[i]+=height*normal.x;
+    b.p[i+1]+=height*normal.y;
+    b.p[i+2]+=height*normal.z;
+    normal.addScaledVector(axis,-slope).normalize().toArray(b.n,i);
+  }
+  // Each triangle has its own vertices. Unwrap the seam under the arm before interpolation.
+  for(let i=1;i<b.w.length;i+=9){
+    const lo=Math.min(b.w[i],b.w[i+3],b.w[i+6]);
+    const hi=Math.max(b.w[i],b.w[i+3],b.w[i+6]);
+    if(hi-lo>.5) for(let j=i;j<i+9;j+=3) if(b.w[j]<0) b.w[j]++;
+  }
+}
+function viewArms(mg,bare){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:0xffffff,gloves:0x292923},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
   // swing the forearms down out of the eye line, pivoting at each wrist
-  const W=[[-.06,-.055,-.17],[.035,-.06,.1]]; for(let i=0;i<b.p.length;i+=3){ const w=W[b.side[i/3]],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
-  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const side=[...b.side]; if(!mg){ const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
+  for(let i=0;i<b.p.length;i+=3){
+    const side=b.side[i/3];
+    if(!side){
+      // The shared soldier mesh holds a thicker stock. Uncurl the index finger into the guard
+      // and bring the thumb around the rear of the grip instead of through the receiver.
+      const y=b.p[i+1],z=b.p[i+2];
+      const thumb=ease(-.036,0,y)*ease(-.23,-.17,z);
+      const index=(1-thumb)*ease(-.06,-.025,y)*ease(-.11,-.078,z);
+      // Leave the wrist and the gunner's tracked palm anchors in place.
+      const grip=mg?0:ease(-.21,-.14,z);
+      b.p[i]+=.022*thumb;
+      b.p[i+1]+=.012*index-.024*grip-(mg?.035:.015)*thumb;
+      b.p[i+2]+=.017*grip+.018*index;
+    }
+    const w=VIEW_WRISTS[side],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
+  dressSleeves(b,mg);
+  for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const side=[...b.side];
+  if(!mg&&!bare){ const K=0x17191b,ring=z=>b.add(new THREE.TorusGeometry(.019,.0028,8,40),K,0,.098,z,{m:3}); b.box(.024,.022,.07,K,0,.07,-.0,{m:3}); ring(-.03); ring(.03); for(let i=0;i<32;i++){ const a=i/32*6.283; b.box(.0045,.0025,.06,K,Math.sin(a)*.0205,.098+Math.cos(a)*.0205,0,{rz:-a,m:3}); } b.cyl(.007,.007,.016,0x26292b,-.027,.098,0,{rz:1.5708,m:3}); }
   const g=b.done(); g.userData.side=side; return g; }

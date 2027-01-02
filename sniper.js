@@ -10,7 +10,7 @@ STRIKERS.sniper={style:'rifle',butt:-.49,tip:.9};
 const SNIPER=(()=>{
   const V0=520,VQ=455,G=9.8,ZERO=50,HIPF=Math.tan(Math.PI/5),ZMIN=4,ZMAX=18; // muzzle speed, the same with a suppressor, gravity, zero distance, bare-eye view, zoom
   const on=()=>kitId==='sniper'; let S=null,o=null,pool=[],el={},C2=null;
-  const fresh=()=>({z:8,zs:8,gz:8,br:1,out:0,hold:0,ax:0,ay:0,glass:false,ga:0,ky:0,kv:0,kx:0,kw:0,bt:9,mz:0,heat:0,found:false,tf:0,last:null,same:0,quietFor:99,wind:[0,0],bul:[],smoke:[],cloud:[],lens:0,mag:1,px:0,py:0,pv:[0,0],range:0,drop:0,rt:0,sx:0,sy:0,ct:0,brace:false,mv:0});
+  const fresh=()=>({z:8,zs:8,gz:8,br:1,out:0,hold:0,ax:0,ay:0,glass:false,ga:0,ky:0,kv:0,kx:0,kw:0,bt:9,mz:0,heat:0,found:false,tf:0,last:null,same:0,quietFor:99,wind:[0,0],bul:[],smoke:[],cloud:[],lens:0,mag:1,px:0,py:0,pv:[0,0],range:0,fd:40,drop:0,rt:0,sx:0,sy:0,ct:0,brace:false,mv:0});
 
   /* ---------- the rifle ---------- */
   // Measured like the other guns: z forward, y up, the player's right hand at -x. Side outlines are [forward, up].
@@ -43,11 +43,9 @@ const SNIPER=(()=>{
     if(parts.mag){ cut([[-.012,-.05],[.092,-.05],[.096,-.118],[.088,-.126],[-.004,-.118],[-.01,-.11]],.033,K,0,.005); for(let i=0;i<3;i++) cut([[.006,-.078-i*.012],[.078,-.08-i*.012],[.078,-.083-i*.012],[.006,-.081-i*.012]],.0345,0x0f1011,0,.0006); cut([[-.014,-.114],[.1,-.124],[.1,-.13],[-.014,-.121]],.037,K2,0,.002); }
     if(parts.legs) for(const g of[1,-1]){ b.bone([g*.014,-.048,.5],[g*.022,-.062,.53],.008,.0075,K,{m:3}); b.bone([g*.022,-.058,.5],[g*.029,-.064,.69],.0058,.0052,K2,{m:2,raw:14}); b.bone([g*.029,-.064,.66],[g*.0305,-.0655,.735],.0044,.0044,K,{m:2,raw:12}); b.sph(.0078,K,g*.031,-.066,.74,{m:3}); } }
   const piece=parts=>{ const b=new Build(2); gun(b,parts); return b.done(); };
-  // The soldier's own arms, without the sight that viewArms adds, cut into left and right.
-  function view(){ const b=new Build(2); b.ox=.085; b.oy=-1.165; b.oz=-.3; body(b,{camo:1,legs:CAMO,body:CAMO,sleeve:CAMO,gloves:0x3a3326},false,true,SKIN,0x222222,false,v=>v[16]>=3&&v[16]<=5);
-    const W=[[-.06,-.055,-.17],[.035,-.06,.1]]; for(let i=0;i<b.p.length;i+=3){ const w=W[b.side[i/3]],z=b.p[i+2]-w[2],y=b.p[i+1]-w[1]; if(z>0) continue; const a=-.85*Math.min(1,-z/.1),c=Math.cos(a),q=Math.sin(a); b.p[i+1]=w[1]+y*c-z*q; b.p[i+2]=w[2]+y*q+z*c; const ny=b.n[i+1],nz=b.n[i+2]; b.n[i+1]=ny*c-nz*q; b.n[i+2]=ny*q+nz*c; }
-    for(let i=0;i<b.a.length;i+=3) b.a[i]=0; b.ox=b.oy=b.oz=0; const g=b.done(); g.userData.side=b.side; const A=pickLeft(g),m=new THREE.Mesh(piece({body:1}),machineMat()); m.userData.arms=A; return m; }
-  function dress(g){ const A=g.userData.arms,Y_=A.rest.attributes.position.array; // the shoulder would swing into the picture when he works the bolt
+  // The soldier's own arms, without the sight of his carbine, cut into left and right.
+  function view(){ const g=viewArms(false,true),m=new THREE.Mesh(piece({body:1}),machineMat()); m.userData.arms=pickLeft(g); return m; }
+  function dress(g,material){ g.material=material; const A=g.userData.arms,Y_=A.rest.attributes.position.array; // the shoulder would swing into the picture when he works the bolt
     A.rest.setIndex(Array.from(A.rest.index.array).filter((v,i,I)=>{ const k=i-i%3; return Y_[I[k]*3+1]<.05&&Y_[I[k+1]*3+1]<.05&&Y_[I[k+2]*3+1]<.05; })); const m=g.material,add=x=>{ const e=new THREE.Mesh(x,m); g.add(e); return e; }; o=VM.sniper={kick:new THREE.Group(),rx:0,ry:0,rz:0,pz:0,vx:0,vy:0,vz:0,vp:0,left:add(A.left),right:add(A.rest),bolt:add(piece({bolt:1})),mag:add(piece({mag:1})),brake:add(piece({brake:1})),can:add(piece({can:1})),legs:add(piece({legs:1}))};
     o.flash=new THREE.Group(); o.flash.position.set(0,.022,.95); const f=new THREE.Mesh(new THREE.PlaneGeometry(1,1),flashMat(5)); o.flash.add(f); for(const s of[1,-1]){ const q=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.6).translate(.55*s,0,0).rotateY(.5*s),flashMat(3)); o.flash.add(q); } for(const q of o.flash.children) q.renderOrder=6; o.flash.visible=false; g.add(o.flash); g.traverse(q=>q.frustumCulled=false); }
   // The figure on the title screen: soft hat, ragged veil of cloth strips, the long rifle.
@@ -98,7 +96,7 @@ const SNIPER=(()=>{
     return fov; }
   // How far off the middle of the picture a man can stand and still be drawn. Everybody outside is skipped.
   function cone(){ if(!lens()) return .25; const f=Math.tan(camera.fov*Math.PI/360); return Math.cos(Math.atan(f*Math.hypot(1,camera.aspect))+.05); }
-  function ranging(dt){ if((S.rt-=dt)>0||!S.lens) return; S.rt=.12; const A=aim(); S.range=A.t; const t=A.t/(P.quiet?VQ:V0),z=ZERO/(P.quiet?VQ:V0); S.drop=Math.atan((.5*G*t*t-(.5*G*z*z/ZERO)*A.t)/Math.max(5,A.t))*1000; const q=.5*1.1*t*t/Math.max(5,A.t)*1000; S.drift=(-S.wind[0]*Math.cos(P.yaw)+S.wind[1]*Math.sin(P.yaw))*q; }
+  function ranging(dt){ S.fd+=(clamp(S.range||60,10,160)-S.fd)*(1-Math.exp(-dt*4)); if((S.rt-=dt)>0||!S.lens) return; S.rt=.12; const A=aim(); S.range=A.t; const t=A.t/(P.quiet?VQ:V0),z=ZERO/(P.quiet?VQ:V0); S.drop=Math.atan((.5*G*t*t-(.5*G*z*z/ZERO)*A.t)/Math.max(5,A.t))*1000; const q=.5*1.1*t*t/Math.max(5,A.t)*1000; S.drift=(-S.wind[0]*Math.cos(P.yaw)+S.wind[1]*Math.sin(P.yaw))*q; }
 
   /* ---------- the spotting scope ---------- */
   const role=s=>s.boss?'boss':s.gc?'gun':s.key,worth=s=>s.boss||s.gc||s.key;
@@ -112,7 +110,7 @@ const SNIPER=(()=>{
     S.bul.push({p:o1.clone(),s:o1.clone(),v:d.clone().multiplyScalar(v),e:1,l:1.6,q,n:0,seen:new Set()});
     // the kick: the picture jumps, goes dark at one edge, and settles back almost where it was
     const k=q?.72:1,a=P.ads,low=S.brace?Math.min(.7,STANCE.kick()):STANCE.kick(); S.kv+=(.34+.12*a)*k*low; S.kw+=rnd(-.13,.13)*k*low; P.pitch+=.0035*k*low; P.yaw+=rnd(-.0016,.0016); S.pv[1]+=(innerHeight*1.9)*k; S.pv[0]+=rnd(-1,1)*innerHeight*.7; o.vp+=4.6*k; o.vx+=7.5*k*low; o.vz+=rnd(-3,5)*k; shake=Math.min(.55,shake+.2*k); camKick(.22*k,0,rnd(-.3,.3));
-    o.ft=q?0:.045; if(!q){ o.flash.scale.setScalar(rnd(.34,.5)); o.flash.rotation.z=rnd(-.3,.3); cellUV(o.flash.children[0].geometry,Math.random()*4|0); muzzle.intensity=4; }
+    o.ft=q?0:.045; if(!q){ o.flash.scale.setScalar(rnd(.34,.5)); o.flash.rotation.z=rnd(-.3,.3); for(const q of o.flash.children) cellUV(q.geometry,Math.random()*4|0); muzzle.intensity=4; }
     const mo=o1.clone().addScaledVector(d,1.3); for(let i=0;i<(q?2:5);i++) puff(mo.x,mo.y-.08,mo.z,d.x*rnd(2,6)+rnd(-.5,.5),rnd(0,.6),d.z*rnd(2,6)+rnd(-.5,.5),{c:[.56,.55,.53],s:.12,gr:1.1,l:rnd(.5,1.2),a:q?.1:.22,k:3}); if(!q&&flat()) for(let i=0;i<10;i++) puff(P.x+d.x*1.4+rnd(-.5,.5),P.y+.12,P.z+d.z*1.4+rnd(-.5,.5),d.x*rnd(1,4)+rnd(-2,2),rnd(.3,1),d.z*rnd(1,4)+rnd(-2,2),{c:DUST(),s:.3,gr:1.5,l:rnd(.8,1.7),a:.28,k:2.5});
     if(q){ Snd.noise(0,.07,2600,500,.34,'lowpass'); Snd.noise(.01,.16,900,160,.22); Snd.tone(0,.07,140,55,.26); } else { Snd.gun('50'); Snd.boom(2,.34); }
     for(const[t,f,w]of[[.4,2600,.2],[.56,1900,.24],[.74,2100,.26],[.9,2900,.22]]) Snd.noise(t,.04,f,f*.4,w,'bandpass',3);
@@ -175,7 +173,8 @@ const SNIPER=(()=>{
     o.flash.position.z=.95; o.ft=(o.ft||0)-dt; o.flash.visible=o.ft>0&&!S.lens; g.visible=P.alive&&!S.lens;
     // dark at the edge of the picture when the eye leaves the middle
     const h=Math.min(dt,.03),f=innerHeight; S.pv[0]+=(-(S.px)*130-S.pv[0]*15+clamp(mx*5,-60,60)*-9+P.vx*0)*h; S.pv[1]+=(-(S.py)*130-S.pv[1]*15+clamp(my*5,-60,60)*-9)*h; S.px+=S.pv[0]*h; S.py+=S.pv[1]*h; S.sh=Math.max(0,(S.sh||0)-dt*4); }
-  function reloadSnd(){ const t=K.p.rel; S.was0=P.mag<=0; Snd.noise(t*.16,.04,3400,1800,.24,'bandpass',4); Snd.noise(t*.2,.12,1400,600,.13,'bandpass',1.5); Snd.noise(t*.55,.06,1900,700,.42,'bandpass',2); Snd.tone(t*.55,.05,180,80,.2,'triangle'); if(S.was0) for(const[a,f]of[[.74,2600],[.8,1900],[.88,2100],[.95,2900]]) Snd.noise(t*a,.04,f,f*.4,.24,'bandpass',3); }
+  // Each contact sounds when the hand gets there (feel.js, reloadSound), so a broken-off reload leaves nothing behind.
+  function reloadSnd(left,dt){ const t=K.p.rel,a=1-left/t,b=a+dt/t,at=u=>a<u&&b>=u; if(a<=0) S.was0=P.mag<=0; if(at(.16)) Snd.mechanism('latch',0,3000,.24,.03); if(at(.2)) Snd.mechanism('slide',0,1300,.18,.14); if(at(.55)){ Snd.mechanism('latch',0,1800,.45); Snd.tone(0,.05,180,80,.2,'triangle'); } if(S.was0) for(const[u,f]of[[.74,2600],[.8,1900],[.88,2100],[.95,2900]]) if(at(u)) Snd.mechanism('latch',0,f,.26,.03); }
 
   /* ---------- the picture: rings, reticle, marks ---------- */
   const IC=HUD.I; Object.assign(IC,{
@@ -230,4 +229,4 @@ const SNIPER=(()=>{
   // On the battle's start: the two arrow buttons become zoom.
   function begin(){ if(!on()){ leave(); document.body.classList.remove('snipe','lens','glass'); return; } $('t-up').hidden=$('t-dn').hidden=false; }
   function leave(){ if(S){ S.lens=0; S.mag=1; S.glass=false; } if(C2){ el.c.style.display=el.sh.style.display='none'; for(const q of pool) q.m.hidden=true; } document.body.classList.remove('snipe','lens','glass'); pMat.uniforms.h.value=innerHeight*renderer.getPixelRatio()*.9; }
-  return {clear,can,clarity,view,dress,figure,spawn,step,fly:dt=>{ if(S&&S.bul.length) fly(dt); },view2,pose,fire,glass,smoke,target,zoom,cone,hud,map,begin,leave,reloadSnd,turnZoom,fright,get s(){ return S; },get found(){ return !!S&&S.found; },focus:()=>lens()?Math.min(S.range||60,150):26}; })();
+  return {clear,can,clarity,view,dress,figure,spawn,step,fly:dt=>{ if(S&&S.bul.length) fly(dt); },view2,pose,fire,glass,smoke,target,zoom,cone,hud,map,begin,leave,reloadSnd,turnZoom,fright,get s(){ return S; },get found(){ return !!S&&S.found; },focus:d=>lens()?S.fd:d,window:v=>{ const r=lens()?radius()*1.5:0; v.set(r?Math.min(1,r/innerWidth):1,r?Math.min(1,r/innerHeight):1); }}; })();

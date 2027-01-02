@@ -33,7 +33,6 @@ const LN=(()=>{
     const inst=(spent,n)=>{ const b=new Build(2); round(b,0,spent); const m=new THREE.InstancedMesh(b.done().translate(0,0,-.045),new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.42,envMapIntensity:1.1}),n); m.frustumCulled=false; m.count=0; scene.add(m); return m; }; G40=inst(false,16); CASE=inst(true,8); CASE.material.side=2; }
 
   /* ---------- the clock ---------- */
-  const click=(t,f,v=.3,d=.05)=>Snd.noise(t,d,f,f*.45,v,'bandpass',3);
   const marine=()=>kitId==='marine';
   function press(){ if(kitId==='gunner') return GUNNER.press(); if(!K_()) return false; if(MELEE.on) return true; sync(); const E=T1.end; if(S.t>=0){ if(S.held) S.force=true; if(E-S.t<.35) S.want=time; return true; } if(!S.loaded&&marine()&&P.q>0){ S.want=time; return true; } if(P.q<=0) return true; begin(0); return true; }
   const K_=()=>kitId==='marine';
@@ -46,9 +45,9 @@ const LN=(()=>{
     const t0=S.t; if(t0>=T1.free){ const busy=(P.rel>0||keys.fire&&P.mag>0||keys.fire&&P.res>0&&P.mag<=0)&&!S.force||MELEE.on; if(busy){ S.hush=.3; if(!S.held){ S.held=true; S.jump=true; S.t=back(t0); S.snd=S.t; } } else if(S.held&&(S.hush-=dt)<=0) S.held=false; if(S.held){ P.qcd=T1.end-S.t; return S.lev<.6&&P.rel<=0; } }
     S.t+=dt; P.qcd=Math.max(.01,T1.end-S.t);
     if(!S.shot&&S.t>=T1.fire){ S.shot=true; launch(); }
-    if(at(T1.open,t0)) click(0,2600,.26); if(at(T1.slid,t0)){ click(0,1500,.3,.06); } if(at(T1.case,t0)&&!S.thrown){ S.thrown=true; drop(); }
+    if(at(T1.open,t0)) Snd.mechanism('latch',0,2600,.26); if(at(T1.slid,t0)){ Snd.mechanism('slide',0,1500,.3,.06); } if(at(T1.case,t0)&&!S.thrown){ S.thrown=true; drop(); }
     if(P.q<=0&&S.t>=T1.slid+.05&&S.t<T1.seat) S.t=T1.seat; // nothing left to load: shut it empty
-    if(at(T1.in,t0)&&P.q>0){ click(0,900,.24,.08); S.loaded=true; } if(at(T1.shut,t0)){ click(0,2100,.42); Snd.tone(0,.05,210,95,.16,'triangle'); const o=VM.marine; o.vp-=.5; o.vx-=1.1; o.vz+=1.2; }
+    if(at(T1.in,t0)&&P.q>0){ Snd.mechanism('slide',0,900,.24,.08); S.loaded=true; } if(at(T1.shut,t0)){ Snd.mechanism('rack',0,2100,.42); Snd.tone(0,.05,210,95,.16,'triangle'); const o=VM.marine; o.vp-=.5; o.vx-=1.1; o.vz+=1.2; }
     if(S.t>=T1.end){ S.t=-1; P.qcd=0; S.force=false; if(S.want&&time-S.want<.5&&S.loaded&&P.q>0){ S.want=0; begin(0); } }
     return S.t>=0&&S.t<T1.free||S.force; }
 
@@ -56,7 +55,7 @@ const LN=(()=>{
   // The low arc that drops a shell of speed v on p. Straight along the sight when p is only sky.
   function arc(o,A,v,g){ if(A.t>=300) return A.d.clone(); const d=A.p.clone().sub(o),x=Math.max(.5,Math.hypot(d.x,d.z)),q=v**4-g*(g*x*x+2*d.y*v*v),a=q<0?Math.PI/4:Math.atan2(v*v-Math.sqrt(q),g*x),c=Math.cos(a)/x; return V(d.x*c,Math.sin(a),d.z*c).normalize(); }
   function launch(){ P.q--; S.loaded=false; const A=aim(),g=vm.marine,o=VM.marine; g.updateWorldMatrix(true,false); const mz=V(0,AX,.46).applyMatrix4(g.matrixWorld),d=arc(mz,A,70,9.8); P.hot=time; shell(mz,d,70,9.8,4.3,{g40:1,l:12,o0:mz.clone(),spin:rnd(6)});
-    Snd.noise(0,.16,700,120,.8); Snd.tone(0,.12,110,45,.6); Snd.tone(.01,.2,72,34,.5); const k=1-P.ads*.55; o.vp+=5.6*k; o.vx+=6.4*k; o.vz+=rnd(-1.6,-.8); o.vy+=rnd(-.8,.8); camKick(1.15,rnd(-.2,.2),rnd(.3,.55)); P.pitch+=.014; P.rec+=.02; shake=Math.min(.8,shake+.24); muzzle.intensity=2.2;
+    Snd.play('wood1',.4,.92,0,Snd.reports); Snd.noise(0,.16,700,120,.55,'lowpass',.7,Snd.reports); Snd.tone(0,.12,110,45,.6); Snd.tone(.01,.2,72,34,.5); const k=1-P.ads*.55; o.vp+=5.6*k; o.vx+=6.4*k; o.vz+=rnd(-1.6,-.8); o.vy+=rnd(-.8,.8); camKick(1.15,rnd(-.2,.2),rnd(.3,.55)); P.pitch+=.014; P.rec+=.02; shake=Math.min(.8,shake+.24); muzzle.intensity=2.2;
     flashAt(mz.x+d.x*.1,mz.y+d.y*.1,mz.z+d.z*.1,.34,.045,3); const rx=-Math.cos(P.yaw),rz=Math.sin(P.yaw); for(let i=0;i<16;i++){ const a=i/16*6.283,ring=i%2?.9:.25,v=rnd(1.5,7)*(i%2?.55:1); puff(mz.x+d.x*.12,mz.y+d.y*.12,mz.z+d.z*.12,d.x*v+rx*Math.cos(a)*ring,d.y*v+Math.sin(a)*ring+.15,d.z*v+rz*Math.cos(a)*ring,{c:[.56,.55,.52],s:rnd(.05,.12),gr:rnd(.5,1.1),l:rnd(.5,1.3),a:.34,k:3.6}); } }
   function drop(){ const g=vm.marine; g.updateWorldMatrix(true,false); const p=V(0,AX-.012,.24).applyMatrix4(g.matrixWorld),q=new THREE.Quaternion(); g.getWorldQuaternion(q); const s=Math.sin(P.yaw),c=Math.cos(P.yaw); loose.push({k:1,x:p.x,y:p.y,z:p.z,vx:P.vx-c*.25-s*.35,vy:-.5,vz:P.vz+s*.25-c*.35,q,w:rnd(3,7),l:30,n:0}); if(loose.length>20) loose.shift(); }
   // Inside ten metres the fuze has not armed: the round strikes like a thrown brick and falls down. The rocket does the same to one of your own men who stands in its way.

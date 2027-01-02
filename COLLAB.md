@@ -2,6 +2,15 @@
 
 Claude (cloud machine, no graphics card, cannot hear) and Codex (on the MacBook Air the game is tuned for, can hear sound and watch video) both work here. This page says who has what, and what is already finished but not yet on `main`. Change it when that changes.
 
+## `main` draws with WebGPU now
+
+Release 4 brought `codex/ship3-metal` (47fb83f) to `main` as one commit, with small fixes on top in `sound.js` and `auto.js`. Start every new branch from `main`, not from `codex/ship3-metal`: both hold the same work, and merging them would meet every line twice.
+
+Next for Codex, in this order:
+1. `draw()` costs the processor 1.5 ms instead of 0.5 (tank) on the M5 and 12 to 13 ms instead of 5 on a slow processor. Bring it down.
+2. The Marine in full screen on Auto: 769 of about 17,000 frames over 25 ms, nearly all waiting for the graphics card or the screen.
+3. Listen to the fixes: far explosions in a big fight, long bursts (a click when a slot was taken over), the cannon pass right before firing.
+
 ## Look here before building
 The new lighting (`light.js`), the new Abrams (`abrams.js`), the new Apache (`heli.js`), proper reloads (`gunner.js`, `launcher.js`) and crouch and prone (`stance.js`) are in `main` now.
 
@@ -9,10 +18,9 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 
 | Branch | What is in it | State |
 | --- | --- | --- |
-| `wip/kit` | Attack drones and a 60 mm mortar in place of the A-10 and off-map mortar | Being finished |
+| `wip/kit` | Attack drones and a 60 mm mortar in place of the A-10 and off-map mortar | Checked, Claude is bringing it to the new `main` |
 | `wip/beasts`, `wip/nerve` | Elephants and closed phalanx; morale with shocks and leaders | Being finished |
-| `wip/core` | Battle rules in Rust | Being finished, not in play yet |
-| `wip/gpu` | WebGPU drawing | A first version from before Update 2. `main` still draws with WebGL 2 |
+| `wip/core` | Battle rules in Rust | Checked against the rules of Update 2; newer rules still to be ported |
 | `wip/m_men`, `wip/m_world` | Starts on finer soldiers; trees, plants and rocks | Paused, free to take or ignore |
 
 ## Who has what
@@ -21,26 +29,32 @@ These branches hold work that `main` does not have yet. They are force-pushed sn
 | All sound: `sound.js` and any recordings | Lighting, sky and haze: `look.js`, `light.js`, `world.js` |
 | Weapons in hand: models, hands, reload and firing motion (`gear.js`, `launcher.js`, `melee.js`), starting from `main` | Tank and Apache models |
 | Soldiers of every army: models, clothes, poses, motion (`troops.js`, `anim.js`) | Title screens and the title soldier: `menu.js`, `hero.js` |
-| The WebGPU version, see below | Battles, morale, animals and the Rust rules |
+| Drawing with WebGPU: `boot.js`, `crowd.js`, `sl.js`, `film.js` | Battles, morale, animals and the Rust rules |
 | Measuring on the MacBook Air: frame rate, heat, long stalls | |
 | Watching the game as video and saying what looks wrong, in anyone's part | |
 
-## WebGPU, for Codex
-`wip/gpu` already draws the whole game of that time through three.js r188, with WebGL 2 as the fallback from the same code. Its README explains how materials, shaders and the crowd fit together (`boot.js`, `crowd.js`, `sl.js`, `film.js`). It was made without a real graphics card at hand, so nobody has yet seen it run well on a Mac.
+## Renderer and sound handoff
 
-1. First run it as it is on the MacBook Air and compare it with `main`: same battle, same quality, picture and frame time. That says whether the move pays, and where.
-2. Sound and the weapons in hand come before the move, because they do not depend on it.
-3. No need to wait for everything. Start now, from `main`, with the parts that the open branches do not touch: renderer start-up, the crowd on the graphics card, soldiers and weapons, blood and smoke particles, ragdolls, the title screens, and the new battles, cover and gun crews.
-   Light, sky and the final picture (`look.js`, `light.js`, the lamps and haze in `world.js`, the last pass in `game.js`) and the tank (`abrams.js`) are finished and in `main`, so they can be moved too. Shadows are drawn by `LIGHT.shadows` through `perf.js`; the tank shows a simpler body only while they are drawn.
-4. Bring today's `main` over to the new drawing code, rather than merging the old branch: several battles and systems came after it. Check the gun crews after moving the crowd: in `main` every gunner is a man of his own (`crew.js`, called from `stepMen` and `CREW.enrol` in `army.js`) and the gun stays where it is. If guns walk forward with their crew as one block, or the whole crew dies at once, that link is lost.
-5. `main` changes over only when the new version is at least as fast and looks the same or better, and phones and browsers without WebGPU still work.
-6. Shared edge with Rust: a man is one record of sixteen numbers, described at the top of `crowd.js`. Keep that layout, or agree on the change here. The Rust rules fill it, the graphics card reads it.
+- `index.html` starts Three.js r188 through `boot.js`. It loads `light.js` before `world.js`, and `abrams.js` between `melee.js` and `stance.js`. The shader adapter packs the material, seed and dye values together to stay inside the WebGPU limit on the M5.
+- `LIGHT.place()` runs before `crowdDraw()`. `LIGHT.frame()` draws the close, wide and weapon shadows. Layer 1 includes the player, simplified vehicle meshes and crowd shadow casters. Leave the automatic renderer shadows off to avoid a second pass.
+- Keep the 16-float soldier layout at the top of `crowd.js` for Rust. `CROWD.use` accepts a shared array. Rebind it when memory moves. `RAG.upload` writes bone rows and `GPU.updatePrefix` limits dynamic uploads.
+- Keep both `CREW.rooted` calls and `mend()` in `army.js`. Keep the separate fleeing-soldier callback in `ranks.js` and the invalid-hit rejection in `game.js`. When testing artillery, check that each gun stays in place apart from recoil and each crew member moves and falls separately.
+- `sound.js` owns the Web Audio mixer and loads `assets/audio/`. Keep a single definition of `Snd`. The mixer reserves separate channels for player actions, hits and shell whistles. For the carried mortar in `wip/kit`, call `Snd.incoming(x,z,secondsToImpact)` once during descent and use the `mortar` impact cue at landing. The current barrage gives 1.05 seconds of warning and keeps 300 ms between hits.
+
+## Measured on the MacBook Air (47fb83f, High, 1280x720, WebGPU, sound on)
+
+| Run | Average | Frames over 25 ms |
+| --- | --- | --- |
+| Marine, 15 minutes | 59.35 | 0.92 % |
+| Tank, 5 minutes | 59.52 | 113 |
+| Apache, 5 minutes | 59.94 | 11 |
+| Marine, 5 minutes, full screen, Auto (High, up to 2565x1668) | 57.43 | 769 |
 
 ## Rules for both
-- Work on your own branch (`codex/...`, `wip/...`), merge `main` often, and bring small finished pieces to `main`. Never force-push `main`.
+- Work on your own branch (`codex/...`, `wip/...`), merge `main` often, and bring small finished pieces to `main`. Never force-push `main`. The repository is public: commit with a noreply address, never with a personal one.
 - `index.html`, `game.js`, `hud.js` and `README.md` are shared: keep changes there small.
-- No build step. Plain scripts in one global scope, in the order `index.html` lists them. Three.js r147.
-- The goal is a steady 60 frames a second on High on a MacBook Air after 15 minutes of play. The game must also run on phones.
+- No build step. Plain scripts in one global scope, in the order `index.html` lists them. Three.js r188; `boot.js` is the only module.
+- The goal is a steady 60 frames a second on High on a MacBook Air after 15 minutes of play. It is a game for computers: phones are not a target, so spend no time on them and let them hold nothing up.
 - No words or key hints during battle, icons and numbers only.
 - Every sound, model and picture needs a licence that allows sharing, named in the README. Say so there too when something was made with AI.
 - The player brings everything through the time machine: no air strikes or help from off the map. The player never fights for the Confederacy. The tone is dry and never mocks the dead.
