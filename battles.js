@@ -107,7 +107,7 @@ const BATTLES = [
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
   lose:['The redoubt is taken','Napoleon reached Moscow on schedule. Winter also arrived on schedule.'] },
 { id:'fredericksburg', name:'Fredericksburg', year:'1862', place:'Marye’s Heights, Virginia', side:'the Union', foe:'the Confederates',
-  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:1.12,gunner:.9,apache:.9,high:{marine:1.2,gunner:1.26},medium:{marine:.93},low:{apache:.8}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
+  terrain:'maryes', sky:'winter', nerve:[.62,.16], even:{marine:1.12,gunner:.9,apache:.9,high:{marine:1.2,gunner:1.31},medium:{marine:.93,apache:.78},low:{apache:.8}}, // they will be called off long before half are down; the men at the wall have nowhere better to be
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
