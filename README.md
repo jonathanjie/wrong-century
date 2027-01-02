@@ -45,6 +45,10 @@ Open [localhost](http://localhost:8000/). It uses Three.js r188. It selects WebG
 | `melee.js` | Striking by hand: butt, muzzle, bayonet and shove, and both arms while you do it. A new kit on foot needs one line in `STRIKERS` |
 | `stance.js` | Standing, crouched, lying: eye height, pace, accuracy, what can hit you. A kit changes its numbers in `STANCE.KIT` |
 | `hero.js` | The man on the title screen, one for each foot kit: loads him apart from the battle, lights him, and lets him breathe, look about and blink |
+| `missions.js` | Missions: battles with a quiet part first. Plain data: place, people, goals, tools and what each deed changes, and the few soldiers met only there |
+| `stealth.js` | Plays a mission's quiet part: what guards see and hear, their moods, finding the way, knife, stones, charges, the mission display, and the switch to the full battle |
+| `night.js` | The night sky, fire light on everything, flames, night vision, and the grid that says what blocks sight |
+| `siege.js` | The ground of the mission: the land walls near the gate of Saint Romanus, the camp and the great gun. The day battle has its own stretch of wall in `lands.js` |
 | `game.js` | Men close to you, weapons, player, screens |
 | `assets/` | Packed models, skies and textures the game loads |
 | `tools/` | Python scripts that made `assets/` from the original downloads, and `bench.py`, which measures frame times on a real GPU |
@@ -62,6 +66,24 @@ The sniper carries five rounds in the rifle and forty more, and the crate beside
 Nobody aims at the sniper until he is found. Each shot tells them a little: less with the suppressor, from further off, lying down, or from a new place. When the ring around the eye is full, their archers, guns and horse come for him. Smoke or a quiet move shakes them off. Bullets drop and drift: the scope shows the distance, the wind and the marks to hold by. Walls, banks and rocks stop his rounds and theirs alike.
 
 What is invented: a real company did not fall apart on a count of three named men, and the numbers in `KEY.W` are ours. What is behind it: the British return after [Bunker Hill](https://www.battlefields.org/learn/primary-sources/bunker-hill-acquaint-your-lordship-action-17th) lists 19 officers killed and 70 wounded, about one in twelve of all who fell, and a drummer among the dead; and at Fredericksburg men won the [Medal of Honor](https://www.battlefields.org/learn/articles/medals-honor-slaughter-pen-farm) for taking up colours whose bearers had been shot down one after another. We have not checked who was aimed at on purpose. Who carries a drum, a horn, a bugle or nothing is our choice by army, kept to peoples known to have used something of the kind: the curved horn for the legions, a cow's horn in 1066, a straight trumpet for Greeks, Persians (Curtius Rufus 3.3 has Darius's army set off to one) and the fifteenth century, drums for powder armies and the Ottomans. The shapes are simple. The plumes and sashes that mark officers are there so that you can tell them apart, not copied from regulations. The rifle is no particular make.
+
+## Missions
+
+Battles that have an entry in `missions.js` offer a choice under their text in the menu: Battle, or Mission. A mission starts quietly with little ammunition. What you get done before the alarm decides the battle that follows, through each goal's `then`: waves that never come, a commander who is not there, a gun that stays silent, and how steady the enemy's nerve is. The fields are explained at the top of the file. `kits` lists who may go: the marine and the sniper for now. Both have a suppressor; the sniper can take his off with X, and then the whole camp knows.
+
+Guards add up what they see (your light, stance and movement, the distance, where they look, what stands between) and what they hear. They grow curious, then search, then raise the alarm by running to a horn. They notice bodies if there is light enough, and a sentry who is missing. A man who is sure of you shouts, which sends those within fifteen metres searching; they must still see you themselves. The one nearest a horn runs for it, with a red horn over his head: stop him and the camp sleeps on. Nine seconds out of sight and a pursuer goes back to searching.
+
+Be found and the army comes at night, from behind the tents, with torches in front. Get home with the great gun gone and it comes at first light, without its gun, and you have your whole kit again.
+
+### Constantinople, 1453: what is true and what is not
+
+- The great gun was cast in bronze by Orban: about 8.2 m long with a bore of about 76 cm. Accounts of the ball differ, from about 270 to 540 kg. It fired about seven times a day, lay in a timber cradle, was soaked in oil after firing, cracked early and was hooped with iron. Smaller guns stood beside it.
+- The inner wall was about 12 m high and 5 m thick with brick bands through the limestone and towers of 15 to 20 m, the outer wall about 8.5 m, and the moat about 20 m wide. Where the guns had broken the outer wall, Giustiniani's men raised a stockade of stakes, earth, hides and barrels. Defenders did slip out at night to clear the moat.
+- Mehmed's tent was red and gold and stood near this gate. Karadja Pasha commanded the European troops; he did not die that night, and nobody destroyed the gun.
+- Invented: the postern in the stockade at this spot, the routes of the watch, the horns, the ladder yard, and everything you do there. The assault of 29 May began some hours before sunrise; here it waits for first light if you get home.
+- Shortened to fit: the open ground in front of the moat. Moved together: the camp, its powder and its horses. About 470 defenders and 1,300 attackers stand for some 7,000 to 8,000 defenders and 50,000 to 100,000 besiegers.
+
+Sources: Wikipedia, [Fall of Constantinople](https://en.wikipedia.org/wiki/Fall_of_Constantinople), [Walls of Constantinople](https://en.wikipedia.org/wiki/Walls_of_Constantinople) and [Basilic (cannon)](https://en.wikipedia.org/wiki/Basilic_(cannon)); Roger Crowley, *1453: The Holy War for Constantinople*. Nothing was copied from them and no new assets were downloaded: walls, tents, guns, sky and moon are drawn by the code.
 
 ## How thousands of men fit
 
@@ -92,6 +114,7 @@ Each sky in `battles.js` is an hour and a weather: where the sun stands, how str
 - **Shadows.** One sharp map close to you, one wide map for everybody drawn in detail, a tight one for the gun in your hands. Beyond them men get a painted shadow with the same darkness. Low quality has only the stored light and the painted shadows.
 - **Air.** `hazeC` and `hazeF` are used by everything. On high, light shafts are added near you from the shadow map, in the same half-size pass as the contact shade. Smoke throws soft shade.
 - **Moments.** `LIGHT.flash(x,y,z,power,range,seconds)` for a flash, `LIGHT.fire` for a fire. The four that matter most to you are lit.
+- **Night.** A sky marked `dark` turns on `night.js`. Fires that stay put are added up once into a picture of the ground seen from above, which every material reads, so thirty fires cost the same as one. Torches that move go to `LIGHT.carried`. Night vision is exposure plus one step in the final pass; on low quality, where there is no final pass, the browser tints the picture.
 - **A new material** needs nothing: any standard three.js material gets all of it. `#define LG_LEAF .5` in front of a fragment shader lets the sun shine through; `lgCl=1.` (cloth) and `lgSk=1.` (skin) may be set in the colour part; `#define LG_FLOOR` in front of a vertex shader saves reads for things that lie on the ground.
 - When a machine falls behind, Auto takes away the shafts, then the shade of smoke, before it blurs the picture.
 

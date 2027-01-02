@@ -111,7 +111,7 @@ ${LG_SUN}
 #if LGQ>0
  if(-m.z<70.&&aS.x>.15) dp.z=mix(.15,1.,lgSun(position+hzD*aS.x*.3,vec3(0.),s.w))*cd;
 #endif
- fl=lgK>0.?lgLamps(position,normalize(cameraPosition-position),2.):vec3(0.); }`;
+ fl=lgK+lgEk.w>0.?lgLamps(position,normalize(cameraPosition-position),2.):vec3(0.); }`;
 pMat.fragmentShader=`varying vec4 c; varying vec3 hz; varying vec2 r; varying vec3 fl; varying vec3 dp; uniform vec3 light,amb,sV; uniform vec2 px; uniform float soft; uniform sampler2D tN,tZ;
  void main(){ vec2 q=(gl_PointCoord-.5)*2.; q.y=-q.y; float d=length(q); if(d>1.) discard; float cs=cos(r.x),sn=sin(r.x); vec2 p=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs); vec4 n=texture2D(tN,p*.085+r.y*vec2(3.1,7.3)),n2=texture2D(tN,p*.23+r.y*vec2(5.7,1.9)); float e=n.g*.6+n2.g*.4;
   float a=smoothstep(.0,.62,(1.-d)*1.2-(.64-e)*2.)*smoothstep(1.,.7,d)*c.a; if(a<.006) discard; vec2 g=(n.ba-.5)*.9+(n2.ba-.5)*.7; g=vec2(g.x*cs+g.y*sn,g.y*cs-g.x*sn); vec3 N=normalize(vec3(q*.85-g*1.5,sqrt(max(0.,1.-d*d))*.9+.15)); float l=dot(N,sV)*.5+.5,bk=pow(max(-sV.z,0.),4.)*(1.-a*.8)*2.2*smoothstep(.02,.5,c.g);

@@ -155,7 +155,7 @@ CH.field_light = `
       lgV=1.+lgCl*edge*.7;
     }
   #endif
-  if(lgK>0.) lgExtra+=mix(diffuseColor.rgb,vec3(.8,.72,.6),metalnessFactor*.6)*lgLamps(lgW,lgN,.35);
+  if(lgK+lgEk.w>0.) lgExtra+=mix(diffuseColor.rgb,vec3(.8,.72,.6),metalnessFactor*.6)*lgLamps(lgW,lgN,.35);
   vec3 lgSky=lgAmb(lgN,lgS,vLb)*lgAo*lgV;
   vec3 lgRay=normalize(mix(reflect(lgView,lgN),lgN,roughnessFactor*roughnessFactor));
   float lgReflection=lgAo*mix(1.,.45+.55*lgSh,.5);
