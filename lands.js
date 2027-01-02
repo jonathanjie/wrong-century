@@ -92,7 +92,7 @@ function landKeep(dt){ if(!T.L||K.eye) return; const c=OB.get(oKey(P.x,P.z)),ap=
 const LANDS={};
 
 // Breed's Hill, Charlestown, June 1775. Left: breastwork, small banks, rail fence, the Mystic beach. Right: Charlestown burning. Behind: the real Bunker Hill.
-LANDS.breeds={lane:150,room:[34,210],late:215, /* fresh men come up out of the surf, from the boats */ bare:.16,sz:1.7,at:{ally:6.6,eye:[3,9.4],tank:[-33,17],hero:[1,21],crate:[7,-6]},
+LANDS.breeds={lane:150,room:[34,210],late:215, /* fresh men come up out of the surf, from the boats */ bare:.16,sz:1.7,at:{ally:10.4,eye:[3,10.5],tank:[-33,17],hero:[1,21],crate:[7,-6]},
   tex:['grass','dirt','dirt'],rock:0xb89878,rk:2.1,dirt:0x7d6a4c,rocks:26,gx:[[-24,24,.8],[72,104,1],[124,134,1]],gz:[[-28,-22,.8],[-20,8,1.3],[8,17,.5]],seaY:-10.4,
   h(x,z){ const n=wob(x,z); let y=n*.35-9*(1-(1-ramp(13,140,z))*(1-.7*sst(26,125,x))*(1-.75*sst(30,140,-x)))+11*sst(60,170,-z)*Math.exp(-(((x-15)/110)**2));
     const D=Math.max(Math.abs(x)-19,Math.abs(z+6)-19); if(D<7){ const f=sst(7,3.5,D),g=x>10&&z>-9.5&&z<-2.5?1-hum(-7.6,-4.4,1.6,z):1; let e=n*.05; if(D<-1.2) e+=.3*sst(-1.2,-2.2,D)+.45*sst(1,7.5,z)*sst(-1,-2.2,D); e+=1.85*(1-sst(.5,1.9,Math.abs(D)))*g-.9*hum(2.4,3.3,.8,D)*g; return lerp(y,e,f); }
@@ -110,7 +110,7 @@ LANDS.breeds={lane:150,room:[34,210],late:215, /* fresh men come up out of the s
     for(const[x0,z0,x1,z1]of[[-17.3,11.2,17.3,11.2],[-17.3,-23.2,-17.3,11.2],[17.3,11.2,17.3,-2.2],[17.3,-9.8,17.3,-23.2],[17.3,-23.2,-17.3,-23.2]]){ const a=Math.atan2(-(z1-z0),x1-x0); rowOf(x0,z0,x1,z1,2.2,(x,z)=>{ const y=H(x,z); K.at(x,y,z,a,rnd(-.03,.03)); for(let j=0;j<4;j++) K.box('plank',-1.14,1.14,j*.27-.06,j*.27+.19,-.03,.03,wood,{u:rnd(9),j:.22}); K.box('plank',-.06,.06,-.3,rnd(1.1,1.35),-.14,-.03,0x8a7355); }); }
     for(let i=0;i<34;i++){ const side=i%3,x=side?rnd(-16,16):rnd(24,70),z=side===1?rnd(-20,4):side?-21:rnd(6,9); if(Math.abs(x)<10&&z>2) continue; i%5===0?cask(K,x,H(x,z),z):i%5===1?planks(K,x,z,rnd(6),rnd(1.6,2.8),3):(K.at(x,H(x,z),z,rnd(6),1.35),K.cyl('plank',.022,.022,0,1.15,5,0x7a6242),i%2?K.box('plain',-.12,.12,1.1,1.42,-.015,.015,0x23211f):K.box('plain',-.32,.32,1.08,1.14,-.02,.02,0x23211f)); }
     // rail fence stuffed with new hay, on a footing of field stone, and the wall of beach stones at its end
-    stoneRow(K,'stone',98,-27,127,-27,.62,.6,0x6f675a); railFence(K,98,-26.8,127,-26.8,{low:1,solid:0}); railFence(K,98,-27.5,127,-27.5,{low:1,solid:0}); rowOf(98,-27.1,127,-27.1,.8,(x,z)=>{ K.at(x,H(x,z)+.5,z,rnd(-.2,.2),rnd(-.1,.1),rnd(-.1,.1)); K.box('straw',-.5,.5,0,rnd(.5,.72),-.3,.3,0x93843f,{tx:.12,tz:.1,u:rnd(9),j:.2}); });
+    stoneRow(K,'stone',98,-27,127,-27,.62,.6,0x6f675a); railFence(K,98,-26.8,127,-26.8,{low:1,solid:0}); railFence(K,98,-27.5,127,-27.5,{low:1,solid:0}); rowOf(98,-27.1,127,-27.1,.8,(x,z)=>{ K.at(x,H(x,z)+.5,z,rnd(-.2,.2),rnd(-.1,.1),rnd(-.1,.1)); K.box('straw',-.5,.5,0,rnd(.5,.72),-.3,.3,0x93843f,{tx:.12,tz:.1,u:rnd(9),j:.2}); block(x,z,.32,H(x,z),1.1); });
     stoneRow(K,'stone',129,-30,141,-30,1.15,.8,0x5c584f,{s:1});
     // fences across the slope, and one along the cartway
     for(const[z,g]of[[45,.1],[70,.12],[95,.16]]) for(const[a,b]of z===70?[[-96,-34],[-22,30],[40,112]]:[[-104,-52],[-40,10],[22,96]]) railFence(K,a,z+rnd(-2,2),b,z+rnd(-2,2),{gap:g}); railFence(K,-24,10,-58,8,{gap:.04}); railFence(K,-60,8,-108,-20,{gap:.1}); railFence(K,-30,20,-64,138,{gap:.16,solid:0});

@@ -186,12 +186,10 @@ const TROOPS=(()=>{
     if(o.trail!=='block') for(const z of[-.75,-1.35,-1.9]) beam(b,[-.18*k,mix(y-.2*k,.1,(z+.45)/-1.5),z*k],[.18*k,mix(y-.2*k,.1,(z+.45)/-1.5),z*k],.07,.09*k,C);
     beam(b,[-X+.1,R,.08],[X-.1,R,.08],.12*k,.12*k,C); for(const g of[1,-1]) wheel(b,g*X,.08,R,C,o.spokes||12); if(b.q) tube(b,[[0,y-.28*k,-.55*k],[0,y-.1*k,-.56*k]],.018*k,{part:9,col:IRON,n:6}); if(o.breech){ b.box(.26,.2,.16,0x4a4f52,0,bz(-.6)[1],bz(-.6)[2],{part:9,m:2}); b.cyl(.02,.02,.16,ST,.2,bz(-.6)[1],bz(-.6)[2],{part:9,m:2,rz:PI/2,raw:8}); }
     for(const c of o.chests||[]){ b.box(.62,.34,.4,C,c[0],.2,c[1],{part:9,m:3,ry:c[2]||.2}); b.box(.66,.04,.44,new THREE.Color(C).multiplyScalar(.7).getHex(),c[0],.38,c[1],{part:9,m:3,ry:c[2]||.2}); } if(o.balls) for(let i=0;i<(b.q?10:4);i++){ const r=.055,l=i<6?0:i<9?1:2,q=i<6?i:i<9?i-6:0; b.sph(r,0x2e2d2b,o.balls[0]+(q%3-1+(l?.5:0))*r*2.02,r+l*r*1.65,o.balls[1]+((q/3|0)+(l?.5:0))*r*2.02,{part:9,m:2,seg:10}); } }
-  // A man frozen in one of the poses anim.js knows, turned and set down beside his gun.
-  // For a gun that has been knocked out (`down`) only the places are noted: game.js lets real men fall there.
-  let down=0,spots=[];
-  function posed(b,key,x,z,yaw,A,q){ if(down){ spots.push([x,z,yaw,key]); return; } const g=unitGeo(key,q),K=ANIM.kit(key),M=new Float32Array(28*12); ANIM.pose(K,Object.assign(ANIM.base(),A),M,0); const a=g.attributes,P=a.position.array,Q=a.normal.array,C=a.color.array,T=a.uv.array,B=a.aB.array,D=a.aP.array,E=a.aW.array,c=cos(yaw),s=sin(yaw),m=new Float32Array(12);
-    for(let i=0;i<P.length/3;i++){ const j=i*3,e=B[j]*12,f=B[j+1]*12,w=B[j+2]; for(let t=0;t<12;t++) m[t]=M[e+t]*(1-w)+M[f+t]*w; const R=(X,Y,Z,o)=>[m[0]*X+m[1]*Y+m[2]*Z+o*m[3],m[4]*X+m[5]*Y+m[6]*Z+o*m[7],m[8]*X+m[9]*Y+m[10]*Z+o*m[11]],p=R(P[j],P[j+1],P[j+2],1),n=R(Q[j],Q[j+1],Q[j+2],0),W3=D[j+2]>12.5&&D[j+2]<13.5?R(E[j],E[j+1],E[j+2],0):[0,0,0];
-      b.p.push(p[0]*c+p[2]*s+x,p[1],-p[0]*s+p[2]*c+z); b.n.push(n[0]*c+n[2]*s,n[1],-n[0]*s+n[2]*c); b.c.push(C[j],C[j+1],C[j+2]); b.a.push(9,0,D[j+2]); b.w.push(W3[0]*c+W3[2]*s,W3[1],-W3[0]*s+W3[2]*c); b.t.push(T[i*2],T[i*2+1]); b.bw.push(16,16,0); } }
+  // Where the men of a gun's crew stand:
+  // only noted here: crew.js puts real men there.
+  let spots=[];
+  const posed=(b,key,x,z,yaw)=>{ spots.push([x,z,yaw,key]); };
   const RAM={ready:1,level:1,s:.3,t:3},LIN={ready:.4,s:.7,t:9},CROUCH={duck:.42,s:.12,t:5},WATCH={s:.55,t:20,look:.4};
   // Where three to six men stand round a gun whose muzzle is m metres ahead of the axle.
   const serve=(b,c,m,q,w=1.05)=>{ posed(b,c+'_r',w*.62,m+1.35,PI+.28,RAM,q); posed(b,c+'_l',-w*1.08,-.75,.5,LIN,q); posed(b,c+'_h',w*1.12,-1.0,-.35,CROUCH,q); };
@@ -214,10 +212,10 @@ const TROOPS=(()=>{
     culverin(b,q){ barrel(b,scaleP([[-.95,.1],[-.93,.14],[-.85,.15],[-.8,.12],[-.3,.12],[-.28,.15],[-.2,.15],[-.18,.12],[.5,.115],[.52,.145],[.6,.145],[.62,.115],[1.2,.115],[1.22,.15],[1.32,.15],[1.322,.08]],1.15,1.15),.62,.06,0x8f6b34); for(const g of[1,-1]) log(b,[g*.24,.34,1.2],[g*.24,.34,-1.5],.13); for(const z of[.95,0,-1.1]) log(b,[-.62,.12,z],[.62,.12,z],.12); for(const g of[1,-1]) for(const z of[.6,-.9]) log(b,[g*.42,-.2,z],[g*.41,.66,z],.065); log(b,[-.55,.3,-1.5],[.55,.3,-1.5],.17); for(const x of[1.05,-1.05]){ sheet(b,N(b,16,9,7),N(b,4,2,1),(u,v)=>{ const a=u*2*PI,r=.34+.04*sin(v*PI); return [x+sin(a)*r,1.0*v,1.15+cos(a)*r]; },{wrap:1,part:9,tile:S.wicker,col:0xc9b48c,uv:(u,v)=>at(S.wicker,tri(u*4),v),c:[x,.5,1.15]}); disc(b,[x,.99,1.15],[0,1,0],.34,[[1,0x6b563c]]); } for(let i=0;i<(b.q?5:2);i++) b.sph(.12,0xa9a294,-1.1+(i%3)*.25,.11+(i>2?.19:0),-1.7,{part:9,m:1,seg:12}); posed(b,'crew_ot_l',-.95,-.85,.5,LIN,mn(q,1)); posed(b,'crew_ot_h',1.0,-.8,-.5,CROUCH,mn(q,1)); }
   };
   // A wheeled gun that is knocked out has lost a wheel: everything of it but the chests and the crew leans over.
-  const gun=(b,k,q,wreck,bed)=>{ if(!wreck) return GUNS[k](b,q); down=1; spots=[]; GUNS[k](b,q); down=0; if(bed) return; const c=cos(.24),s=sin(.24),X=.7;
+  const gun=(b,k,q,wreck,bed)=>{ spots=[]; GUNS[k](b,q); if(!wreck||bed) return; const c=cos(.24),s=sin(.24),X=.7;
     for(let i=0;i<b.p.length;i+=3){ if(ab(b.p[i])>.91) continue; const x=b.p[i]-X,y=b.p[i+1],n=b.n[i],m=b.n[i+1]; b.p[i]=X+x*c-y*s; b.p[i+1]=x*s+y*c; b.n[i]=n*c-m*s; b.n[i+1]=n*s+m*c; } };
-  // Who serves a gun and where: [x, z, turn, kind]. All of a crew fall as the man with his hands free.
-  const crews={},crew=k=>crews[k]??=(gun(new Build(1),k,0,1,1),spots.map(([x,z,a,u])=>[x,z,a,u.replace(/_[rl]$/,'_h')]));
+  // Who serves a gun and where: [x, z, turn, kind].
+  const crews={},crew=k=>crews[k]??=(gun(new Build(1),k,1),spots);
   return {gun,crew,GUNS,FLAGS,RACK};
 })();
 

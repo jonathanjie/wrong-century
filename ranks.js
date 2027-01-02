@@ -7,10 +7,10 @@ function hem(s,dt){ const flee=s.st==='flee',o=Math.abs(s.x)-LANE()-(flee?2:0); 
 // Walls, baskets and rocks from T.solid as upright drums {x,z,r,top}, filed by 2 m square. Low ones can be climbed.
 let OB=new Map(); const OC=2,oKey=(x,z)=>(Math.floor(x/OC)+500)*1000+Math.floor(z/OC)+500;
 const rockSize={};
-function layObstacles(){ OB=new Map(); for(const o of T.solid||[]){ let r,top;
+function layObstacles(){ OB=new Map(); COV.clear(); for(const o of T.solid||[]){ let r,top;
     if(o.k==='rock'){ const e=rockSize[o.m]??=(()=>{ const p=model(o.m).p; let w=0,h=0,n=0; for(let i=0;i<p.length;i+=3){ h=Math.max(h,p[i+1]); w+=p[i]*p[i]+p[i+2]*p[i+2]; n++; } return {r:Math.sqrt(w/n)*1.15,h}; })(); r=e.r*o.s; top=o.y+e.h*o.s; }
     else if(o.k==='drum'){ r=o.r; top=o.y+o.h/2; } else { r=(o.x2+o.z2)/2; top=o.y+o.y2; }
-    if(top-H(o.x,o.z)<.28) continue; const b={x:o.x,z:o.z,r,top},m=r+.9; for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
+    if(top-H(o.x,o.z)<.28) continue; if(!o.thin) COV.wall(o.x,o.z,r,top); const b={x:o.x,z:o.z,r,top},m=r+.9; for(let i=Math.floor((o.x-m)/OC);i<=Math.floor((o.x+m)/OC);i++) for(let j=Math.floor((o.z-m)/OC);j<=Math.floor((o.z+m)/OC);j++){ const k=(i+500)*1000+j+500; (OB.get(k)||OB.set(k,[]).get(k)).push(b); } } }
 // Keeps a man out of a wall, or lets him climb it if it is low. Returns how high off the ground he stands.
 function climb(s,dt,v){ const c=OB.get(oKey(s.x,s.z)); let want=0; if(c&&s.d.h<4) for(const o of c){ let ex=s.x-o.x,ez=s.z-o.z; const R=o.r+s.d.r*.8,l2=ex*ex+ez*ez; if(l2>R*R) continue; const l=Math.sqrt(l2)||.01,h=o.top-H(s.x,s.z),up=s.up||0; if(h<.25) continue; if(up>h-.3){ want=Math.max(want,h); continue; }
       const into=-(ex*Math.sin(s.yaw)+ez*Math.cos(s.yaw))/l; if(v>.3&&into>.35&&h<(s.d.h>2?.6:1.5)) want=Math.max(want,h);
@@ -25,7 +25,7 @@ const dAt=(x,z)=>{ const i=(x/DC|0)+DN/2,j=(z/DC|0)+DN/2; return i<1||j<1||i>=DN
 function mapFallen(dt){ if((lainT-=dt)>0) return; lainT=.4; lain.fill(0); for(const s of men) if(s.st==='dead'){ const i=(s.x/DC|0)+DN/2,j=(s.z/DC|0)+DN/2,n=s.d.h>2?2:1; if(i<3||j<3||i>=DN-3||j>=DN-3) continue; for(let a=-n;a<=n;a++) for(let b=-n;b<=n;b++) lain[(j+a)*DN+i+b]=n; } }
 // Riders and men with a short detour take the gap in a wall. The rest climb.
 function gate(s,tx,tz){ const far=s.d.h>2?99:3+4*s.seed; if(s.d.h>4) return null;
-  if(T.kind==='pass'){ if((s.z+9)*(tz+9)>=0||Math.abs(s.z+9)>22) return null; const x=clamp(s.x,.4,5.6); return Math.abs(s.x-x)<far&&Math.abs(s.x-x)>.05?{x,z:s.z>-9?-9.6:-8.4}:null; }
+  if(T.kind==='pass'){ if((s.z+9)*(tz+9)>=0||Math.abs(s.z+9)>22) return null; const x=clamp(s.x,-5.6,-.4); return Math.abs(s.x-x)<far&&Math.abs(s.x-x)>.05?{x,z:s.z>-9?-9.6:-8.4}:null; }
   if(T.kind==='redoubt'){ const In=(x,z)=>(x*.62)**2+(z+10)**2<462; if(s.z<0||tz<0||In(s.x,s.z)===In(tx,tz)||Math.hypot(s.x,s.z-11)>34) return null; const x=clamp(s.x,-4.6,4.6); return Math.abs(s.x-x)<far&&Math.abs(s.x-x)>.05?{x,z:In(s.x,s.z)?12.5:10}:null; }
   return T.L?.gate?.(s,tx,tz,far)??null; }
 

@@ -12,7 +12,7 @@
 const BATTLES = [
 { id:'thermopylae', name:'Thermopylae', year:'480 BC', place:'The Hot Gates, Greece', side:'the Greeks', foe:'the Persians',
   terrain:'pass', sky:'dawn', whip:.1, // Herodotus: the officers drove their men on with whips. They come on through worse losses before they break
-  fact:'About 7,000 Greeks held a coastal pass against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
+  fact:'About 7,000 Greeks held a coastal pass, cliffs on their left and the sea on their right, against the army of Xerxes. On the third day a path through the mountains let the Persians in behind them, and the 300 Spartans and their allies died where they stood.',
   goal:'Hold the pass. Watch your back.',
   allies:[{u:'hoplite',n:280,c:2,w:17,d:7},{u:'hoplite',n:320,c:2,w:17,d:-12,res:1},{u:'hoplite',n:300,c:2,w:17,a:180,d:44}],
   waves:[{t:0,u:'persian',n:560,c:2,w:17,d:58},{t:8,u:'persian',n:560,c:2,w:17,d:86},{t:20,u:'parcher',n:280,c:2,w:17,d:114,msg:'Their arrows will blot out the sun'},
@@ -76,7 +76,7 @@ const BATTLES = [
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
   waves:[{t:0,u:'bombard',n:3,a:0,d:116,w:3,hold:1,gap:14},{t:0,u:'culverin',n:3,a:20,d:116,w:3,hold:1,gap:8},{t:0,u:'culverin',n:3,a:-20,d:116,w:3,hold:1,gap:8},
     {t:0,u:'irregular',n:700,c:3,w:28,d:64},{t:0,u:'irregular',n:560,c:3,w:28,d:92},{t:6,u:'azab',n:260,c:1,w:26,a:28,d:88},{t:10,u:'azab',n:260,c:1,w:26,a:-28,d:88},
-    {t:42,u:'anatolian',n:640,c:3,w:24,a:16,d:126,msg:'Armour, over the rise on the left'},{t:80,u:'janissary',n:760,c:4,w:24,d:128,msg:'The Janissaries'},{t:80,u:'janbow',n:160,c:2,w:24,d:112},{t:104,u:'janissary',n:50,c:1,w:7,a:-93,d:84,msg:'Inside the walls, on your right'}],
+    {t:42,u:'anatolian',n:640,c:3,w:24,a:16,d:126,msg:'Armour, over the rise on the left'},{t:80,u:'janissary',n:760,c:4,w:24,d:128,msg:'The Janissaries'},{t:80,u:'janbow',n:160,c:2,w:24,d:112},{t:0,u:'sipahi',n:36,c:2,w:9,a:3,d:136,hold:1},{t:104,u:'janissary',n:50,c:1,w:7,a:-93,d:84,msg:'Inside the walls, on your right'}],
   boss:{name:'Mehmed II',t:80,a:3,d:122,u:'mehmed'},
   barks:['“It is only a barrel.” “It is a very brave barrel.”','“Is that the relief fleet?” “It is one man.”','“It reloads in three hours.” “His does not.”'],
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
@@ -97,11 +97,11 @@ const BATTLES = [
   lose:['Out of powder','The hill was taken at a price nobody wished to pay twice. Somewhere in the grass lies a magazine that fits no known musket.'] },
 { id:'borodino', name:'Borodino', year:'1812', place:'West of Moscow, Russia', side:'the Russians', foe:'Napoleon’s army',
   terrain:'redoubt', sky:'smoke',
-  fact:'About 250,000 men and over a thousand guns met on the road to Moscow. Some 70,000 were killed or wounded in a single day. The French took the great redoubt, then a burned and empty Moscow, then the long way home.',
-  goal:'Hold the redoubt. Take out the guns.',
+  fact:'About 250,000 men and over a thousand guns met on the road to Moscow. Some 70,000 were killed or wounded in a single day. The French took the great redoubt late in the day. Napoleon was begged to send in his Imperial Guard and finish it, and refused. Then came a burned and empty Moscow, and the long way home.',
+  goal:'Hold the redoubt. Take out the guns. Do well enough and he will send the Guard after all.',
   allies:[{u:'russian',n:1440,c:6,w:34,d:6},{u:'russian',n:780,c:4,w:32,d:-30,res:1}],
   waves:[{t:0,u:'cannon',n:10,d:150,w:10,hold:1,gap:11},{t:0,u:'french',n:1200,c:6,w:32,d:80},{t:46,u:'french',n:430,c:3,w:26,a:70,d:150,msg:'A column on the left'},
-    {t:78,u:'cuirassier',n:180,c:3,w:17,a:-70,d:155,msg:'Cuirassiers'},{t:98,u:'french',n:770,c:4,w:30,d:108},{t:130,u:'french',n:360,c:2,w:26,a:-40,d:185},{t:169,u:'guard',n:580,c:4,w:26,d:180,msg:'He has sent in the Imperial Guard'}],
+    {t:78,u:'cuirassier',n:180,c:3,w:17,a:-70,d:155,msg:'Cuirassiers'},{t:98,u:'french',n:770,c:4,w:30,d:108},{t:130,u:'french',n:360,c:2,w:26,a:-40,d:185},{t:169,u:'guard',n:580,c:4,w:26,d:180,msg:'In the real battle he never sent the Guard'}],
   boss:{name:'Napoleon',t:169,a:0,d:190,u:'fcommander'},
   barks:['“Sire, the Russians have a… a very angry bird.”','“Never interrupt your enemy when he has one of those.”','“Form square!” “Against what side?” “Up!”'],
   win:['Moscow does not burn','Napoleon took up gardening. Tolstoy’s novel came out at 140 pages and was called Peace. Tchaikovsky wrote the overture anyway, but with real cannon replaced by something louder.'],
@@ -111,7 +111,9 @@ const BATTLES = [
   fact:'Seven Union divisions crossed open fields towards a stone wall, one brigade after another, from noon until dark. Nearly 8,000 men fell. Not one reached the wall. The Irish Brigade went in with green sprigs in their caps and lost 545 of about 1,200.',
   goal:'Get them across the field. Break the wall, then the guns.',
   // One brigade after another. `go` is the second at which each is sent in
-  allies:[{u:'union',n:500,c:4,w:30},{u:'union',n:500,c:4,w:30,d:-16,go:13},{u:'irish',n:480,c:4,w:28,d:-38,go:24},{u:'union',n:500,c:4,w:30,d:-66,go:38},{u:'ucannon',n:5,c:1,w:5,x:-70,d:16}], advance:1,
+  allies:[{u:'union',n:500,c:4,w:30},{u:'union',n:500,c:4,w:30,d:-16,go:16},{u:'irish',n:480,c:4,w:28,d:-38,go:34},{u:'union',n:500,c:4,w:30,d:-62,go:56},
+    // the last to go, near dark: Getty's men, Hawkins' Zouaves among them
+    {u:'union',n:240,c:2,w:30,x:-38,d:-80,go:82},{u:'zouave',n:240,c:2,w:30,x:38,d:-80,go:82},{u:'union',n:480,c:4,w:30,d:-108,go:108},{u:'ucannon',n:5,c:1,w:5,x:-70,d:16}], advance:1,
   waves:[{t:0,u:'confed',n:720,c:6,w:27,space:3.4,d:81.7,hold:1},{t:0,u:'scannon',n:3,a:0,d:116,w:3,hold:1,gap:9},{t:0,u:'scannon',n:3,a:27,d:130,w:3,hold:1,gap:9},{t:0,u:'scannon',n:3,a:-30,d:134,w:3,hold:1,gap:9},
     {t:30,u:'confed',n:380,c:3,w:28,a:10,d:128,msg:'More men coming down to the wall'},{t:65,u:'confed',n:420,c:3,w:28,a:-12,d:130,msg:'And more'}],
   boss:{name:'General Longstreet',t:65,a:4,d:126,u:'longstreet'},
@@ -133,7 +135,7 @@ const BATTLES = [
   lose:['Three guns, one morning','It was over before breakfast. Twelve years later the government pardoned Saigo and called him a hero. Nobody has pardoned whoever brought the noise.'] }
 ];
 const SKIES = {
-  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:1.1,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
+  dawn:{n:'Dawn',top:0x3f7fb0,hor:0xffc9a0,sun:0xffd9a8,si:1.15,amb:.62,g1:0x8f8b62,g2:0x7c8a4e,fog:.0052,az:-2.5,el:.26,tint:0xd8ccb0,grass:0xd9cf9a},
   noon:{n:'Clear noon',top:0x2f86cf,hor:0xcfe9f2,sun:0xfff3d6,si:1.25,amb:.7,g1:0x9fa851,g2:0x6f9440,fog:.0045,az:.9,el:.84,tint:0xe6e2b8,grass:0xd6d79c},
   dust:{n:'Dust storm',top:0x8fa3a0,hor:0xdccaa6,sun:0xffe9c4,si:1.15,amb:.66,g1:0xa8966a,g2:0x8b8153,fog:.0075,az:1.3,el:.27,tint:0xe0d09c,grass:0xe0cd8c},
   overcast:{n:'Overcast',top:0x7d98a8,hor:0xd3dad6,sun:0xf4f0e2,si:.8,amb:.85,g1:0x7d9a4a,g2:0x587f3e,fog:.007,az:-.8,el:1.0,tint:0xb4bd98,grass:0xb0ba88},
