@@ -70,7 +70,7 @@ const BATTLES = [
   win:['Shakespeare loses a play','No St Crispin’s Day speech. Shakespeare wrote a third part about Falstaff instead and it is honestly better. Calais was returned with an apology and a cheese.'],
   lose:['Stuck in the mud','The English went home with a famous victory and one waterproof boot of unknown origin.'] },
 { id:'constantinople', name:'Constantinople', year:'1453', place:'The land walls, Lycus valley', side:'the defenders', foe:'the Ottomans',
-  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.52,gunner:.78,tank:.85,low:1.15},
+  terrain:'landwall', sky:'predawn', nerve:[.2,.36], even:{marine:.5,gunner:.78,tank:.85,low:{marine:.87,gunner:1.15,tank:1.15,apache:1.15}},
   fact:'The walls had turned everyone away for a thousand years. Then Mehmed II brought guns that threw stones weighing as much as a horse. A few thousand Greeks, Genoese and Venetians mended the gap each night with timber, earth and barrels. On 29 May, before sunrise, three waves came. The third got in.',
   goal:'Hold the gap until sunrise. Silence the great guns.',
   allies:[{u:'genoese',n:340,c:2,w:17},{u:'byzantine',n:190,c:1,w:16,x:34},{u:'byzantine',n:190,c:1,w:16,x:-34},{u:'crossbow',n:150,c:2,w:24,d:-5},{u:'byzantine',n:280,c:2,w:22,d:-13,res:1}],
@@ -82,7 +82,7 @@ const BATTLES = [
   win:['The walls hold, again','Sultan Mehmed, twenty-one, went home, studied engineering and built a magnificent capital somewhere with better parking. The barrels were given a pension. Historians had to find another year to end the Middle Ages and have not stopped arguing since.'],
   lose:['The gap opens','The city fell at sunrise and began a second long life as a capital. Somebody in the gap had held it a little longer than the books can explain.'] },
 { id:'bunkerhill', name:'Bunker Hill', year:'1775', place:'Charlestown, Massachusetts', side:'the colonists', foe:'the British',
-  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.57,gunner:.75,low:{marine:.6}},
+  terrain:'breeds', sky:'june', nerve:[.16,.36], even:{marine:.57,gunner:.75,low:{marine:.45}},
   fact:'New England farmers and tradesmen dug a fort in one night, on the wrong hill. They threw back two attacks by some of the best infantry in the world and lost the third when the powder ran out. Britain won the hill and lost over a thousand men for it.',
   goal:'Hold the fort. They are low on powder. You are not. Mind the beach on your left.',
   // About the real numbers: some 3,000 British came up the hill in three attacks against half as many in the lines
@@ -96,7 +96,7 @@ const BATTLES = [
   win:['The powder lasts','The British went back to Boston to think. The battle is still named after the wrong hill, because some mistakes are beyond even you.'],
   lose:['Out of powder','The hill was taken at a price nobody wished to pay twice. Somewhere in the grass lies a magazine that fits no known musket.'] },
 { id:'borodino', name:'Borodino', year:'1812', place:'West of Moscow, Russia', side:'the Russians', foe:'Napoleon’s army',
-  terrain:'redoubt', sky:'smoke',
+  terrain:'redoubt', sky:'smoke', even:{low:{marine:.8}},
   fact:'About 250,000 men and over a thousand guns met on the road to Moscow. Some 70,000 were killed or wounded in a single day. The French took the great redoubt late in the day. Napoleon was begged to send in his Imperial Guard and finish it, and refused. Then came a burned and empty Moscow, and the long way home.',
   goal:'Hold the redoubt. Take out the guns. Do well enough and he will send the Guard after all.',
   allies:[{u:'russian',n:1440,c:6,w:34,d:6},{u:'russian',n:780,c:4,w:32,d:-30,res:1}],
@@ -121,7 +121,7 @@ const BATTLES = [
   win:['The wall comes down','The war ended early and so did slavery. The men who had crossed the field sat on what was left of the wall and wrote home. General Burnside is remembered for his judgement as well as his whiskers, which surprised everyone, him most of all.'],
   lose:['The wall holds','Darkness ended it, as it did the first time. They went forward because they were asked to. They deserved a better plan.'] },
 { id:'shiroyama', name:'Shiroyama', year:'1877', place:'Kagoshima, Japan', side:'the last samurai', foe:'the Imperial Army',
-  terrain:'valley', sky:'mist', nerve:[.08,.34], even:{marine:.62,tank:1.2,apache:.78,low:1.45}, // they had chosen to end here, and the other side had not
+  terrain:'valley', sky:'mist', nerve:[.08,.34], even:{marine:.62,tank:1.2,apache:.78,low:{marine:1.12,gunner:1.45,tank:1.45,apache:1.45}}, // they had chosen to end here, and the other side had not
   fact:'Saigo Takamori helped build modern Japan, then led a rebellion against it. By September he had fewer than 400 men, dug into a hill above his home town, and some 30,000 soldiers around them. At four in the morning three guns gave the signal. By breakfast it was over.',
   goal:'Hold the mouth of the valley. Watch the hill behind you.',
   // 372 men: that is how many he had left. `least`: even a small telephone shows this many of them
